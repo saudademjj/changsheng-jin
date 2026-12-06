@@ -19,12 +19,13 @@
 
 Runs fully client-side with no backend, laid out for reading on both desktop and mobile screens. The in-game story text is in Simplified Chinese.
 
-## What is inside
+## What is inside (v2.5)
 
-- **Six-act cultivation story**: follows a character from age sixteen across five cultivation realms through to 12 distinct endings.
-- **Four companions**: open relationship paths, multi-companion scenes, evolving character notes, and choices that echo across acts.
-- **Shifting markets and collectibles**: prices move with world events, alongside 18 named artifacts, 12 lore shards, a persistent codex across playthroughs, and chapter rewind.
-- **Book-style reading UI**: paper light and ink dark themes, paragraph-by-paragraph or instant text reveal, and touch-friendly mobile layout.
+- **Six-act slow cultivation story**: follows a character from age sixteen across 18 cultivation tiers (mortal through four sub-tiers each of Qi Refining, Foundation, Golden Core, and Nascent Soul up to Deity Transformation) spanning 350 to 500 in-game years, with 13 endings (7 full closures and 6 early branches) and a copyable life chronicle on the ending screen.
+- **Five lifelong cultivation manuals**: pick one of five primary manuals at character creation and advance it across four stages in your cave retreat, shaping seclusion speed, alchemy, trading, lifespan, combat, and breakthrough options.
+- **Cave retreat and multi-stage tribulations**: train in seclusion, brew elixirs, nurture artifacts, and play through multi-stage interactive realm breakthroughs (2 stages at Foundation; 3 each at Golden Core, Nascent Soul, and Deity Transformation) where your manual, relics, and companions all factor in.
+- **Four companions and New Game+ embers**: open relationship paths with Shen Qingshuang, Xie Wujiu, Su Zhiwei (including both a mortal-healer path and a hidden longevity route), and Cang Ming. Clearing endings unlocks up to 6 past-life ember perks you can carry into future runs.
+- **Shifting markets, collectibles, and reading UI**: 19 named artifacts, 12 lore scrolls, a persistent codex across playthroughs, paper light and ink dark themes, Geist typography with Reicon icons, and desktop/mobile reading layouts.
 
 ## Run locally
 
@@ -37,7 +38,7 @@ npm run dev
 
 ```bash
 npm run typecheck
-npm test
 npm run audit:copy
+npm test
 npm run build
 ```
