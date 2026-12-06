@@ -1,31 +1,43 @@
-# 长生烬
+<div align="center">
+
+# Changsheng Jin (长生烬)
+
+**A six-act interactive xianxia text RPG written in Chinese, built with React 19, TypeScript, and Vite.**
+
+**English** · [简体中文](README.zh-CN.md)
+
+[![Play Online](https://img.shields.io/badge/Play-saudade.me-0F172A?style=flat-square)](https://saudade.me/changsheng-jin/)
+[![React 19](https://img.shields.io/badge/React-19-20232A?style=flat-square&logo=react&logoColor=61DAFB)](https://react.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=flat-square&logo=typescript&logoColor=fff)](https://www.typescriptlang.org)
+[![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite&logoColor=fff)](https://vite.dev)
+
+**[Play in your browser](https://saudade.me/changsheng-jin/)**
+
+</div>
 
 > 长明三千年，天门无归人。
 
-完整六幕互动修仙文字志（React 19 + TypeScript + Vite），纯前端离线可玩，适配桌面端与移动端阅读排版。
+Runs fully client-side with no backend, laid out for reading on both desktop and mobile screens. The in-game story text is in Simplified Chinese.
 
-## 在线试玩
+## What is inside
 
-- **在线地址**：https://saudade.me/changsheng-jin/
+- **Six-act cultivation story**: follows a character from age sixteen across five cultivation realms through to 12 distinct endings.
+- **Four companions**: open relationship paths, multi-companion scenes, evolving character notes, and choices that echo across acts.
+- **Shifting markets and collectibles**: prices move with world events, alongside 18 named artifacts, 12 lore shards, a persistent codex across playthroughs, and chapter rewind.
+- **Book-style reading UI**: paper light and ink dark themes, paragraph-by-paragraph or instant text reveal, and touch-friendly mobile layout.
 
-## 核心特性
-
-- **六幕完整结构**：从十六岁踏入青岚界域，历经炼气、筑基、金丹、元婴直至化神叩天门，收束 12 种截然不同的终局。
-- **四位宿命故人**：不限身世性别自由结缘，支持多伴侣同框交互、动态传记与跨卷因果回响。
-- **世局坊市与奇物拼图**：随时代风声波动的坊市行市、18 件具名奇物与 12 块天机碎片，支持多周目「万象志」图鉴与随时回溯命盘。
-- **古籍阅读排版**：宣纸 / 玄夜双主题、全站无横线无描边色块层次、逐段 / 瞬显切换、移动端安全区与手势触控优化。
-
-## 本地运行
+## Run locally
 
 ```bash
 npm install
 npm run dev
 ```
 
-## 构建与校验
+## Check and build
 
 ```bash
 npm run typecheck
 npm test
+npm run audit:copy
 npm run build
 ```
