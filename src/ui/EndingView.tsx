@@ -53,8 +53,7 @@ export const EndingView: React.FC<EndingViewProps> = ({
   const realmName = registry.realms[state.realm]?.shortName ?? state.realm;
   const ageYears = getAgeYears(state.ageMonths);
   const totalClues = Object.keys(registry.truthClues).length;
-  const isDeceasedEnding =
-    ending.tier === '陨落' || ending.id === 'ending_false_ascension';
+  const isDeceasedEnding = ending.tier === '陨落';
   const closeCompanions = (Object.keys(state.companions) as CompanionId[])
     .filter((cid) => {
       const c = state.companions[cid];
@@ -108,7 +107,7 @@ export const EndingView: React.FC<EndingViewProps> = ({
           </div>
         </div>
         <div className="ending-summary-cell">
-          <div className="ending-summary-label">此世天机</div>
+          <div className="ending-summary-label">此世秘闻</div>
           <div className="ending-summary-val">
             {state.truthClues.length} / {totalClues}
           </div>

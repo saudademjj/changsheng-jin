@@ -73,3 +73,51 @@ export function resolveTextValue(
   const raw = typeof value === 'function' ? value(state) : value;
   return interpolateText(raw, state);
 }
+
+/**
+ * 闭关模式（!tianjiInsight）下剥离提示语中的属性加减数字与百分比，
+ * 避免泄露修为/心境/声望/情谊等原始数值变动。
+ */
+export function formatNoticeForMode(
+  text: string,
+  tianjiInsight: boolean
+): string {
+  if (tianjiInsight) return text;
+  const cleaned = text
+    .replace(/灵石\s*\+(\d+)/g, '获得灵石 $1')
+    .replace(
+      /（(?:(?:修为|心境|声望|好感|情谊|越阶战力)\s*[+-]\d+\s*[·、，,\s]*)+）/g,
+      ''
+    )
+    .replace(/(?:修为|心境|声望|好感|情谊|越阶战力)\s*[+-]\d+/g, '')
+    .replace(/\s*\([+-]\d+\)/g, '')
+    .replace(/(（)[·、，,:：\s]+/g, '$1')
+    .replace(/[·、，,:：\s]+(）)/g, '$1')
+    .replace(/（）/g, '')
+    .replace(/：\s*(?:·\s*)+/g, ' · ')
+    .replace(/(?:\s*·\s*){2,}/g, ' · ')
+    .replace(/^[·、，,：:\s]+/, '')
+    .replace(/[·、，,：:\s]+$/, '');
+  return cleaned || '道心有所进益';
+}
+
+/**
+ * 闭关模式（!tianjiInsight）下隐去门槛提示中的修为/心境/声望/好感/正气/次数原值。
+ */
+export function formatLockReasonForMode(
+  text: string,
+  tianjiInsight: boolean
+): string {
+  if (tianjiInsight) return text;
+  return text
+    .replace(
+      /（[^）]*(?:好感|正气|当前|需\s*\d|\d+\/\d+|[≥≤<>]\s*-?\d+)[^）]*）/g,
+      ''
+    )
+    .replace(
+      /(修为底蕴|修为|心境定力|心境|声望|好感|情谊)\s*[≥≤>=<]+\s*-?\d+/g,
+      '$1更臻圆满'
+    )
+    .replace(/，\s*，/g, '，')
+    .trim();
+}

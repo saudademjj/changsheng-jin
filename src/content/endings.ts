@@ -6,7 +6,14 @@ import {
 } from '../engine/types';
 import { formatCalendarDate, getAgeYears, toChineseYearNumber } from '../engine/time';
 import { isSuZhiweiAlive } from './companions';
-import { hasDeepBond, isDaoPartner } from '../engine/systems';
+import {
+  hasDeepBond,
+  isDaoPartner,
+  isFoundationRealm,
+  isGoldenCoreRealm,
+  isNascentSoulRealm,
+  isQiRealm,
+} from '../engine/systems';
 
 const EARLY_ENDING_IDS = new Set([
   'ending_lifespan',
@@ -58,8 +65,9 @@ function isShenLeftSect(state: GameState): boolean {
 function journeySpanZai(state: GameState): string {
   const years = Math.max(10, getAgeYears(state.ageMonths) - 16);
   if (years < 70) return '数十载';
-  if (years <= 130) return '近百载';
-  return '百余载';
+  if (years < 160) return '百余载';
+  if (years < 280) return '两百余载';
+  return '数百载';
 }
 
 function daoHeartClosingLine(
@@ -76,29 +84,29 @@ function daoHeartClosingLine(
   const dh = s.flags.dao_heart;
   const span = journeySpanZai(s);
   if (dh === 'seek_truth') {
-    if (context === 'ascended') return '求了一辈子真相，到头来你还是主动合上了眼。';
-    if (context === 'mortal_era') return '十六岁那句“我偏要看个明白”，落在今日，化作人间再无虚妄。';
-    if (context === 'demonic') return '当年只想把高天的底细看个明白，既已看穿，不如由你来坐那张主位。';
-    if (context === 'hidden') return '当年那句“我偏要看个明白”既已有解，往后山高水长，便不必再陪高天演戏。';
-    if (context === 'gilded') return '看穿了三千载的账目虚实，你干脆把九霄也一并写进了商盟总账。';
-    if (context === 'sky_broken_solo') return `求了${span}真相，你用一剑把答案刻在了崩塌的天幕上。`;
-    return '十六岁那句“我偏要看个明白”，今日算有了回音。';
+    if (context === 'ascended') return '十六岁那句“我偏要看个明白”，终究化作你亲身推门见星海的一步。';
+    if (context === 'mortal_era') return '十六岁那句“我偏要看个明白”，落在今日，化作九州山河重归清润。';
+    if (context === 'demonic') return '当年只想把三千年星途看个明白，既已洞悉，不如由你亲掌九州主位。';
+    if (context === 'hidden') return '当年那句“我偏要看个明白”既已有解，往后山高水长，便自在游历人间。';
+    if (context === 'gilded') return '看清了三千载灵潮盛衰之理，你干脆把九州与星海一并写进了商盟通契。';
+    if (context === 'sky_broken_solo') return `求了${span}真相，你亲手将第一封完好归书寄回九州长空。`;
+    return '十六岁那句“我偏要看个明白”，今日终迎来漫天星辉的回音。';
   }
   if (dh === 'seek_longevity') {
-    if (context === 'mortal_era') return '当年立誓唯求己身久存，到头来你亲手把长生连根烧尽，反倒睡得最安稳。';
-    if (context === 'ascended') return `你一辈子怕死在岁月里，到头来还是把${span}身家交进了云上炉火。`;
-    return `当年求的是己身久存，走过${span}，才算真正把性命握回自己手里。`;
+    if (context === 'mortal_era') return '当年立誓愿与山河同寿，今日山河灵潮复涌，人间万物同享悠长岁月。';
+    if (context === 'ascended') return `历经${span}慢修问道，你终究越过古天门，去向更辽阔的沧溟星海。`;
+    return `当年立誓与山河星海同寿，走过${span}春秋，这份悠然长生终归握在掌心。`;
   }
   if (dh === 'seek_fortune') {
-    if (context === 'gilded') return '昔年想掌财借势、快意人间，这一局连高天都进了你的算盘。';
-    if (context === 'mortal_era') return '满囊灵石成了顽石，人间早市的新米与新茶反倒比丹药更实在。';
-    if (context === 'ascended') return '算了一世盈亏，最后一笔账还是赔给了漫天金光。';
-    return `昔年想着快意人间，兜转${span}，好歹没替旁人白做嫁衣。`;
+    if (context === 'gilded') return '昔年想掌财结缘、快意人间，这一局连两界星港都写进了你的商路。';
+    if (context === 'mortal_era') return '灵潮复涌，人间茶市药坊车水马龙，比枯坐闭关更添十分烟火惬意。';
+    if (context === 'ascended') return '兜转九州半生，最终仍是背着行囊去了最遥远的新市井。';
+    return `昔年想着快意人间，走过${span}岁月，清风明月与山河烟火皆未辜负。`;
   }
   if (dh === 'protect_one') {
-    if (context === 'demonic') return '早年只想替人间留一盏灯，如今灯火仍在，只是换了你的魔焰照彻四方。';
-    if (context === 'ascended') return '早年说好要替人间留一盏灯，那盏灯到底熄在了云海之下。';
-    return `当年立誓“人间总该留一盏灯”，${span}风霜过后，那盏灯没灭。`;
+    if (context === 'demonic') return '早年只想替人间留一盏灯，如今九州在手，灯火虽盛，却多了几分孤寒。';
+    if (context === 'ascended') return '远赴星海之前，你回望山脚下那片灯火，暗暗记下归程坐标。';
+    return `当年立誓“人间总该留一盏灯”，${span}风霜过后，山脚下的万家灯火愈发明亮。`;
   }
   return '';
 }
@@ -116,7 +124,6 @@ function buildCompanionAftermath(
   options?: { skipJadeCangMingNote?: boolean }
 ): string | null {
   const notes: string[] = [];
-  const isFakeDeath = s.realm === 'deity_transform';
 
   if (s.companions.shen_qingshuang.met) {
     const alreadyLeftSect = isShenLeftSect(s);
@@ -126,21 +133,21 @@ function buildCompanionAftermath(
     ) {
       notes.push(
         alreadyLeftSect
-          ? '沈清霜至死未原谅旧年决裂，独隐北麓荒崖枯守霜剑，再未与你相见。'
-          : '沈清霜至死未原谅旧年决裂，只在青云剑冢枯坐终老，再未下山一步。'
+          ? '沈清霜未曾放下旧年分歧，独自仗剑远游北境名山，再未与你并肩同行。'
+          : '沈清霜守在青云剑坪潜心悟剑，旧年裂痕难弥，彼此自此各走仙途。'
       );
     } else if (context === 'sky_broken' && isBonded(s, 'shen_qingshuang')) {
       notes.push(
         alreadyLeftSect
-          ? '早已斩去青云旧名的沈清霜与你同游劫后青山。她剑匣里那半张飞升碑拓片，成了寻常旧纸。'
-          : '沈清霜散去青云首座虚名，与你同游劫后青山。剑匣里那半张飞升碑拓片，成了寻常旧纸。'
+          ? '沈清霜与你并肩立于星桥之下，迎回青云剑宗三千年前远航的前辈祖师，她剑匣里那半张飞升碑拓片终于画上圆满句点。'
+          : '沈清霜执霜剑立于你身侧，亲眼迎回青云历代飞升先贤，师门三千年牵挂一朝得偿。'
       );
     } else if (context === 'sky_broken_solo' && isBonded(s, 'shen_qingshuang')) {
-      notes.push('沈清霜提剑踏遍北溟与青岚旧地，寻你半生未果，只在断剑亭檐下常年多留一盏风灯。');
+      notes.push('沈清霜读罢你寄回九州的完好星海来信，眉梢染霜化笑，于青云山巅立下“问星剑阁”，静待后辈与她一同踏上星途重逢。');
     } else if (context === 'mortal_era') {
       if (isDaoPartner(s, 'shen_qingshuang')) {
         notes.push(
-          '灵根散尽那日，沈清霜将霜剑挂上青州竹舍的檐梁，执手与你同看山间暮色。昔年最怕孤寒的剑修，终究在人间烟火里找到了长夜归处。'
+          '新灵潮漫过青岚山川，沈清霜解下昔日沉重剑匣，执手与你漫游九州名山、看四时花开。清冷剑心终得人间烟火相伴。'
         );
       } else if (
         s.companions.shen_qingshuang.bondType === 'sworn' ||
@@ -148,27 +155,23 @@ function buildCompanionAftermath(
       ) {
         notes.push(
           alreadyLeftSect
-            ? '灵根散尽那日，沈清霜收剑立在松风里，笑说这一回总算能当个寻常剑客了；每逢冬雪初霁，她仍常提一壶梅子酒来你竹舍对坐半日。'
-            : '灵根散尽那日，沈清霜解下霜剑挂在青云山门，笑说这一回总算能当个寻常剑客了；每逢冬雪初霁，她仍常提一壶梅子酒来你竹舍对坐半日。'
+            ? '灵潮回涌后，沈清霜在松崖开坛传剑，每逢秋桂盛放便提一壶梅子酒来访，与你对坐论剑半日。'
+            : '灵潮回涌后，沈清霜重兴青云剑道，每逢秋桂盛放便提一壶梅子酒来访，与你对坐论剑半日。'
         );
       } else {
         notes.push(
           alreadyLeftSect
-            ? '灵根散尽那日，沈清霜收剑立在松风里，笑说这一回总算能当个寻常剑客了。'
-            : '灵根散尽那日，沈清霜解下霜剑挂在青云山门，笑说这一回总算能当个寻常剑客了。'
+            ? '灵潮复涌后，沈清霜创立松崖剑庐，广收九州寒门俊才。'
+            : '灵潮复涌后，沈清霜执掌青云剑宗，广收九州寒门俊才，剑风清正。'
         );
       }
     } else if (context === 'demonic') {
-      notes.push('沈清霜望着换了主人的九霄，长叹一声封剑避世，不降，也不再拔剑。');
+      notes.push('沈清霜望着你铁腕独掌的九州山河，轻叹一声归隐青云剑坪，不争亦不附。');
     } else if (context === 'ascended' && isFriendly(s, 'shen_qingshuang')) {
-      notes.push('沈清霜于荒崖敛去灵压避过裂穹余波，独望你消失的那道金光许久。次年她提剑孤身北上，再无人听闻消息。');
+      notes.push('沈清霜仰望你踏入云海星门的背影，珍藏起你穿过天风飘落的半页星灰残笺，立誓他日化神亦赴沧溟星海寻你再论剑锋。');
     } else if (context === 'hidden' && isFriendly(s, 'shen_qingshuang')) {
       notes.push(
-        isFakeDeath
-          ? alreadyLeftSect
-            ? '沈清霜借残矿地窟敛息避过裂穹余波，在荒崖客栈听闻仙盟榜上你的陨落死讯沉默良久。次春她在南岭墙头瞥见一道熟悉剑痕，唇角微扬。'
-            : '沈清霜敛去灵压避过裂穹余波，盯着仙盟递来的陨落玉牌沉默良久。次春她在南岭客栈墙头瞥见一道熟悉剑痕，唇角微扬。'
-          : '沈清霜敛息避过裂穹余波，望着空荡荡的观星石台沉默良久。次春她在南岭客栈墙头瞥见一道熟悉剑痕，唇角微扬。'
+        '沈清霜在南岭客栈墙头瞥见一道熟悉的青云剑痕，会心一笑，留下半壶寒梅酒便飘然御剑而去。'
       );
     } else if (
       isFriendly(s, 'shen_qingshuang') &&
@@ -177,47 +180,45 @@ function buildCompanionAftermath(
     ) {
       notes.push(
         alreadyLeftSect
-          ? '早已斩去青云旧名的沈清霜另立松崖剑庐，传下“只问道心，不叩伪天”的新剑规。'
-          : '沈清霜重整青云旧山门，立下“只问道心，不叩伪天”的新祖训。'
+          ? '沈清霜广邀九州剑修共研星海剑诀，令“问剑星河、护佑人间”的新风传遍山门。'
+          : '沈清霜重振青云剑宗，立下“问剑星河、护佑人间”的新祖训，四方英才云集。'
       );
     }
   }
 
   if (s.companions.xie_wujiu.met) {
     if (isXieHostile(s)) {
-      notes.push('谢无咎合上玄铁扇彻底断了往来，独自在南疆商道销声匿迹。');
+      notes.push('谢无咎合上玄铁扇彻底断了往来，独自在南疆商道另辟门庭。');
     } else if (context === 'demonic') {
-      notes.push('谢无咎合扇离了中州，临行将旧账封入铁匣，只在南疆冷眼看你这位新主坐江山。');
+      notes.push('谢无咎合扇离了中州，临行将旧账封入铁匣，只在南疆冷眼旁观你执掌山河。');
     } else if (context === 'gilded' && isFriendly(s, 'xie_wujiu')) {
-      notes.push('谢无咎执掌九州商盟总账房，逢人便笑谈当年拿九脉引信与一纸矿契逼退上界的豪举。兄长旧玉佩也安稳躺回祠堂。');
+      notes.push('谢无咎出任两界通商星港总账房，逢人便笑谈当年同你以一纸公契连起九州与沧溟星海的豪举，兄长旧玉佩也安稳供回祠堂。');
     } else if (context === 'sky_broken' && isBonded(s, 'xie_wujiu')) {
-      notes.push('谢无咎把兄长旧玉佩埋入天门焦土，临行拎着两坛老酒笑道，往后太平生意还欠他一半暗股红利。');
+      notes.push('双向星阵贯通那日，谢无咎摇扇大笑，当场把百宝斋的招牌挂到了星海驿口，说往后两界家书与灵材转运的头一份分红全算你的。');
     } else if (context === 'sky_broken_solo' && isBonded(s, 'xie_wujiu')) {
-      notes.push('谢无咎将兄长旧玉佩与你生前印信一并封入青岚老宅。酒肆小酌时，案头总多摆一只空盏。');
+      notes.push('收到你自星海寄回的完好书信后，谢无咎拍案大笑，立刻调动百宝商盟筹资修建归航星港，信誓旦旦要早日把商船开到沧溟星海去见你。');
     } else if (context === 'mortal_era') {
       if (isDaoPartner(s, 'xie_wujiu')) {
         notes.push(
-          '世间再无灵石可卖，谢无咎笑着合上旧账本改做茶盐丝绸，却把大半光阴都留在了你的青州竹舍里。每逢秋雨，他总温一壶老酒拨弄那枚玄铁算珠，笑说这一世最赚的买卖，便是陪你做一对寻常白首人。'
+          '灵潮回涌、百业兴旺，谢无咎笑着将繁杂商号交予掌柜打理，把大半光阴留在了你的青州竹舍里。每逢秋雨，他总温一壶老酒拨弄那枚玄铁算珠，笑说这一世最赚的买卖，便是陪你游遍新世山河。'
         );
       } else if (
         s.companions.xie_wujiu.bondType === 'sworn' ||
         isBonded(s, 'xie_wujiu')
       ) {
         notes.push(
-          '世间再无灵石可卖，谢无咎摇着折扇改做茶盐丝绸，不过十年又成了九州大商贾。每年春茶新焙，他总亲自赶着马车来你青州竹舍蹭两碗桂花酒，笑骂你散了修为倒比从前更难算计。'
+          '新灵潮滋润九州后，谢无咎将百宝公契推向七十二城与凡俗市井，每年春茶新焙总亲驾灵舟来你竹舍蹭两碗桂花酒。'
         );
       } else {
         notes.push(
-          '世间再无灵石可卖，谢无咎摇着折扇改做茶盐丝绸，不过十年又成了九州大商贾。'
+          '新灵潮滋润九州后，谢无咎以百宝公契平抑丹药茶盐市价，成了仙凡两界交口称赞的大仁商。'
         );
       }
     } else if (context === 'ascended' && isFriendly(s, 'xie_wujiu')) {
-      notes.push('谢无咎借残矿地窟避过裂穹余波，在百宝斋账簿末页划去你的名姓，把你生前旧印信沉进了青岚湖底。');
+      notes.push('谢无咎把你托天风寄回的星灰残笺细心裱进百宝总阁，笑道只要灵潮一复，他定攒足星港家底去沧溟找你对账。');
     } else if (context === 'hidden' && isFriendly(s, 'xie_wujiu')) {
       notes.push(
-        isFakeDeath
-          ? '谢无咎借残矿地窟避过裂穹余波，合上你已坐化的死讯，摇扇一笑“这笔假死账做得漂亮”，自此再未对外提过你的去向。'
-          : '谢无咎借残矿地窟避过裂穹余波，合上中州传来的销声匿迹密报，摇扇一笑“这手抽身退场的账算得漂亮”，自此再未对外提过你的去向。'
+        '谢无咎合上各地分号递来的寻人回帖，摇扇笑道“这手自在抽身的账算得漂亮”，此后每逢佳节总托商队往南岭捎去上好春茶。'
       );
     } else if (
       isFriendly(s, 'xie_wujiu') &&
@@ -225,12 +226,13 @@ function buildCompanionAftermath(
       context !== 'ascended' &&
       context !== 'hidden'
     ) {
-      notes.push('谢无咎重开九州商路，把当年与你共查的灵脉旧账刻碑立在青岚街口。');
+      notes.push('谢无咎重整九州商路，把当年与你共立的仁商公契刻碑立在青岚街口。');
     }
   }
 
   if (s.companions.su_zhiwei.met) {
     const suAlive = isSuZhiweiAlive(s);
+    const suImmortal = Boolean(s.flags.su_zhiwei_immortal_dao);
     const suDistant =
       s.companions.su_zhiwei.stance === 'estranged' ||
       s.companions.su_zhiwei.stance === 'rival' ||
@@ -238,110 +240,112 @@ function buildCompanionAftermath(
         s.companions.su_zhiwei.affection < 10);
     const suPartner = isDaoPartner(s, 'su_zhiwei') && !suDistant;
     const ayunKeeper =
-      getAgeYears(s.ageMonths) >= 120 ? '阿芸一脉传人' : '阿芸';
+      getAgeYears(s.ageMonths) >= 130 ? '阿芸一脉传人' : '阿芸';
+
     if (suDistant) {
       notes.push(
         suAlive
-          ? '青州城外药庐灯火如旧。白发苏知微偶闻九州风云，只淡淡合上医卷，昔年仙凡殊途之后，她再未问过你的行踪。'
-          : `青州老杏树下药庐仍由${ayunKeeper}续燃灯火。昔年那段冷淡断绝的旧缘，早已随岁华一并沉入青州尘烟。`
+          ? '青州城外药庐灯火如旧。苏知微偶闻九州风云，只淡淡合上医卷，昔年疏远之后再未问过你的行踪。'
+          : `青州老杏树下药庐仍由${ayunKeeper}续燃灯火，昔年那段淡淡旧缘已随岁华沉入青州尘烟。`
       );
+    } else if (suImmortal && suAlive) {
+      if (context === 'sky_broken') {
+        notes.push(
+          suPartner
+            ? '凭医道长生陪你走过数百载春秋的苏知微挽着你的手并肩踏入星桥银辉。她袖间带着青州新采的桂花与《青囊医典》，笑称要替沧溟星海的诸位前辈也把把脉、沏壶故乡热茶。'
+            : '青囊证道的苏知微带着《青囊医典》随众修共迎归人，替久别故土三千载的前辈们调理星途劳顿，一时传为两界佳话。'
+        );
+      } else if (context === 'mortal_era') {
+        notes.push(
+          suPartner
+            ? '新灵潮涌遍九州，苏知微与你并肩坐在青州杏林新筑的药庐前，容颜温润如昔。她将《青囊医典》传遍四方医馆，轻声笑道：“山河长青，灯火常暖，你我还有数百年好光阴可以慢慢看花。”'
+            : '青囊证道的苏知微将《青囊医典》与新灵潮养息之法传遍九州，使无数寻常百姓亦得延年益寿、百病消弭。'
+        );
+      } else if (context === 'gilded') {
+        notes.push('苏知微在两界星港畔建起“杏林仁医堂”，凭医道长生之术救治往来星海的商旅修士，声望冠绝两界。');
+      } else if (context === 'hidden') {
+        notes.push(
+          suPartner
+            ? '青囊证道的苏知微背着药篓随你隐游九州山水，数百年间在南岭煮茶、去沧州看海，自在逍遥、岁岁相伴。'
+            : '青囊证道的苏知微仍守青州杏林，偶有收到你自南岭捎来的奇草标本，总笑着回寄两包新焙秋桂茶。'
+        );
+      } else if (context === 'demonic') {
+        notes.push('苏知微叹息你终究择了霸道独尊，仍凭医道长生守着青州杏林药火，默默护佑一方安宁。');
+      } else {
+        notes.push('青囊证道的苏知微望见你远渡星海的流光，于杏林窗前长留一盏暖灯，笃信他日双向星路重通必有重逢之期。');
+      }
     } else if (context === 'mortal_era') {
       if (suPartner && suAlive) {
         notes.push(
-          '青州杏林新苗成荫，苏知微靠在竹椅上听你替阿芸念完最后几页《无灵医典》，嘴角含笑。余生虽短，灯火相伴，凡人再不必活在长生阴影之下。'
+          '青州杏林新苗成荫，苏知微靠在竹椅上听你替阿芸念完《青囊医典》，嘴角含笑。灵潮温和滋养凡尘，灯火相伴，人间岁岁安康。'
         );
       } else if (suPartner && !suAlive) {
         notes.push(
-          '青州杏林新苗成荫，阿芸一脉承续着《无灵医典》传遍九州；而你每逢桂花时节，总在故去道侣碑前温一盏清茶，静坐至日暮。'
+          '青州杏林新苗成荫，阿芸一脉承续着《青囊医典》传遍九州；而你每逢桂花时节，总在故去道侣碑前温一盏清茶，静坐至日暮。'
         );
       } else {
         notes.push(
           suAlive
-            ? '青州城外杏林新苗成荫，苏知微与阿芸抄录的无灵医典传遍九州。凡人再不必活在长生阴影之下。'
-            : getAgeYears(s.ageMonths) >= 120
-            ? '青州城外杏林新苗成荫，苏知微留下的无灵医典由杏林后人阿芸一脉续抄传遍九州。凡人再不必活在长生阴影之下。'
-            : '青州城外杏林新苗成荫，苏知微留下的无灵医典由阿芸续抄传遍九州。凡人再不必活在长生阴影之下。'
+            ? '青州城外杏林新苗成荫，苏知微与阿芸抄录的《青囊医典》传遍九州，凡人寿元亦在新灵潮里得享温润滋养。'
+            : `青州城外杏林新苗成荫，苏知微留下的《青囊医典》由${ayunKeeper}续抄传遍九州，凡尘药香绵延数百年不绝。`
         );
       }
     } else if (suAlive && context === 'demonic') {
-      notes.push('青州药庐的灯还亮着。白发苍苍的苏知微听说九霄换了新主，只轻叹一声，把窗闩插紧了半寸。');
+      notes.push('青州药庐的灯还亮着。白发苏知微听说九州尽归你铁腕统御，轻叹一声，照旧替城外百姓煎药施诊。');
     } else if (!suAlive && context === 'demonic') {
-      const dustOrSnow = s.seasonIndex === 3 ? '灰雪' : '尘灰';
-      notes.push(`青州老杏树下，${ayunKeeper}扫净石碑上的${dustOrSnow}，把药庐旧门掩紧了半扇。`);
+      notes.push(`青州老杏树下，${ayunKeeper}扫净石碑落叶，安静守着祖师留下的药庐灯火。`);
     } else if (suAlive && context === 'ascended') {
-      notes.push('青州城外白发苍苍的苏知微望见天际金光合拢，在药炉旁沏了一盏再无人来喝的桂花茶。');
+      notes.push('青州城外白发苏知微望见天际温柔星辉，在药炉旁沏了一盏桂花茶，祝你于星海彼岸一路顺风。');
     } else if (suAlive && context === 'hidden') {
-      notes.push('青州城外，白发苏知微偶有收到南岭捎来的新焙春茶。她猜你瞒过了高天冷眼，在药炉旁笑出了声。');
+      notes.push('青州城外，白发苏知微偶有收到南岭捎来的新焙春茶，在药炉旁笑出了声。');
     } else if (suAlive && suPartner && (context === 'sky_broken' || context === 'gilded')) {
       notes.push(
-        '高天压迫尽散那日，你第一时间御剑折返青州杏林。白发苍苍的苏知微正守在药炉旁，听见柴扉轻响，笑着把早已温好的桂花茶递到你手心。'
-      );
-    } else if (suAlive && suPartner && context === 'sky_broken_solo') {
-      notes.push(
-        '高天裂穹熄灭那日，青州药庐的灯彻夜未熄。白发苍苍的苏知微将温好的桂花茶摆在案头，静静望着城外官道尽头——纵然九州皆传那道孤锋已归云海，她仍笃信结发之人终有一日会踏月归来。'
+        '星路贯通那日，你第一时间御剑折返青州杏林。白发苏知微正守在药炉旁，听见柴扉轻响，笑着把早已温好的桂花茶递到你手心。'
       );
     } else if (!suAlive && suPartner && (context === 'sky_broken' || context === 'gilded')) {
       notes.push(
-        '高天压迫尽散那日，你独自回到青州老杏树下，替故去道侣拂去碑前落花。她留下的药庐灯火正由阿芸一脉续燃，人间从此安稳。'
-      );
-    } else if (!suAlive && suPartner && context === 'sky_broken_solo') {
-      notes.push(
-        `青州老杏树下，${ayunKeeper}替故去师父添满碑前清茶。人间从此再无高天悬炉，唯余山风拂过碑侧新绿。`
+        '星路贯通那日，你独自回到青州老杏树下，替故去道侣拂去碑前落花。她留下的药庐与《青囊医典》正由阿芸一脉续燃三百年，山脚灯火万里长明。'
       );
     } else if (suAlive) {
-      notes.push('青州城外白发苏知微听说高天压迫已散，在药炉旁松了口气，往茶碗里多添了两勺桂花糖。');
-    } else if (context === 'ascended') {
-      notes.push(`青州药庐灯火由${ayunKeeper}续燃。只是老杏树下的石碑前，再没等来那名容颜不老的故人。`);
+      notes.push('青州城外白发苏知微听闻天门重迎归人、灵潮复苏，在药炉旁松了口气，往茶碗里多添了两勺桂花糖。');
     } else {
-      notes.push(`青州药庐灯火由${ayunKeeper}续燃。偶尔有路过新绿杏林的旅人，仍会替故人扫净石碑落花。`);
+      notes.push(`青州杏林药庐由${ayunKeeper}世代续燃三百年灯火，每逢秋桂盛放，总有游人替那位温润凡医拂去碑前落花。`);
     }
   }
 
   if (s.companions.cang_ming.met) {
     if (isCangMingSealed(s)) {
-      notes.push(
-        context === 'ascended' || context === 'hidden'
-          ? '那枚被你亲手深封的焦黑断玉彻底归寂，沉入荒泽深泥。高天启闭的轰鸣也未惊动它半分。'
-          : '那枚被你亲手深封的焦黑断玉彻底归寂，随天门熄灭沉入荒泽深泥，再无一声剑鸣。'
-      );
+      notes.push('那枚被你亲手深封的焦黑断玉彻底归寂，沉入荒泽深泥，再无一声剑鸣。');
     } else if (s.companions.cang_ming.stance === 'estranged') {
       notes.push('苍溟留下一声冷嗤彻底沉寂，再未回应过尘世风雨。');
     } else if (s.companions.cang_ming.stance === 'rival' && s.tags.includes('cangming_reborn')) {
-      notes.push(
-        context === 'ascended' || context === 'hidden'
-          ? '重塑真身的苍溟冷冷望了合拢的云裂一眼，提剑独入北疆荒雪，此生再不相见。'
-          : '重塑真身的苍溟冷冷望了熄灭的苍穹一眼，提剑独入北疆荒雪，此生再不相见。'
-      );
+      notes.push('重塑真身的苍溟冷冷望了古天门一眼，独自提剑北去，此生再未相见。');
     } else if (s.companions.cang_ming.stance === 'rival') {
-      notes.push('焦黑断玉中只余一声冷嗤，昔年古魂再未通声半字。');
+      notes.push('焦黑断玉中只余一声冷哼，昔年古剑识再未通声半字。');
     } else if (context === 'demonic' && s.tags.includes('cangming_reborn')) {
-      notes.push('苍溟提剑立在崩裂的云海边，偏头丢下一句“斩了旧天，倒自己坐上了旧天的椅子”，转身没入北疆荒雪。');
+      notes.push('苍溟提剑立在云海边，偏头丢下一句“星海那么大，偏守着一亩三分地称王”，转身大笑着御剑远游。');
     } else if (context === 'demonic') {
-      notes.push('断玉里的古魂只哼出一句“换汤不换药”，自此彻底沉寂。');
+      notes.push('断玉里的古剑识只哼出一句“格局小了”，自此沉寂。');
     } else if (context === 'sky_broken' && s.tags.includes('cangming_reborn')) {
-      notes.push('重塑真身的苍溟对着熄灭的裂穹大笑三声，替长明元年八位故友斟满烈酒，自此提剑云游新世。');
+      notes.push('重塑真身的苍溟迎着破云归来的三千年前老友大笑三声，见面先结结实实挨肩锤了一拳，旋即勾肩搭背拎起十坛烈酒痛饮至天明！');
     } else if (context === 'sky_broken_solo' && s.tags.includes('cangming_reborn')) {
-      notes.push('重塑真身的苍溟对着熄灭的苍穹大笑三声，提剑独入北溟寻你踪迹，说你欠他的那顿酒还没算清。');
+      notes.push('重塑真身的苍溟收到你寄回的沧溟星图，大笑着磨剑备酒，扬言不日便随下一批星舟杀赴星海找你与旧友算账。');
     } else if (context === 'sky_broken' || context === 'sky_broken_solo') {
       if (!options?.skipJadeCangMingNote) {
-        notes.push('天门崩碎那夜，焦黑断玉化作一缕青光散入晨风。三千年孤魂，终于安眠。');
+        notes.push('归航星辉照落之际，焦黑断玉里三千年前的老友回音终至，苍溟畅快大笑一声化作清辉随星桥远赴彼岸重聚。');
       }
     } else if (context === 'mortal_era') {
-      notes.push('灵气散尽前，苍溟洒脱一笑。他说自己本就是长明旧灰，能亲眼看见人间挣脱那座笼子，三千年孤魂也算值了。');
+      notes.push('见九州灵潮重涌、山河复青，苍溟欣慰大笑，说等过些年九州灵气养足，自己还能坐着安稳星舟慢慢去寻老友喝酒。');
     } else if (context === 'ascended' && s.tags.includes('cangming_reborn')) {
-      notes.push('重塑真身的苍溟于荒崖石窟敛去灵压避过裂穹余波；步入金光最后一瞬，孤峰外传来他一声冷叹：“三千载死路，你终究还是走了一遍。”');
+      notes.push('重塑真身的苍溟目送你独赴单向星门，高声喊道：“先替本座去星海占张酒桌，替我骂那群老家伙两句！”');
     } else if (context === 'ascended') {
-      notes.push('步入金光最后一瞬，焦黑断玉发出一声极轻的叹息。旧日悲剧，又重演了一遍。');
+      notes.push('焦黑断玉随你一同穿过古天门星雾，抵达沧溟星海那一瞬，玉中三千年老剑尊发出畅快至极的长笑。');
     } else if (context === 'hidden' && s.tags.includes('cangming_reborn')) {
-      notes.push('重塑真身的苍溟嗤笑你这手遁世法门，却也在裂穹将合前独自提剑向将闭天门斩下一道挑衅剑虹，旋即长笑着遁入北溟绝域，此后再无音讯。');
+      notes.push('重塑真身的苍溟笑你这手逍遥避世倒也痛快，闲来常溜到南岭茶摊蹭你的陈酿，一醉便是三日。');
     } else if (s.tags.includes('cangming_reborn')) {
-      notes.push('苍溟拎着旧剑隐居古战场边缘，替过往散修指点剑道，偶尔还会提起你们并肩走过的岁月。');
+      notes.push('苍溟拎着旧剑云游九州与星港之间，替年轻剑修指点剑道，逢人便夸你们并肩闯荡的几百年佳话。');
     } else if (isFriendly(s, 'cang_ming')) {
-      if (context === 'hidden') {
-        notes.push('袖中焦黑断玉随你隐入山河烟雨。三千年孤魂偶在醉夜里嗤笑两声，倒也陪你安稳度过漫长春秋。');
-      } else if (context === 'gilded') {
-        notes.push('袖中焦黑断玉哼出一声“满身铜臭，倒比给高天当柴烧强”，此后偶在夜半作一声清越剑鸣。');
-      }
+      notes.push('袖中焦黑断玉随你走过漫长春秋，三千年老剑尊偶在醉夜里毒舌指点两句剑理，倒也热闹不寂寞。');
     }
   }
 
@@ -365,54 +369,35 @@ function buildNewEraCentennialChronicle(
     s.companions.xie_wujiu.met &&
     !isXieHostile(s) &&
     s.companions.xie_wujiu.affection >= 30;
-  const hasMedicalSupport = Boolean(
-    (s.companions.su_zhiwei.met &&
-      s.companions.su_zhiwei.stance !== 'estranged' &&
-      s.companions.su_zhiwei.stance !== 'rival' &&
-      !(Boolean(s.flags.left_qingzhou_coldly) && s.companions.su_zhiwei.affection < 10) &&
-      (s.flags.act3_hearth_done ||
-        s.relics.includes('mortal_hearth_talisman') ||
-        s.truthClues.includes('clue_mortal_blindspot'))) ||
-      hasCharter
-  );
 
-  if (context === 'sky_broken' || context === 'sky_broken_solo') {
-    return '【新纪百年考】断天百年，九枢星标既碎，九州彻底脱离上界界海星图，高天再无一丝金光垂落。地底抽脉逆阵崩毁后，九州枯脉止竭回春，边关妖患渐平，凡尘耕织如常。青云旧宗改立问道新规，九州仙盟分崩离散，天机旧号随总录曝光覆灭殆尽，百宝商路重通南北，斩天遗脉卸甲归山，青州凡尘岁岁丰登。史官定评：长明三千载炉火既熄，世人始知苍穹之外原无慈仙，唯自持剑锋者可守山河。';
+  if (context === 'sky_broken') {
+    return '【新纪百年考】双向星桥贯通百年，三千年前远航沧溟星海的初代先贤与历代飞升前辈次第归访故土，带回浩瀚星海典籍与丰沛星晶，助九州迅速走出灵潮低谷。青云剑宗迎回祖师声威更盛，九州仙盟弃旧议兴拓荒，天机旧弊肃清，百宝商路直通两界，问星会四代心愿得偿，青州凡尘岁岁丰登。史官定评：长明三千年，天门终有归人，自此九州与星海共此长空。';
+  }
+  if (context === 'sky_broken_solo') {
+    return '【新纪百年考】先驱远航百年，你自沧溟星海寄回的第一封完好星书与返航坐标成为九州瑰宝。各宗合参星图、静候灵潮回涌，青云剑宗与问星会联手筹备下一代星舟，百宝商盟广积资粮，青州杏林灯火常明。史官定评：孤舟破雾寻得彼岸明灯，三千年无归音的孤寂终成往事。';
   }
   if (context === 'mortal_era') {
-    const livelihood = hasMedicalSupport
-      ? '借凡俗医理及商盟旧仓平缓过渡，九州未生大乱，昔年仙徒安稳转作农桑百工，北境妖兽尽复山野凡兽，麦田岁岁新绿。'
-      : '历经初年十载气血换代阵痛与旧宗倾覆之后，新生稚童尽皆无灵健壮，北境妖兽复归凡兽，大江南北终归麦田新绿。';
-    return `【新纪百年考】归尘百年，绝灵排异界膜永镇地脉，上界失尽灵机牵引亦无从二次播灵，天门彻底成为死寂旧话。${livelihood}青云剑阁、九州仙盟、天机旧号、百宝商行与斩天遗脉皆随灵潮散入史册，唯余青州杏林烟火及万家炊烟绵延不绝。史官定评：焚尽牧草以绝牧者，虽断万载求仙路，却还苍生千秋自在身。`;
+    return '【新纪百年考】新灵潮觉醒百年，九州不再坐等三千年星海周期，山川草木与百草医理生生不息、自成循环，仙凡两界各得其乐。修士不必再为枯矿争锋，寻常凡人亦在温润灵息与《青囊医典》护持下少病延年。青云剑宗护持山河，百宝公契惠及市井，青州杏林书院遍及七十二重镇。史官定评：不弃仙途、不负凡尘，山河永润，万物长青。';
   }
   if (context === 'gilded') {
     const guildName = useBaibaoNet ? '百宝总号领衔的九州商盟' : '七十二城商帮共推的总商盟';
     const economicNote =
       hasDeed && hasCharter
-        ? '青州三处残矿与九州通兑公契以丹粮实物托底，地底逆抽支脉严锁未泄，百年间灵汐缓复、商旅兴盛。'
-        : hasDeed
-        ? '青州三处残矿尽入总号名下，地底逆抽支脉严锁未泄，虽灵汐缓复，商税日重亦令小宗暗生微词。'
-        : '然总号手中并无实矿托底，全凭纸券流转维系繁华，百年间兑票渐虚、残矿日薄，商网深处已暗藏兑枯隐忧。';
-    const verdict =
-      hasDeed && hasCharter
-        ? '史官定评：以焦土死手折服高天，以公契实业重定人间，商道亦能护苍生。'
-        : '史官定评：算盘既能逼退上界冷眼，亦终须直面残矿枯竭之实数，荣华背后隐患犹存。';
-    return `【新纪百年考】商盟立序百年，上界忌惮九脉焦土引信再未重开天门，两界隔空死寂休战。${economicNote}青云旧宗与仙盟残部尽数依附商约购材，天机商号早被清算除名，${guildName}执掌七十二城钱粮，斩天遗脉散入坊市护镖，青州凡尘市肆不夜。${verdict}`;
+        ? '青州灵矿与九州通兑公契为两界通商星港筑牢根基，星晶、仙药与跨海家书日夜穿梭不绝。'
+        : '两界通商星港日夜不息，九州特产与沧溟星海奇珍互通有无，灵潮亦随之渐复兴旺。';
+    return `【新纪百年考】星港开埠百年，${economicNote}${guildName}执掌两界商约公允有序，青云剑宗护航星路，九州仙盟共订星海通律，天机旧垄断早已被新商序取代，青州凡尘市肆繁华不夜。史官定评：算盘亦可架星桥，商道公契终连万界灯火。`;
   }
   if (context === 'demonic') {
     const clearMind = s.mind >= 240;
     const ruleNote = clearMind
-      ? '玄渊新主道心如铁，百年来未曾被吞下的炉烬蚀智，严禁诸宗私祭伪天，虽赋税酷烈却令地脉残息勉强止跌。'
-      : '玄渊新主眼底渐染惨白金光，为维系两千载魔威开始向各州残宗征缴灵髓，地脉愈枯，凡尘赋役日重。';
-    const zhantianNote = clearMind
-      ? '斩天遗脉蛰伏暗处冷眼观变，青州凡尘在铁律下苟安度日。史官定评：以凶煞污炉逐走旧猎人，铁腕镇世虽无慈悲，终免九州再作上界药灰。'
-      : '斩天遗脉于暗夜重聚少年剑客，誓叩玄渊魔殿，青州凡尘唯盼新火重燃。史官定评：屠龙者久坐旧天之座，终不免重染长生冷焰，轮回又启。';
-    return `【新纪百年考】玄渊纪年百载，上界因青玉仙炉遭秽煞倒灌断门避污，百年再未敢轻启接引金光。${ruleNote}青云旧宗封剑蛰伏，九州仙盟与天机残部悉数俯首称臣，百宝商路缩守南疆，${zhantianNote}`;
+      ? '玄渊之主道心如铁、号令严明，统筹九州灵脉休养生息并把控古天门出入关防，虽威权甚重，百年间九州亦少见乱战。'
+      : '玄渊之主以绝对威权独断九州灵脉与天门进出名额，四方宗门蛰伏观望，暗处已有年轻剑修立志重开自由星途。';
+    return `【新纪百年考】玄渊纪年百载，${ruleNote}青云剑宗守山静修，九州仙盟奉诏行事，百宝商路谨守分寸，青州凡尘在严律下安居耕织。史官定评：铁腕独尊可定一时乾坤，然星海辽阔，终难久锁天下英豪之心。`;
   }
   if (context === 'hidden') {
-    return '【新纪百年考】天门合拢百年，上界收满一炉化神大药后暂闭门扉，静候下一纪灵脉蓄养。九州残脉枯竭近绝，幸存元婴老祖与旧宗弟子虽借残矿地窟或敛息避过裂穹余波，却皆终生绝道、只待寿尽。青云旧宗与仙盟残部守着空山争抢末流残石，天机暗桩深潜休眠，百宝商号转营凡俗盐铁，斩天遗脉化作江湖孤火，青州凡尘依旧春耕秋收。史官定评：高天未倾而旧纪续演，唯独那名于名录上“已陨”的红尘行客，在漫长风雨之外偷得千载清风。';
+    return '【新纪百年考】天门星潮平息百年，九州自然灵潮步入缓慢回升之期，诸宗重修星图静候来日。青云剑宗与百宝公盟安稳治世，问星会薪火相传，青州杏林灯火不灭。史官定评：不恋九霄权柄，不争万界虚名，唯那名携数百年道果游戏人间的红尘散仙，得享世间最清净自在的长生。';
   }
-  return '【新纪百年考】伪天门合拢百年，九霄青玉仙炉吞满又一纪化神大药，门扉冰冷沉寂，静待数千载后灵脉回潮再启新收。九州残脉归零，幸存元婴与低阶修士虽借残矿地窟或敛息避过裂穹余波，却尽陷数百年绝灵枯寂、终生无望破境。青云旧宗与九州仙盟仍高颂白石碑上的羽化虚名，天机商号隐姓埋名蛰伏以待下纪，百宝商路日渐萧条，斩天遗脉星火几绝，唯青州凡尘不知云上兴亡、仍守孤灯度岁。史官定评：长明旧历未改一字，炉灰又添新霜，后来者唯有再等千年破局。';
+  return '【新纪百年考】远行百年，九州仍传颂那位推开古天门孤身步入沧溟星海的化神前辈。偶尔在清朗秋夜，天际仍会飘落几片带着温柔墨韵的星灰残笺——九州诸宗渐渐读懂，那是彼岸故人穿越罡风寄回的一声平安。史官定评：纵为单程远行客，星海浩瀚处亦有故人长灯，待灵潮再盛之日，九州终将赴约重逢。';
 }
 
 export const ENDINGS: Record<string, EndingDefinition> = {
@@ -430,17 +415,17 @@ export const ENDINGS: Record<string, EndingDefinition> = {
         : s.tags.includes('origin_scout')
         ? '十六岁北境界碑下的风沙与同袍铁牌'
         : s.tags.includes('origin_fallen_clan')
-        ? '十六岁破败旧祠里的春雨与赤铜家印'
-        : '十六岁翠微崖上的湿冷松雾与半卷引气诀';
+        ? '十六岁老祠堂里的春雨与赤铜家印'
+        : '十六岁翠微崖上的晨雾与半卷引气诀';
       const realmPhrase =
         s.realm === 'mortal'
           ? '连引气那道凡仙之隔都未曾跨过'
-          : s.realm.startsWith('qi_')
+          : isQiRealm(s.realm)
           ? '止步炼气，没能叩开筑基天堑'
-          : s.realm.startsWith('foundation_')
+          : isFoundationRealm(s.realm)
           ? '修成筑基，仍差半步没能凝出金丹'
-          : s.realm === 'golden_core'
-          ? `贵为金丹真人，到底熬不过${toChineseYearNumber(s.lifespanYears)}载寿限，没能破壳成婴`
+          : isGoldenCoreRealm(s.realm)
+          ? `贵为金丹真人，到底熬不过${toChineseYearNumber(s.lifespanYears)}载寿限，没能碎丹成婴`
           : `空负${toChineseYearNumber(s.lifespanYears)}载元婴法身，仍没赶在寿尽之前踏破化神关口`;
       const friends = (['shen_qingshuang', 'xie_wujiu', 'su_zhiwei', 'cang_ming'] as CompanionId[])
         .filter((id) => {
@@ -465,47 +450,42 @@ export const ENDINGS: Record<string, EndingDefinition> = {
         isFriendly(s, 'cang_ming');
       const lines = [
         `${formatCalendarDate(s.year, s.seasonIndex)}，${s.profile.name}年届${toChineseYearNumber(age)}岁。${realmPhrase}。`,
-        `最后那个静夜，凉风掠过庭阶。你靠在青石榻上合上眼，想起${originMemory}，近得仿佛就在昨日。长生之道向来如此。万千逐仙者，十之八九皆化作这般寂静尘土。`,
+        `最后那个静夜，凉风掠过庭阶。你靠在青石榻上合上眼，想起${originMemory}，近得仿佛就在昨日。长生之道漫长悠远，需徐徐图之，亦须把握破境良机。`,
       ];
       if (friends.length > 0 && jadeCangMingLeft) {
-        lines.push(`尘烟散后，昔日并肩过的${formatNames(friends)}只在故地替你多斟了一盏冷酒。案头那枚焦黑断玉也自此沉寂无声。`);
+        lines.push(`尘烟散后，昔日并肩过的${formatNames(friends)}只在故地替你多斟了一盏清酒。案头那枚焦黑断玉也自此沉寂无声。`);
       } else if (friends.length > 0) {
-        lines.push(`尘烟散后，昔日并肩过的${formatNames(friends)}只在故地替你多斟了一盏冷酒。`);
+        lines.push(`尘烟散后，昔日并肩过的${formatNames(friends)}只在故地替你多斟了一盏清酒。`);
       } else if (jadeCangMingLeft) {
         lines.push('尘烟散后，案头那枚焦黑断玉轻轻一震，自此沉寂无声。');
       }
-      lines.push('若有来世，你或许会在岁月催老之前，更早拔剑。');
+      lines.push('若有来世，你或许会在洞府早早打牢道基，走得更远。');
       return lines;
     },
   },
 
   ending_blood_demon: {
     id: 'ending_blood_demon',
-    title: '血煞焚心',
-    subtitle: '结局 · 魔煞反噬',
+    title: '残烬反噬',
+    subtitle: '结局 · 急功伤基',
     tier: '陨落',
-    poem: '贪借霜刃斩蓬莱，反惹灰尘锁灵台。莫道捷径无代价，半生道果作劫灰。',
+    poem: '贪借捷径叩蓬莱，反惹焦灰锁灵台。莫道速成无代价，半生道果作烟埃。',
     epilogue: (s) => {
-      if (s.act === 'act4' || s.realm === 'golden_core') {
+      if (s.act === 'act4' || isGoldenCoreRealm(s.realm)) {
         return [
-          '绝巅雷台之上，赤紫天雷引爆体内积郁多年的煞气。猩红裂纹爬满识海。你的心境防线碎了。神智与金丹在劫火里烧成飞灰。',
-          `${formatCalendarDate(s.year, s.seasonIndex)}，金丹修士${s.profile.name}吞雷反噬，陨落绝巅。一缕焦灰扶摇入云，被九霄无声吞净。捷径尽头，原是丹炉。`,
+          '绝巅雷台之上，赤紫天雷引爆了经脉中积郁多年的残烬暗伤。燥烈药力反冲识海，心境防线碎裂，神智与金丹终究没能撑过雷火洗礼。',
+          `${formatCalendarDate(s.year, s.seasonIndex)}，金丹修士${s.profile.name}破境失守，陨落绝巅。仙途终须步步稳修，急功近利终成大患。`,
         ];
       }
-      if (
-        s.act === 'act3' ||
-        s.realm === 'foundation_early' ||
-        s.realm === 'foundation_mid' ||
-        s.realm === 'foundation_late'
-      ) {
+      if (s.act === 'act3' || isFoundationRealm(s.realm)) {
         return [
-          '青州枯脉秘窟里，阴煞地气顺脉逆冲。藏在煞气深处的冷语钻进灵台，心境失守，狂暴魔流吞没了最后一缕清明。',
-          `${formatCalendarDate(s.year, s.seasonIndex)}，石窟地火骤起。筑基真人${s.profile.name}结丹入魔，化作焦骨残灰。灰尘顺着地缝飘向高天，被无形之手收尽。`,
+          '青州秘窟之中，当年贪服残烬速成丹埋下的燥烈暗伤骤然爆发，失控灵流倒冲气海，令两百载道基功亏一篑。',
+          `${formatCalendarDate(s.year, s.seasonIndex)}，筑基真人${s.profile.name}结丹走火入魔，遗憾坐化于青州静室。`,
         ];
       }
       return [
-        '血煞筑基丹入腹那夜，猩红药力轰开气海。藏在丹核里的灰白微尘趁势钻入识海，无数冰冷呢喃淹没了神智。',
-        `${formatCalendarDate(s.year, s.seasonIndex)}，青岚城西静室火起。炼气修士${s.profile.name}走火入魔，化作一捧灰烬。唯余微尘随风飘向九霄。`,
+        '劣质残烬速成丹入腹那夜，燥烈异韵轰开气海，未经炼化的高天焦灰灼伤经脉，狂躁杂念淹没了灵台清明。',
+        `${formatCalendarDate(s.year, s.seasonIndex)}，青岚静室灵火失控，炼气修士${s.profile.name}走火入魔而终。若有来世，切莫轻信暗市速成捷径。`,
       ];
     },
   },
@@ -520,23 +500,18 @@ export const ENDINGS: Record<string, EndingDefinition> = {
       if (
         s.act === 'act4' ||
         s.act === 'act5' ||
-        s.realm === 'golden_core' ||
-        s.realm === 'nascent_soul'
+        isGoldenCoreRealm(s.realm) ||
+        isNascentSoulRealm(s.realm)
       ) {
         return [
-          '九霄紫雷斩落时，从不听半句不甘。无丹无阵强行逆雷，紫金劫火劈碎护体灵光。尚未成形的道果连同经脉，一并烧作劫灰。',
-          `${formatCalendarDate(s.year, s.seasonIndex)}，${toChineseYearNumber(getAgeYears(s.ageMonths))}岁的${s.profile.name}折戟绝巅青石台。孤剑指向长空，只是雷火先至了一步。`,
+          '九霄紫雷斩落时，最验数百年沉淀是否扎实。无丹无阵强行迎雷，紫金劫火劈碎护体灵光，尚未成形的道果连同经脉一并溃散。',
+          `${formatCalendarDate(s.year, s.seasonIndex)}，${toChineseYearNumber(getAgeYears(s.ageMonths))}岁的${s.profile.name}折戟绝巅青石台。孤剑指向长空，只差几分火候。`,
         ];
       }
-      if (
-        s.act === 'act3' ||
-        s.realm === 'foundation_early' ||
-        s.realm === 'foundation_mid' ||
-        s.realm === 'foundation_late'
-      ) {
+      if (s.act === 'act3' || isFoundationRealm(s.realm)) {
         return [
-          '灵液强压成丹，最忌底气未足。无丹无阵强催真元坍缩，狂暴灵流在青州秘窟倒冲经脉。两百载道基顷刻倾颓。',
-          `${formatCalendarDate(s.year, s.seasonIndex)}，${toChineseYearNumber(getAgeYears(s.ageMonths))}岁的${s.profile.name}坐化于石窟孤灯下。两百载道基，终归败给急切。`,
+          '灵液凝丹，最忌底气未足。无丹无阵强催真元坍缩，狂暴灵流在静室倒冲经脉，两百载道基顷刻倾颓。',
+          `${formatCalendarDate(s.year, s.seasonIndex)}，${toChineseYearNumber(getAgeYears(s.ageMonths))}岁的${s.profile.name}坐化于石窟孤灯下，终归败给了急切。`,
         ];
       }
       return [
@@ -548,16 +523,16 @@ export const ENDINGS: Record<string, EndingDefinition> = {
 
   ending_silenced: {
     id: 'ending_silenced',
-    title: '怀璧灭口',
-    subtitle: '结局 · 越阶遭诛',
+    title: '怀璧遇险',
+    subtitle: '结局 · 轻敌遭伏',
     tier: '陨落',
-    poem: '孤纸何堪叩虎前，无锋空作掌中烟。长生路上多霜刃，先淬寒芒再问天。',
+    poem: '孤纸何堪叩虎前，无锋空作掌中烟。长生路上多风浪，先淬寒芒再问天。',
     epilogue: (s) => {
-      const killer = String(s.flags.silencing_killer ?? '高阶大能');
+      const killer = String(s.flags.silencing_killer ?? '高阶执事');
       return [
-        `${formatCalendarDate(s.year, s.seasonIndex)}，${s.profile.name}年届${toChineseYearNumber(getAgeYears(s.ageMonths))}岁。身怀秘账，然既无暗网死手牵制，亦乏越阶抗衡之锋，孤身直叩${killer}之门。`,
-        '仙途从来不循凡尘公堂律法。高境修士翻手灭口，远比俯首谢罪易如反掌。一掌压落，密账成灰，尸骨无存；次日城中依旧车马喧阗，无人知晓昨夜曾有一名微末修士，欲以一纸薄墨撼动山岳。',
-        '若有来世，须先于暗处结成玉石俱焚之死手，或自淬足以跨阶断金的寒锋，再推强敌之扉。',
+        `${formatCalendarDate(s.year, s.seasonIndex)}，${s.profile.name}年届${toChineseYearNumber(getAgeYears(s.ageMonths))}岁。身怀脏账实据，然既无暗网死手牵制，亦乏越阶抗衡之锋，孤身直叩${killer}之门。`,
+        '暗处逐利之徒见财起意、狗急跳墙，高境出手毫不留情。一掌压落，密账成灰；次日城中依旧车马喧阗，无人知晓昨夜曾有一名年轻修士孤勇撞破黑幕。',
+        '若有来世，须先于暗处留妥牵制死手，或于洞府潜修淬炼越阶锋芒，再推强敌之扉。',
       ];
     },
   },
@@ -569,11 +544,11 @@ export const ENDINGS: Record<string, EndingDefinition> = {
     tier: '红尘',
     poem: '漫天仙门三千载，不如杏林一盏灯。莫问长生何处去，人间白首亦成真。',
     epilogue: (s) => [
-      `${formatCalendarDate(s.year, s.seasonIndex)}，青州细雨不断。${s.profile.name}解下多年佩剑，散去一身锋芒，留在了城外飘着当归与桂花香的小院里。`,
-      '没有宗门算计。没有血丹暗市。也没有悬在苍穹上的冷眼。往后岁月，你替苏知微劈柴煎药，看杏花开了又落，时光公平地染白了两人的鬓角。',
-      s.realm.startsWith('foundation_')
-        ? '多年后，青州老人仍记得城外那对极恩爱的医馆伴侣。谁也不知，院里那位爱在雪夜温酒的人，曾亲手散去两百载筑基大道。'
-        : '多年后，青州老人仍记得城外那对极恩爱的医馆伴侣。谁也不知，院里那位爱在雪夜温酒的人，曾距筑基仙门只差半步。',
+      `${formatCalendarDate(s.year, s.seasonIndex)}，青州细雨微温。${s.profile.name}解下多年佩剑，收拢一身锋芒，留在了城外飘着当归与桂花香的小院里。`,
+      '远离商海纷争，不问九霄星途。往后岁月，你替苏知微劈柴煎药、誊抄《青囊医典》，看杏花开了又落，时光温柔地染白了两人的鬓角。',
+      isFoundationRealm(s.realm)
+        ? '多年后，青州老人仍记得城外那对极恩爱的医馆伴侣。谁也不知，院里那位爱在冬夜温酒的人，曾手握两百余载筑基大道。'
+        : '多年后，青州老人仍记得城外那对极恩爱的医馆伴侣。谁也不知，院里那位爱在冬夜温酒的人，曾距筑基仙门只差半步。',
     ],
   },
 
@@ -584,28 +559,37 @@ export const ENDINGS: Record<string, EndingDefinition> = {
     tier: '商道',
     poem: '世人空逐云间鹤，唯我袖藏万里金。算尽灵潮兴替事，一城灯火系吾心。',
     epilogue: (s) => [
-      `手握${toChineseYearNumber(s.spiritStones)}枚灵石与纵横青岚的商脉，你看透了飞升传说的虚妄。天门既无归人，何不把实实在在的人间富贵攥在掌心？`,
-      `${formatCalendarDate(s.year, s.seasonIndex)}，${s.profile.name}盘下青岚城三座核心灵阁，与百宝斋分庭抗礼又暗通声气。此后余生，宗门买丹看你脸色，散修求宝拜你门庭。你止步炼气，却把整座仙城的命脉拴在了一串算珠里。`,
-      '暮年裂穹前夕，你早嗅出地脉骤枯先兆，趁乱将满库灵石尽易凡间良田深宅，于漫天风雨外安然终老。',
+      `手握${toChineseYearNumber(s.spiritStones)}枚灵石与纵横青岚的商脉，你看清了漫漫长途的清苦。何必苦苦闭关数百年？不如把实实在在的人间繁华攥在掌心。`,
+      `${formatCalendarDate(s.year, s.seasonIndex)}，${s.profile.name}盘下青岚城三座核心灵阁，与百宝斋互为犄角。此后余生，宗门买丹礼敬三分，散修求宝络绎不绝。你止步炼气，却活得比寻常长老还要快活自在。`,
+      '暮年之时，青岚商号根深叶茂，你在满城灯火与茶香里安然终老。',
     ],
   },
 
-  // ==================== 卷五 / 卷六七大终局 ====================
+  // ==================== 卷五 / 卷六七大明亮浪漫终局 ====================
   ending_sever_sky_bonded: {
     id: 'ending_sever_sky_bonded',
-    title: '双剑破长明',
-    subtitle: '真结局 · 携手断天',
+    title: '双星通长明',
+    subtitle: '真结局 · 星桥迎归',
     tier: '真结局',
-    poem: '三千劫烬落霜锋，并剑排云斩九重。自此长空无伪诏，人间共看一山松。',
+    poem: '三千星灰寄家书，并剑燃灯照归途。长明自此通沧溟，云海风清有归人。',
     epilogue: (s) => {
       const displayName = (id: CompanionId) => {
         const base =
-          id === 'shen_qingshuang' ? '沈清霜' : id === 'xie_wujiu' ? '谢无咎' : '苍溟';
+          id === 'shen_qingshuang'
+            ? '沈清霜'
+            : id === 'xie_wujiu'
+            ? '谢无咎'
+            : id === 'su_zhiwei'
+            ? '苏知微'
+            : '苍溟';
         return isDaoPartner(s, id) ? `道侣${base}` : base;
       };
-      const allBonded = (['shen_qingshuang', 'xie_wujiu', 'cang_ming'] as CompanionId[]).filter(
-        (id) => isBonded(s, id)
-      );
+      const allBonded = (
+        ['shen_qingshuang', 'xie_wujiu', 'su_zhiwei', 'cang_ming'] as CompanionId[]
+      ).filter((id) => {
+        if (id === 'su_zhiwei' && !s.flags.su_zhiwei_immortal_dao) return false;
+        return isBonded(s, id);
+      });
       const partnerText =
         allBonded.length > 0 ? formatNames(allBonded.map(displayName)) : '生死同道';
       const physicalBonded = allBonded
@@ -615,31 +599,24 @@ export const ENDINGS: Record<string, EndingDefinition> = {
         physicalBonded.length === 0 &&
         allBonded.includes('cang_ming') &&
         !s.tags.includes('cangming_reborn');
-      const jadePartnerWithOthers =
-        physicalBonded.length > 0 &&
-        isDaoPartner(s, 'cang_ming') &&
-        !s.tags.includes('cangming_reborn') &&
-        !isCangMingSealed(s);
       const span = journeySpanZai(s);
       const clueLine =
         s.truthClues.length >= 9
-          ? `${span}问道，你遍稽${toChineseYearNumber(s.truthClues.length)}卷天机残录，将长明三千载伪史彻查无遗。`
-          : `${span}问道，你凭手中旧录刺破了长明三千载伪史。`;
+          ? `${span}慢修问道，你集齐${toChineseYearNumber(s.truthClues.length)}卷九州与星海实证，终于拼全三千年前初代先贤的归航星图。`
+          : `${span}慢修问道，你凭手中实证与古阵星标点亮了沉睡三千载的归航古阵。`;
       const dhLine = daoHeartClosingLine(s, 'sky_broken');
       const thirdPara = jadeBondedOnly
-        ? `漫天金雨渐歇。你摊开掌心，那枚焦黑断玉于山风中碎作漫天青萤，随风散入长空。三千载孤魂借你一剑雪尽旧恨，终得安眠。大劫之后，你辞去新世盟主印信，独步走下天柱残峰。${dhLine}此后岁暮寒夜，案头温酒，总多摆一盏。`
-        : jadePartnerWithOthers
-        ? `漫天坍塌的金雨渐歇，${formatNames(physicalBonded)}浑身浴血却仍稳稳扶住你的肩臂；可你缓缓摊开掌心，与你结契的断玉道侣却已在最后一剑里碎作青萤，随风散入长空。三千载孤魂借并肩一剑雪尽旧恨，终归没能随你走下天柱残峰。劫后九州群修共推你为新世盟主，你一笑辞谢，将印信留予后来之人，唯与${formatNames(physicalBonded)}一道下山。${dhLine}此后岁暮寒夜，灯前虽有故人对酌，案头却总替那道消散的断玉魂灵多摆一盏冷酒。`
-        : `漫天坍塌的金雨里，最难得的是你与故人始终不曾松开彼此的手。劫后九州群修共推你为新世盟主，你一笑辞谢，将印信留予后来之人，唯与${
+        ? `银白星桥稳稳架过域外罡风。你摊开掌心，焦黑断玉化作一缕清越青虹迎向破云而来的三千年前老友剑光，笑声震动云海。盛典过后，你辞去盟主虚名，独步走下天柱峰，准备稍作整顿便启程游历浩瀚沧溟星海。${dhLine}`
+        : `银白星桥稳稳架过域外罡风，万丈白玉古天门发出清越钟鸣！数道跨越三千年光阴的剑虹自浩瀚沧溟星海破云归来——「长明三千年，天门终有归人」！盛典过后，你辞去盟主虚名，与${
             physicalBonded.length > 0 ? formatNames(physicalBonded) : partnerText
-          }一道离开天柱峰。${dhLine}长生路再漫长，寒夜灯前，终有人同席对酌。`;
+          }并肩立于星桥入口，既可随时归来青州喝茶，亦可携手共游无垠星海。${dhLine}`;
       const lines = [
-        `${formatCalendarDate(s.year, s.seasonIndex)}，化神修士${s.profile.name}年届${toChineseYearNumber(getAgeYears(s.ageMonths))}岁，与${partnerText}联袂逆冲九大阵眼。万丈白玉天门应锋崩摧，化作漫天金灰坠入云海。`,
-        `${clueLine}九枢唯一界海星标既断，此界彻底脱离上界星图，永无后患；九州地底倒抽数千年的灵脉终于止竭，次岁春风过青州、拂青岚，枯裂古泉复涌清雾。后世乃废“长明”伪历，改记是年为断天元年。`,
+        `${formatCalendarDate(s.year, s.seasonIndex)}，化神修士${s.profile.name}年届${toChineseYearNumber(getAgeYears(s.ageMonths))}岁，与${partnerText}合力催动九州九座接引古阵及天门星枢，化作一道贯通九霄的璀璨星桥。`,
+        `${clueLine}曾经穿越罡风燃成灰白余烬的星海家书，自此化作完好无损的玉简往来不绝；三千年前远航的前辈带回星海灵晶，九州山川灵潮随之焕然复苏。`,
         thirdPara,
       ];
       const comp = buildCompanionAftermath(s, 'sky_broken', {
-        skipJadeCangMingNote: jadeBondedOnly || jadePartnerWithOthers,
+        skipJadeCangMingNote: jadeBondedOnly,
       });
       if (comp) lines.push(comp);
       lines.push(buildNewEraCentennialChronicle(s, 'sky_broken'));
@@ -649,20 +626,20 @@ export const ENDINGS: Record<string, EndingDefinition> = {
 
   ending_sever_sky_solo: {
     id: 'ending_sever_sky_solo',
-    title: '孤剑斩天门',
-    subtitle: '真结局 · 孤锋破炉',
+    title: '孤舟渡沧溟',
+    subtitle: '真结局 · 星海先驱',
     tier: '真结局',
-    poem: '孤身直上九重烟，一剑掀翻三千年。莫问天门何处去，长空从此任霜寒。',
+    poem: '孤舟独渡九重烟，一纸星书寄旧山。莫道沧溟万里远，归航明灯已先燃。',
     epilogue: (s) => {
       const clueLine =
         s.truthClues.length >= 9
-          ? `从青岚微末走到此处，你亲手查明${toChineseYearNumber(s.truthClues.length)}卷尘封天机。`
-          : '从青岚微末走到此处，你一步步撕开了旧天的伪装。';
+          ? `从青岚微末历经${journeySpanZai(s)}慢修走到此处，你亲手稽考${toChineseYearNumber(s.truthClues.length)}卷秘闻实证，洞明了沧溟星海的浩瀚真容。`
+          : `从青岚微末历经${journeySpanZai(s)}慢修走到此处，你一步步揭开了三千年天门无归音的浪漫谜底。`;
       const dhLine = daoHeartClosingLine(s, 'sky_broken_solo');
       const lines = [
-        `九霄云海炸开万丈金灰那日，正是${formatCalendarDate(s.year, s.seasonIndex)}。${toChineseYearNumber(getAgeYears(s.ageMonths))}岁的${s.profile.name}孤身逆上接引金柱，一剑劈断第九阵眼。九枢界海星标随之彻底崩毁，此界永脱上界星图，长明旧纪的牧灵大阵彻底成了过往。`,
-        `${clueLine}那一剑几乎燃尽化神道果。坠回尘世时你${robeOf(s)}焦黑、满头霜发，却替九州换来一片再无窥视的自由苍穹。${dhLine}`,
-        '百年后，各大山门皆在山巅立起无名持剑石像。酒肆散修常争论那位斩天老祖是坐化了还是隐在北溟。唯独谁也不再信白日飞升的空话。',
+        `九霄云海绽开璀璨星芒那日，正是${formatCalendarDate(s.year, s.seasonIndex)}。${toChineseYearNumber(getAgeYears(s.ageMonths))}岁的化神修士${s.profile.name}孤身驾剑冲入古天门，凭数百年淬炼的无瑕道果硬渡域外罡风，亲手将第一封包裹在星枢玉匣中、完好无损的归书与星海坐标投回九州！`,
+        `${clueLine}${dhLine}那一封字迹清晰的星海来信落入天柱峰时，九州群修沸腾欢呼，三千年来的疑惧一扫而空。`,
+        '百年后，九州各大山门皆在观星台刻下你的名姓与坐标，无数年轻剑修仰望星空，期盼着灵潮盛起之日驾舟去沧溟星海与这位先驱把酒重逢。',
       ];
       const comp = buildCompanionAftermath(s, 'sky_broken_solo');
       if (comp) lines.push(comp);
@@ -673,17 +650,18 @@ export const ENDINGS: Record<string, EndingDefinition> = {
 
   ending_mortal_new_era: {
     id: 'ending_mortal_new_era',
-    title: '无灵新世',
-    subtitle: '真结局 · 凡尘永安',
+    title: '灵潮归人间',
+    subtitle: '真结局 · 山河永润',
     tier: '真结局',
-    poem: '焚尽灵根牧草烟，九霄冷眼闭长天。人间从此无仙劫，岁岁杏花照麦田。',
+    poem: '何须焚尽九霄路，自有春风润大千。仙凡同享长明月，岁岁杏花照麦田。',
     epilogue: (s) => {
       const span = journeySpanZai(s);
       const clueLine =
         s.truthClues.length >= 9
-          ? `${span}稽考所得${toChineseYearNumber(s.truthClues.length)}卷秘辛，自此尽作仙纪墓志。`
-          : `${span}寻得的旧世真相，自此尽作仙纪墓志。`;
+          ? `${span}慢修所集的${toChineseYearNumber(s.truthClues.length)}卷秘闻与古碑真义，终化作泽被九州的春风。`
+          : `${span}慢修所悟的天地生息之理，终化作泽被九州的春风。`;
       const dhLine = daoHeartClosingLine(s, 'mortal_era');
+      const suImmortal = Boolean(s.flags.su_zhiwei_immortal_dao);
       const suAlivePartner = isDaoPartner(s, 'su_zhiwei') && isSuZhiweiAlive(s);
       const suDeceasedPartner = isDaoPartner(s, 'su_zhiwei') && !suAlivePartner;
       const suDistant =
@@ -697,26 +675,20 @@ export const ENDINGS: Record<string, EndingDefinition> = {
             s.relics.includes('mortal_hearth_talisman') ||
             s.truthClues.includes('clue_mortal_blindspot'))
       );
-      const hasGuildSupport = Boolean(
-        s.flags.act4_chamber_collapsed ||
-          (isFriendly(s, 'xie_wujiu') && s.relics.includes('spirit_vein_deed'))
-      );
-      const transitionLine =
-        hasMedicalCodex && hasGuildSupport
-          ? '幸得《无灵医典》脉理调和并有商盟公仓筹粮安顿，众生无伤剥种归凡，各宗散徒平稳转作农桑工匠与杏林医徒，天下竟未生大乱。'
-          : hasMedicalCodex
-          ? '幸得《无灵医典》脉理调和，众生无伤剥去寄生灵根，昔年仙门弟子次第解甲归田，人间安稳渡过仙凡换代。'
-          : hasGuildSupport
-          ? '幸得商盟公仓开仓放粮稳住民心，纵初年略有气血不调，数载后九州亦平稳归凡、再无兵燹之祸。'
-          : '因少了凡俗医理与商路缓冲，单凭古阵强剥灵根令九州历经十载气血大病与旧宗倾覆之换代阵痛；所幸熬过十年寒暑，新生稚童再无灵根牵累，大江南北终归麦田新绿。';
-      const closingPara = suAlivePartner
-        ? `一身修为散入山河，容颜重归岁月雕琢。你回到青州城外，推开那扇积了数十年风露的竹篱。药炉的火没灭，老杏树下坐着满头银丝的苏知微。听见你的脚步声，她慢慢抬起头，看清你鬓边新生的几缕白发，忽然笑着红了眼眶：“这回……你可算能陪我一起慢慢老了。”你在杏林旁筑起三间竹舍，晨看炊烟，暮煎药茶。${dhLine}此后千秋万代，人间生老病死皆循四时自然，头顶之上，再无悬炉。`
-        : suDeceasedPartner
-        ? `一身修为散入山河，容颜重归岁月雕琢。你回到青州城外，老杏树下那方青石碑前落满白瓣。你拂去碑上尘土，将那枚贴身藏了半生的桂花结发锦囊轻轻放在碑前，又在杏林旁筑起三间竹舍，替她守住这炉永远不灭的药火。${dhLine}此后千秋万代，人间生老病死皆循四时自然，头顶之上，再无悬炉。`
-        : `一身修为散入山河，容颜重归岁月雕琢。你回到青州城外，在杏林旁筑起三间竹舍，晨观农人耕麦，暮看稚子放鸢。${dhLine}此后千秋万代，人间生老病死皆循四时自然，头顶之上，再无悬炉。`;
+      const transitionLine = hasMedicalCodex
+        ? '合《青囊医典》草木养息之法与九州九座古脉阵图，大地沉睡的灵脉自发苏醒循环，再不必苦等三千年低谷；修士问道安然有序，寻常凡人亦受温和灵气滋养而少病长寿。'
+        : '借槐阴古碑生息古阵引动九州地脉循环，干涸多年的灵矿与山泉纷纷重涌清气，仙门与凡尘从此共生共荣、各安其乐。';
+      const closingPara =
+        suAlivePartner && !suImmortal
+          ? `你婉拒远赴星海的邀约，敛去满身惊世威压回到青州城外，推开那扇飘着桂花香的竹篱。药炉的火没灭，老杏树下坐着满头银丝的苏知微。听见你的脚步声，她慢慢抬起头，看清你眼中褪尽锋芒后的温柔笑意，忽然红了眼眶：“这回……你可算能陪我一起慢慢老了。”你在杏林旁筑起三间竹舍，晨看炊烟，暮煎药茶。${dhLine}`
+          : suAlivePartner && suImmortal
+          ? `你婉拒远赴星海的邀约，与青囊证道的苏知微携手回到青州城外，推开那扇飘着桂花香的竹篱。她笑着将一盏温茶递到你手心，轻声叹道：“山河复青、岁岁相伴，这回……你可算能陪我一起慢慢老了。”两人在杏林旁筑起新舍，看春杏秋桂绵延数百载。${dhLine}`
+          : suDeceasedPartner
+          ? `你婉拒远赴星海的邀约，回到青州城外老杏树下，替故去道侣拂去青石碑上的落花，将那枚贴身珍藏了数百年的桂花结发锦囊轻轻放在碑前。你在杏林旁筑起三间竹舍，陪着阿芸一脉守住这炉温暖人间的药火。${dhLine}`
+          : `你婉拒远赴星海的邀约，在青州杏林旁筑起三间竹舍，晨观农人耕麦，暮看年轻剑修御风掠过云霞。${dhLine}山河永润，仙凡共生，这便是你给九州留下的最好答案。`;
       const lines = [
-        `一道素白清光掠过九州山河，凡人血脉深处被上界播下的灵根牧种随之化作青烟散尽，北境荒原的异化妖兽体内妖丹亦同步退化为山野凡兽。${formatCalendarDate(s.year, s.seasonIndex)}，${s.profile.name}年届${toChineseYearNumber(getAgeYears(s.ageMonths))}岁，于绝巅以化神道果合倒灌金光铭刻九州地脉，结成永拒二次播灵的绝灵排异界膜；既失灵机牵引，九霄白玉天门于死寂之中永闭不启。`,
-        `${clueLine}灵潮退尽，行囊中累年积攒的灵石悉成顽石；昔年道果洗髓留下的余元庇佑高龄修士散功后仍享二三十载自然凡寿、得以缓缓老去。${transitionLine}`,
+        `一道温润青辉掠过九州万里山河，干涸多年的古老灵泉应声喷涌清雾，荒原草木一夜间抽出新绿。${formatCalendarDate(s.year, s.seasonIndex)}，${s.profile.name}年届${toChineseYearNumber(getAgeYears(s.ageMonths))}岁，于绝巅以化神大道引动古脉生息阵图，并未斩绝仙路，而是亲手唤醒了九州自生循环的新灵潮！`,
+        `${clueLine}${transitionLine}`,
         closingPara,
       ];
       const comp = buildCompanionAftermath(s, 'mortal_era');
@@ -728,10 +700,10 @@ export const ENDINGS: Record<string, EndingDefinition> = {
 
   ending_gilded_realm: {
     id: 'ending_gilded_realm',
-    title: '万金镇山河',
-    subtitle: '商道终局 · 九州商盟',
+    title: '万金通万界',
+    subtitle: '商道终局 · 两界星港',
     tier: '商道',
-    poem: '仙炉亦算盈亏账，九脉引信锁苍穹。莫道商贾无侠骨，一纸契书镇九重。',
+    poem: '莫道算珠唯俗物，公契能架九霄桥。灵石星材通两界，万城灯火照云潮。',
     epilogue: (s) => {
       const hasDeed = s.relics.includes('spirit_vein_deed');
       const hasCharter = Boolean(s.flags.act4_chamber_collapsed);
@@ -739,22 +711,20 @@ export const ENDINGS: Record<string, EndingDefinition> = {
         s.companions.xie_wujiu.met &&
         !isXieHostile(s) &&
         s.companions.xie_wujiu.affection >= 30;
-      const netName = useBaibaoNet ? '百宝商盟暗网' : '七十二城散修金网';
+      const netName = useBaibaoNet ? '百宝商盟公契网' : '七十二城商帮公盟';
       const ageCn = toChineseYearNumber(getAgeYears(s.ageMonths));
       const deedLine = hasDeed
-        ? `${formatCalendarDate(s.year, s.seasonIndex)}，${s.profile.name}以${ageCn}岁化神之身挥动九州灵脉契，以残矿焦土引信威逼上界。上界接引使算清整炉丹材报废反蚀阵基之失，冷然断腕闭门而退，你旋即反锁地底逆抽支脉，绝不签半纸纳贡附庸契。`
-        : `${formatCalendarDate(s.year, s.seasonIndex)}，${s.profile.name}以${ageCn}岁化神之身调动${netName}与千金商契锁死九大灵眼引信。上界接引使算清整炉报废之失，冷然断腕闭门而退，你旋即反锁地底逆抽支脉，绝不签半纸纳贡附庸契。`;
+        ? `${formatCalendarDate(s.year, s.seasonIndex)}，${s.profile.name}以${ageCn}岁化神之身挥动【九州灵脉契】，聚七十二城灵石资粮托起天柱绝巅，硬生生在古天门畔筑起第一座「两界通商星港」！`
+        : `${formatCalendarDate(s.year, s.seasonIndex)}，${s.profile.name}以${ageCn}岁化神之身调动${netName}筹集万千灵石资粮，于古天门畔筑起第一座「两界通商星港」！`;
       const secondPara =
         hasDeed && hasCharter
-          ? '手握青州三处残矿地权并颁行九州通兑公契，你在废墟上立起实业总商盟，以丹粮实物托底重定灵石通兑之法，地底逆抽既锁，九州灵汐终得缓复。昔日高高在上的正道大宗开脉采石，也要依公契向你递帖缴税。'
-          : hasDeed
-          ? '手握青州三处残矿地权，你在废墟上立起总商盟、反锁地底支脉以护残脉休养，重定灵石通兑之法。劫后幸存的元婴老祖与各大宗门开脉采石，也要向你递帖缴税；只是缺了公契约束，商盟暗处的垄断微词亦渐次滋生。'
-          : `手中虽无半座实矿，你凭七十二城散修兑票与${useBaibaoNet ? '百宝暗网' : '自建地下金网'}织成无矿金网，以票据流通反制大宗独霸，劫后幸存的元婴老祖与各大宗门置办丹材，亦须走你的总号过账。只是繁华灯火之下，空头兑票渐逾残矿实储，百年枯竭的暗患早已埋在账簿深处。`;
+          ? '手握青州灵矿地权与九州通兑公契，你以丹粮星材实物托底重定通商公律。昔日单向封锁的天门化作繁华驿港，沧溟星海的珍稀星晶与九州灵茶丹药日夜往来，连三千年前远行前辈的家书也能平价寄回故乡。'
+          : '星港落成之后，沧溟星海与九州商船往来不绝，曾经稀缺的灵石与奇珍在通商流转中重新充盈九州，各大宗门与散修皆感念你开辟万界商途的奇功。';
       const dhLine = daoHeartClosingLine(s, 'gilded');
       const lines = [
-        `三十六座大城同时燃起商盟压箱灵石烽火，化作锁死九州九大灵眼的焦土死手。${deedLine}`,
+        `三十六座大城同时点亮商盟星灯，万千灵石汇成托举星阵的浩荡金河。${deedLine}`,
         secondPara,
-        `世人笑称你连上界仙人都算进了账本。你倚在悬空总楼栏杆边轻拨算珠，俯瞰九州通衢灯火初上。${dhLine}账本翻过新页，万城星火不夜。九霄冷眼，终究算不过人间烟火。`,
+        `世人笑称你连沧溟星海都写进了账本。你倚在星港总楼栏杆边轻拨算珠，俯瞰九州通衢与头顶银河灯火相映。${dhLine}`,
       ];
       const comp = buildCompanionAftermath(s, 'gilded');
       if (comp) lines.push(comp);
@@ -765,19 +735,19 @@ export const ENDINGS: Record<string, EndingDefinition> = {
 
   ending_demonic_devour: {
     id: 'ending_demonic_devour',
-    title: '以魔吞界',
-    subtitle: '魔道终局 · 逆吞九霄',
+    title: '玄渊独尊',
+    subtitle: '霸道终局 · 独断星门',
     tier: '魔道',
-    poem: '既以苍生作大药，何妨污尽九霄炉。黑焰卷尽金光色，从此青冥换新主。',
+    poem: '九州灵脉归一掌，万里星门任我开。莫问世间公议事，玄渊孤影镇云台。',
     epilogue: (s) => {
       const dhLine = daoHeartClosingLine(s, 'demonic');
       const clearMind = s.mind >= 240;
       const thirdPara = clearMind
-        ? `后世史书毁誉参半。有人骂你铁腕残酷，也有人暗自庆幸在你清醒镇天、执掌山河的两千载里，那股吞下的长生残烬始终未能蚀你心智，高天再没降下过一缕收割金光。${dhLine}玄渊殿上黑焰未熄。旧猎人退场了，新天还睁着眼。`
-        : `后世史书毁誉参半。起初百载确无天门金光再降，可你吞下的门内残烬终究日夜蚀骨——你的眼底渐渐染上一层酷似旧天的惨白金光，玄渊殿亦开始向各州残宗征缴灵髓续火。两百年后，一名十六岁少年提着新斩天会铸就的断剑，独自踏上了玄渊魔殿沾血的石阶。${dhLine}玄渊殿上黑焰未熄。旧猎人退场了，新天还睁着眼。`;
+        ? `后世史书毁誉参半。有人畏你铁腕专断，也有人承认在你清醒执掌九州的两千载里，各宗再无内耗矿争，凡尘百姓安居乐业，九州灵脉亦在严明律令下稳步复苏。${dhLine}`
+        : `后世史书毁誉参半。独掌天门出入名额的威权渐渐磨冷了你昔年的初心，玄渊殿高悬云海，四方宗门谨小慎微；两百年后，一名仰望星海的年轻剑客提剑踏上了玄渊石阶。${dhLine}`;
       const lines = [
-        `黑焰逆卷金柱，滚滚血煞秽气顺柱倒灌入九霄青玉仙炉。上界使者恐整炉仙药染废，骇然自断半扇门扉封门避污，门内尚未化尽的历代化神残元尽数落入你的吞煞魔炉。${formatCalendarDate(s.year, s.seasonIndex)}，${toChineseYearNumber(getAgeYears(s.ageMonths))}岁的${s.profile.name}立于崩闭的裂穹下，换了九州头顶的天。`,
-        '凶威压境，万宗俯首。你以玄渊绝壁为都自立九州共主，昔日仙盟残部尽递降表，万里库藏与残存灵脉悉归号令。无人敢抬头。',
+        `磅礴霸道真元直贯九霄，你以一己之力镇服天柱峰群修、独掌古天门星枢关防与九州大矿。${formatCalendarDate(s.year, s.seasonIndex)}，${toChineseYearNumber(getAgeYears(s.ageMonths))}岁的${s.profile.name}自立玄渊共主，万宗俯首、四海听令。`,
+        '自此九州灵脉分配、星海远行名额尽出你手，两千载化神寿元漫长如山，无人敢违玄渊法旨。',
         thirdPara,
       ];
       const comp = buildCompanionAftermath(s, 'demonic');
@@ -789,23 +759,20 @@ export const ENDINGS: Record<string, EndingDefinition> = {
 
   ending_earth_immortal: {
     id: 'ending_earth_immortal',
-    title: '红尘散仙',
-    subtitle: '隐世终局 · 瞒天逍遥',
+    title: '红尘逍遥仙',
+    subtitle: '隐世终局 · 自在长生',
     tier: '隐世',
-    poem: '巧借蝉衣瞒冷眼，一蓑烟雨下孤峰。布衣不入长明录，醉看沧桑万里风。',
+    poem: '不恋星门万里名，一蓑烟雨下孤峰。青衫长伴春风老，醉看山河千载青。',
     epilogue: (s) => {
-      const isFakeDeath = s.realm === 'deity_transform';
       const dhLine = daoHeartClosingLine(s, 'hidden');
-      const firstSentence = isFakeDeath
-        ? `天门收割名录合拢那日，你以斩蜕剥道过炉验灰、永断血脉信标，高天多了一笔“已陨”的朱批，南岭松道上却多出一名戴竹笠的${robeOf(s)}旅人。`
-        : `绝巅金裂冷漠移去那日，九州少了一位即将化神的元婴大能，南岭松道上却多出一名戴竹笠的${robeOf(s)}旅人。`;
-      const lifespanClause = isFakeDeath
-        ? '斩蜕剥道虽折去半数化神道果，换来的仍是永断高天信标的千载余寿'
-        : '千载寿元在握';
+      const isDeity = s.realm === 'deity_transform';
+      const lifespanClause = isDeity
+        ? '两千载化神清净道果在握'
+        : '千载元婴清净道果在握';
       const lines = [
-        `${firstSentence}${formatCalendarDate(s.year, s.seasonIndex)}，${toChineseYearNumber(getAgeYears(s.ageMonths))}岁的${s.profile.name}巧瞒高天冷眼，从此销声匿迹。伪天门大收唯锁化神，九州幸存元婴与旧修虽借残矿地窟或敛去灵压避过裂穹余波，地脉枯寂后亦只能枯守残山。`,
-        `行囊揣着半生盘缠，胸中藏着旧世秘辛。你每逢甲子便易容迁居他乡，走过新旧交替的城郭，时而在小镇酒肆替人写几副春联，时而在荒野古庙独酌赏月。${lifespanClause}。不必替宗门卖命，也不必替苍生扛天。${dhLine}`,
-        `数百年后，南岭水镇茶楼野史偶记：靠窗那位容颜不老的${robeOf(s)}酒客，听书人讲起天门旧事时，总端着粗瓷茶碗笑而不语。`,
+        `天门星潮最盛那日，你微笑婉拒了远航领路之请与盟主印信，换上一身素净${robeOf(s)}，悄然走下天柱绝巅。${formatCalendarDate(s.year, s.seasonIndex)}，${toChineseYearNumber(getAgeYears(s.ageMonths))}岁的${s.profile.name}从此隐姓埋名，做一名逍遥山河的红尘散仙。`,
+        `行囊揣着半生茶资，胸中藏着数百年风月。你每逢甲子便换座青山小住，时而在小镇茶肆听书品茗，时而在古寺月下独酌抚剑。${lifespanClause}，不必替宗门操劳，也不必受星途风霜。${dhLine}`,
+        `数百年后，南岭水镇茶楼野史常记：靠窗那位眉目温润的${robeOf(s)}酒客，听人讲起三千年天门与沧溟星海旧事时，总端着粗瓷茶碗笑而不语。`,
       ];
       const comp = buildCompanionAftermath(s, 'hidden');
       if (comp) lines.push(comp);
@@ -816,26 +783,20 @@ export const ENDINGS: Record<string, EndingDefinition> = {
 
   ending_false_ascension: {
     id: 'ending_false_ascension',
-    title: '金光大药',
-    subtitle: '飞升终局 · 仙炉余烬',
+    title: '云海远行客',
+    subtitle: '飞升终局 · 孤影星海',
     tier: '飞升',
-    poem: '白日霓裳迎鹤去，人间犹颂羽化名。谁知九霄青玉鼎，一缕灵灰万载轻。',
+    poem: '白日霓裳御鹤去，沧溟星海路悠长。唯有秋风飘玉烬，替君千里报安康。',
     epilogue: (s) => {
-      const isOutcast =
-        s.tags.includes('demonic_sovereign') ||
-        s.tags.includes('sect_rebel') ||
-        s.alignment.righteous <= -20;
       const dhLine = daoHeartClosingLine(s, 'ascended');
       const isQingyun =
         s.tags.includes('qingyun_outer') || s.flags.act2_primary_route === 'qingyun';
-      const thirdPara = isOutcast
-        ? '百年后，坊间野史仍在争论那位桀骜强人缘何临门自投金光。残破山门不敢替你立碑，唯余飞升崖碑背那道血色反文，在山风里一天天风化。'
-        : isQingyun
-        ? '百年后，青云宗立起白石碑。碑面赞你“白日飞升，万代楷模”，山风掠过光洁冰冷的碑背，再无人记得那道曾被剑气削残的血色反文。碑白如骨。'
-        : '百年后，九州仙盟立起白石碑。碑面赞你“白日飞升，万代楷模”，山风掠过光洁冰冷的碑背，再无人记得那道曾被剑气削残的血色反文。碑白如骨。';
+      const thirdPara = isQingyun
+        ? '百年后，青云剑宗在飞升崖替你立起新碑，颂你“御风远赴沧溟星海”。每逢清朗秋夜，山崖总有几片微温银灰随风飘落——那是你在彼岸新界安然问道、跨越万里寄回故乡的星灰残笺。'
+        : '百年后，九州仙盟在天柱峰替你立起石碑，记你独自远赴沧溟星海的飘逸身影。每逢清朗秋夜，群山间偶有微温银灰随风飘落——那是你在彼岸新界安然问道、跨越万里寄回故乡的星灰残笺。';
       const lines = [
-        `万众跪拜的目光里，${toChineseYearNumber(getAgeYears(s.ageMonths))}岁的化神修士${s.profile.name}于${formatCalendarDate(s.year, s.seasonIndex)}步入接引金光。${journeySpanZai(s)}修为与记忆在云海融成灵液，无声汇入上界青玉仙炉，唯余片片灰白「长生烬」飘回人间。`,
-        `此生纵然几度触及旧秘、攒下厚重修为，临门一刻你仍踏上了无数先辈走过的旧路。${dhLine}白玉巨门合拢，伪天门虽只锁化神，幸存元婴与旧修亦借残矿地窟或敛去灵压避过裂穹余波，可九州灵脉已陷入漫长枯寂，再无破境之望，只等下一纪重新蓄满药材。`,
+        `清越仙乐与漫天星辉里，${toChineseYearNumber(getAgeYears(s.ageMonths))}岁的化神修士${s.profile.name}于${formatCalendarDate(s.year, s.seasonIndex)}循古法独自踏入白玉古天门。${journeySpanZai(s)}潜修道果护身渡过云雾，门外赫然是一片灵气如海、仙岛林立的浩瀚「沧溟星海」，历代远行前辈皆在彼岸安然问道！`,
+        `因九州灵潮尚在低谷、古门仍只够单向远行，你一时未能逆航归返，唯有在新界仙城频频提笔写信寄向故土——哪怕书笺穿越域外罡风时大都燃成点点「长生烬」，你也盼着九州故人能读懂那份平安。${dhLine}`,
         thirdPara,
       ];
       const comp = buildCompanionAftermath(s, 'ascended');

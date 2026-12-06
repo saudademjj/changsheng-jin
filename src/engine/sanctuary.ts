@@ -12,7 +12,9 @@ import {
   isCompanionHostile,
   isCompanionSealed,
   isDaoPartner,
+  isGoldenCoreRealm,
   isMajorArcMissed,
+  isNascentSoulRealm,
 } from './systems';
 
 export function isSanctuaryClosed(state: GameState): boolean {
@@ -22,9 +24,10 @@ export function isSanctuaryClosed(state: GameState): boolean {
 export function isSuAct4FarewellStage(state: GameState, cid: CompanionId): boolean {
   return (
     cid === 'su_zhiwei' &&
+    !state.flags.su_zhiwei_immortal_dao &&
     state.act === 'act4' &&
     !isCompanionDeceased(state, 'su_zhiwei') &&
-    getAgeYears(state.ageMonths) >= 75 &&
+    getAgeYears(state.ageMonths) >= 88 &&
     !state.completedThreads.includes('thread_act4_mortal') &&
     !isMajorArcMissed(state, 'act4', 'thread_act4_mortal')
   );
@@ -33,8 +36,9 @@ export function isSuAct4FarewellStage(state: GameState, cid: CompanionId): boole
 export function isSuAct5SeniorStage(state: GameState, cid: CompanionId): boolean {
   return (
     cid === 'su_zhiwei' &&
+    !state.flags.su_zhiwei_immortal_dao &&
     !isCompanionDeceased(state, 'su_zhiwei') &&
-    getAgeYears(state.ageMonths) >= 75 &&
+    getAgeYears(state.ageMonths) >= 88 &&
     (state.act === 'act5' ||
       (state.act === 'act4' && !isSuAct4FarewellStage(state, cid)))
   );
@@ -141,6 +145,12 @@ function cloneStateForSanctuary(state: GameState): GameState {
     market: {
       ...state.market,
       holdings: { ...state.market.holdings },
+    },
+    cave: {
+      retreatCount: state.cave?.retreatCount ?? 0,
+      totalRetreatMonths: state.cave?.totalRetreatMonths ?? 0,
+      alchemyCount: state.cave?.alchemyCount ?? 0,
+      relicNurtures: { ...(state.cave?.relicNurtures ?? {}) },
     },
     historyLog: [...state.historyLog],
     recentNotices: [],
@@ -272,14 +282,16 @@ export function getSanctuaryActivities(
   }
 
   if (cid === 'su_zhiwei') {
-    const isRemote = state.act === 'act4' || state.act === 'act5';
+    const isRemote =
+      !state.flags.su_zhiwei_immortal_dao &&
+      (state.act === 'act4' || state.act === 'act5');
     const list: SanctuaryActivityDef[] = [
       {
         id: 'su_brew_tea',
         label: isRemote
-          ? '青州驿札 · 隔空校勘《无灵医典》'
+          ? '青州驿札 · 隔空校勘《青囊医典》'
           : isHighRealm
-          ? '药庐灯下共校《无灵医典》'
+          ? '药庐灯下共校《青囊医典》'
           : '杏林檐下晒草烹桂花茶',
         subtext: isRemote
           ? '山河相隔，借青州驿马往来尺素对校凡人脉案，涤荡躁气、心境大进（每卷限 1 次）。'
@@ -302,10 +314,10 @@ export function getSanctuaryActivities(
           : '【挚交专属】渡气安脉 · 杏林守灯',
         subtext: isRemote
           ? partner
-            ? '拆读青州结发道侣冒风寄来的长信与桂花药包，澄明心境并化解早年血煞残印（每卷限 1 次）。'
+            ? '拆读青州结发道侣冒风寄来的长信与桂花药包，澄明心境并化解早年残烬暗伤（每卷限 1 次）。'
             : '细读青州驿马捎来的医馆近况与温补药帖，守望人间灯火（每卷限 1 次）。'
           : partner
-          ? '以温和真元替凡尘道侣驱寒温脉、共度静夜，可大幅澄明心境并化解早年血煞残印（每卷限 1 次）。'
+          ? '以温和真元替道侣调息温脉、共度静夜，可大幅澄明心境并化解早年残烬暗伤（每卷限 1 次）。'
           : '以柔和灵息替她疏解积劳寒气，彼此守望人间灯火（每卷限 1 次）。',
         tag: partner ? (isRemote ? '道侣鸿书' : '道侣温脉') : '挚交护脉',
         requiresBond: true,
@@ -461,7 +473,9 @@ export function performSanctuaryActivity(
 
   const isHighRealm =
     next.act === 'act3' || next.act === 'act4' || next.act === 'act5';
-  const isRemoteSu = next.act === 'act4' || next.act === 'act5';
+  const isRemoteSu =
+    !next.flags.su_zhiwei_immortal_dao &&
+    (next.act === 'act4' || next.act === 'act5');
 
   if (activityId === 'shen_tea_sword') {
     next.might += isHighRealm ? 9 : 6;
@@ -559,17 +573,19 @@ export function performSanctuaryActivity(
       : '竹篱煮茶 · 凡尘温墨';
     paragraphs = isRemoteSu
       ? [
-          '窗外劫云沉沉，青州驿马却准时送来一卷裹着油布的新誊《无灵医典》残册，夹页里压着两朵晒透的干桂花。苏知微清秀微颤的眉批写得极细，字里行间全是凡俗乡邻的寒暑脉案。',
+          '窗外暮云沉沉，青州驿马却准时送来一卷裹着油布的新誊《青囊医典》残册，夹页里压着两朵晒透的干桂花。苏知微清秀微颤的眉批写得极细，字里行间全是凡俗乡邻的寒暑脉案。',
           '你在孤灯下研墨替她逐条校补药性批注，再封缄托驿卒回寄青州。虽隔千里山河，那缕淡淡桂香却把胸中连月积郁的躁厉涤得一干二净。',
         ]
       : isHighRealm
       ? [
-          '青州夜雨敲打窗棂，案头《无灵医典》已积了厚厚三摞。苏知微鬓边添了几缕清霜，执朱笔一页页核对无灵孩童的安康脉案，见你替她研墨掌灯，眉眼柔和如昔。',
-          '灯芯轻爆。你陪她校完两卷凡尘医案，听着檐雨滴落，连日周旋九州大势攒下的浮躁杀气，在这方小小灯火里尽数沉静下来。',
+          next.flags.su_zhiwei_immortal_dao
+            ? '青州夜雨敲打窗棂，案头《青囊医典》已续至十余卷。已悟医道长生的苏知微容颜温润如昔，执朱笔一页页核对草木生息与凡尘脉案，见你替她研墨掌灯，眉眼弯起柔和笑意。'
+            : '青州夜雨敲打窗棂，案头《青囊医典》已积了厚厚三摞。苏知微鬓边添了几缕清霜，执朱笔一页页核对普通凡人孩童的安康脉案，见你替她研墨掌灯，眉眼柔和如昔。',
+          '灯芯轻爆。你陪她校完两卷凡尘医案，听着檐雨滴落，连日周旋九州风云攒下的浮躁心气，在这方小小灯火里尽数沉静下来。',
         ]
       : [
           '炉上砂壶咕嘟冒着白气，桂花与陈皮的苦甜漫过竹案。苏知微安静听你讲起外头山河的风雨，并不催问境界高低，只细心把刚晾温的药茶递到你手边。',
-          '你替她研墨校完两页凡人脉案。窗外暮色沉落，你胸中连月积攒的浮躁与杀气，竟在这小小的药庐灯火里化得干干净净。',
+          '你替她研墨校完两页凡人脉案。窗外暮色沉落，你胸中连月积攒的浮躁与疲惫，竟在这小小的药庐灯火里化得干干净净。',
         ];
     notice = `心境 +${isHighRealm ? 11 : 9} · 红尘道心更稳 · ${isRemoteSu ? '千里鸿书慰心' : '苏知微眉眼柔和'}`;
   } else if (activityId === 'su_hearth_pulse') {
@@ -582,9 +598,9 @@ export function performSanctuaryActivity(
     }
     comp.affection = Math.min(500, comp.affection + 6);
     const cultPhrase =
-      next.realm === 'nascent_soul' || next.realm === 'deity_transform'
+      isNascentSoulRealm(next.realm) || next.realm === 'deity_transform'
         ? '千载修为'
-        : next.realm === 'golden_core'
+        : isGoldenCoreRealm(next.realm)
         ? '金丹真元'
         : '一身灵息';
     title = isRemoteSu
@@ -599,8 +615,8 @@ export function performSanctuaryActivity(
         ? [
             '山风透窗，你拆开青州结发道侣托快马送来的旧木药匣。里头是一包刚焙透的秋桂安神散，并一封字迹清稳的长信：“外头风霜重，我守着药炉替你温着茶，替我照看好自己。莫为了早些赶回来，拿身子去硬顶那些雷火。”',
             cleansed
-              ? '药香伴着信纸上的叮咛散入灵台，你经脉深处早年沾染的血煞残灰竟在这一片澄明暖意中悄然褪尽。'
-              : '千里之外杏林一灯如豆。你把回信连同护寒灵药一并封好交与驿卒，无论前路如何倾轧，此心终归有了落处。',
+              ? '药香伴着信纸上的叮咛散入灵台，你经脉深处早年沾染的残烬暗伤竟在这一片澄明暖意中悄然褪尽。'
+              : '千里之外杏林一灯如豆。你把回信连同护寒灵药一并封好交与驿卒，无论前路如何悠远，此心终归有了落处。',
           ]
         : [
             '青州驿马送来一帖新配的桂花安神散与一纸素笺，字里行间仍惦念着你在中州风浪里可曾安好。一盏清茶下肚，你的心境亦在人间烟火里愈发澄明。',
@@ -609,8 +625,8 @@ export function performSanctuaryActivity(
       ? [
           `夜风凉透杏枝。你握住她微微发凉的手腕，将自身灵力敛成极柔和的一缕春息，顺着肺经缓缓替她驱散积年药寒。苏知微靠在你肩侧轻叹：“旁人修仙都盼着忘情绝念，偏你肯把${cultPhrase}拿来替我暖一双手。”`,
           cleansed
-            ? '两心澄澈相照之间，你经脉深处早年沾染的血煞残灰竟悄然褪尽，灵台温润如玉。'
-            : '长夜无声，杏林一灯如豆。无论外头九霄如何倾轧，此心终归有了落处。',
+            ? '两心澄澈相照之间，你经脉深处早年沾染的残烬暗伤竟悄然褪尽，灵台温润如玉。'
+            : '长夜无声，杏林一灯如豆。无论外头星河如何浩渺，此心终归有了落处。',
         ]
       : [
           '你替苏知微引气疏通肺腑寒气，她气色肉眼可见地红润半分。两人于药炉前静坐谈医，你的心境亦在人间烟火里愈发澄明。',
@@ -627,7 +643,7 @@ export function performSanctuaryActivity(
         : '赴药庐以真元替她疏解积劳寒气，守望凡尘灯火。'
     );
     notice = cleansed
-      ? `心境 +${mindGain} · 涤尽【血丹染煞】残印！`
+      ? `心境 +${mindGain} · 涤尽【残烬伤基】暗伤！`
       : `心境 +${mindGain} · 红尘温润`;
   } else if (activityId === 'cm_sword_lecture') {
     const reborn = next.tags.includes('cangming_reborn');
@@ -666,26 +682,26 @@ export function performSanctuaryActivity(
     paragraphs = partner
       ? reborn
         ? [
-            '星野垂寒，两坛烈酒泼湿青阶。苍溟将一缕三千年前未曾示人的碎天剑意稳稳渡入你气海，眉骨焦疤在月色下少了戾气，多了几分罕见的郑重：“三千年孤魂野鬼当腻了。往后不管头顶塌下什么天，本座的剑与你的剑，合在一处递出去。”',
+            '星野垂寒，两坛烈酒泼湿青阶。苍溟将一缕三千年前未曾示人的长明剑意稳稳渡入你气海，眉骨焦疤在月色下少了戾气，多了几分罕见的郑重：“三千年孤魂当腻了。往后不管前路多远，本座的剑与你的剑，合在一处递出去。”',
           ]
         : [
-            '夜色如墨，焦黑断玉悬浮膝前，一缕澄澈青辉缓缓渡入你气海。苍溟虚影凝于灯下，那道隔着三千年的嗓音罕见地沉静下来：“三千年孤魂当腻了。往后不管头顶塌下什么天，本座这缕剑意与你的剑，合在一处递出去。”',
+            '夜色如墨，焦黑断玉悬浮膝前，一缕澄澈青辉缓缓渡入你气海。苍溟虚影凝于灯下，那道隔着三千年的嗓音罕见地沉静下来：“三千年孤魂当腻了。往后不管头顶有什么风浪，本座这缕剑意与你的剑，合在一处递出去。”',
           ]
       : [
           knowsChangming
-            ? '苍溟将当年九剑尊合击碎天的一式残锋拆给你研习，凌厉古意渗入丹田，令你面对高阶大能亦多了一记杀手锏。'
-            : '苍溟将三千年前秘传的一式破境残锋拆给你研习，凌厉古意渗入丹田，令你面对高阶大能亦多了一记杀手锏。',
+            ? '苍溟将当年远航星海前研创的一式星锋古招拆给你研习，凌厉古意渗入丹田，令你面对高阶强敌亦多了一记杀手锏。'
+            : '苍溟将三千年前秘传的一式破境古锋拆给你研习，凌厉古意渗入丹田，令你面对高阶强敌亦多了一记杀手锏。',
         ];
     appendUniqueChronicle(
       next,
       cid,
       partner
         ? reborn
-          ? '月下醉剑、双锋共鸣，三千年剑尊将最深一缕碎天剑意交托于你。'
-          : '残玉青辉贯入识海，三千年古魂将最深一缕碎天剑意交托于你。'
+          ? '月下醉剑、双锋共鸣，三千年剑尊将最深一缕长明剑意交托于你。'
+          : '残玉青辉贯入识海，三千年古魂将最深一缕长明剑意交托于你。'
         : knowsChangming
-        ? '倾囊传授长明碎天杀招，助你蓄足越阶锋芒。'
-        : '倾囊传授太古破境杀招，助你蓄足越阶锋芒。'
+        ? '倾囊传授长明星锋剑招，助你蓄足越阶锋芒。'
+        : '倾囊传授太古破境剑招，助你蓄足越阶锋芒。'
     );
     notice = partner
       ? '道侣双锋：修为 +14 · 心境 +8 · 越阶杀伐大涨'
@@ -789,7 +805,9 @@ export function giveSanctuaryGift(
   );
   next.companions[cid].lastSeenAgeMonths = next.ageMonths;
 
-  const isRemoteSu = next.act === 'act4' || next.act === 'act5';
+  const isRemoteSu =
+    !next.flags.su_zhiwei_immortal_dao &&
+    (next.act === 'act4' || next.act === 'act5');
   const cmReborn = next.tags.includes('cangming_reborn');
 
   let response = '';
@@ -903,7 +921,9 @@ export function triggerMilestone1(
   let paragraphs: string[] = [];
   let letterTitle = '';
   let letterBody = '';
-  const isRemoteSu = next.act === 'act4' || next.act === 'act5';
+  const isRemoteSu =
+    !next.flags.su_zhiwei_immortal_dao &&
+    (next.act === 'act4' || next.act === 'act5');
 
   if (cid === 'shen_qingshuang') {
     next.mind += 8;
@@ -925,8 +945,8 @@ export function triggerMilestone1(
     next.spiritStones += 80;
     title = '知交夜话 · 算盘背后';
     const brotherFate = next.truthClues.includes('clue_tianji_portal')
-      ? '前夜便遭暗算投进暗港深井化作飞灰，次日城头万众瞻仰的白日入光不过是一场傀儡幻影'
-      : '奉召踏入城头那道「接引清光」后便音讯全无，生不见人、死不见尸';
+      ? '查到天机商行暗港私截星灰残笺的脏账后惨遭灭口，唯留半枚沾着星图残角的青玉佩'
+      : '奉命追查青州暗港的一批天门奇货后便音讯全无，生不见人、死不见尸';
     paragraphs = [
       '百宝斋二楼打烊后，谢无咎没再摇那柄玄铁折扇。他从暗匣里取出一张早已泛黄的旧契纸，纸角还留着幼时笨拙的墨迹。',
       `“人人都骂我谢无咎眼里只有灵石，贪财重利连亲哥都敢拿来当筹码。”他自嘲地笑了一声，指尖轻轻摩挲纸角，“可这修仙界就是这么个地方，当年我哥天资绝顶、不屑算计，${brotherFate}。我学会算尽天下盈亏，不过是怕哪一天，连身边在意的人也保不住。”`,
@@ -960,15 +980,15 @@ export function triggerMilestone1(
     title = '知交夜话 · 三千年孤剑';
     paragraphs = [
       knowsChangming
-        ? '夜半无风，苍溟罕见地没再出言讥讽。他凝视着你手中长剑，嗓音像隔着三千年烟尘传来：“长明元年那晚，我那八个同袍个个比你天资耀眼、比你嘴甜。可金光落下来的时候，连句像样的遗言都没来得及留。”'
-        : '夜半无风，苍溟罕见地没再出言讥讽。他隔着三千年尘烟低声道：“三千年前那场劫数里，我那八个同袍个个比你天资耀眼、比你嘴甜。可高天变脸的时候，连句像样的遗言都没来得及留。”',
+        ? '夜半无风，苍溟罕见地没再出言讥讽。他凝视着你手中长剑，嗓音像隔着三千年烟尘传来：“长明元年那晚，我把那帮嘴硬的老友送上沧溟星海，说好等我修完下界归航古阵他们就回来喝酒。谁料灵潮骤退、天门单向封锁，这一等就是三千年。”'
+        : '夜半无风，苍溟罕见地没再出言讥讽。他隔着三千年尘烟低声道：“三千年前天门初开时，我那帮同袍个个意气风发、说好先去门外探路再回来接我。谁想灵潮一退，再没等来一封囫囵回信。”',
       reborn
-        ? '他偏过头冷哼一声，耳廓却隐约泛起一点不自在的青芒：“你这小辈修为虽还差得远，骨头倒比他们还硬。行了，别拿那种眼神看本座；往后你真要闯什么死局，本座拼了这缕老命也替你劈开一道缝。”'
-        : '残玉青光微微一颤，他硬邦邦地哼了一声：“你这小辈修为虽还差得远，骨头倒比他们还硬。行了，别拿那种眼神盯玉佩；往后你真要闯什么死局，本座拼了这缕残魂也替你劈开一道缝。”',
+        ? '他偏过头冷哼一声，耳廓却隐约泛起一点不自在的青芒：“你这小辈修为虽还差得远，骨头倒比他们还硬。行了，别拿那种眼神看本座；往后打通星路，本座还指望你陪我去狠狠揍那群失约的老家伙一顿呢。”'
+        : '残玉青光微微一颤，他硬邦邦地哼了一声：“你这小辈修为虽还差得远，骨头倒比他们还硬。行了，别拿那种眼神盯玉佩；往后重通星途，本座拼了这缕残魂也替你劈开一道风浪。”',
     ];
     letterTitle = '剑意刻痕 · 长明旧志';
     letterBody =
-      '三千载困于焦玉，本以为今世尽是奴颜婢膝之辈。遇你方知人间剑骨未绝。莫折在半道上，旧日那笔血账，本座只认你同去清算。';
+      '三千载困于焦玉，本以为今世尽是畏缩守旧之辈。遇你方知人间剑骨未绝。莫折在半道上，三千年未赴的那场星海酒约，本座只认你同去。';
   }
 
   appendUniqueLetter(next, cid, `milestone1_${cid}`, letterTitle, letterBody);
@@ -1083,7 +1103,9 @@ export function commitCompanionBond(
   let letterTitle = '';
   let letterBody = '';
   let bonusText = '';
-  const isRemoteSu = next.act === 'act4' || next.act === 'act5';
+  const isRemoteSu =
+    !next.flags.su_zhiwei_immortal_dao &&
+    (next.act === 'act4' || next.act === 'act5');
 
   if (bondChoice === 'dao_partner') {
     if (cid === 'shen_qingshuang') {
@@ -1122,7 +1144,10 @@ export function commitCompanionBond(
       next.mind += 18;
       next.alignment.worldly = Math.min(100, next.alignment.worldly + 15);
       next.tags = next.tags.filter((t) => t !== 'blood_pill_tainted');
-      const hairWord = getAgeYears(next.ageMonths) >= 60 ? '霜丝' : '青丝';
+      const hairWord =
+        !next.flags.su_zhiwei_immortal_dao && getAgeYears(next.ageMonths) >= 60
+          ? '霜丝'
+          : '青丝';
       title = isRemoteSu ? '鸿书结发 · 红尘道侣' : '杏林结发 · 红尘道侣';
       paragraphs = isRemoteSu
         ? [
@@ -1130,18 +1155,25 @@ export function commitCompanionBond(
             `锦囊里静静躺着一缕以红绳束紧的${hairWord}与两朵新晒秋桂。她在信中写道：“${next.act === 'act2' ? '你有百载寿数' : '你有几百年寿数'}，我却只有区区数十载春秋。原怕往后我先走了，剩你一个人走那么长的路，会冷的。”`,
             '翻过信笺背面，字迹却比先前稳了许多：“可你既愿隔着千里山河许我此生唯一，我便不问百年之后。{{name}}，只要我还在世上一天，青州这盏灯便为你留着。”',
           ]
+        : next.flags.su_zhiwei_immortal_dao
+        ? [
+            '风过小院，几瓣杏花落在青石阶上，药炉旁浮着淡淡星海药香。',
+            '听见你说愿与她结为唯一道侣，已凭医道长生的苏知微眼眶微微一热，唇角弯起安宁笑意：“昔年我总怕天生没有灵根，只能陪你走这一程山路。如今青囊证道、岁月绵长，我终于也能陪你看遍数百年山河星海了。”',
+            '她取过银剪，剪下一缕青丝与你结发收进桂花锦囊，轻轻按在你胸前：“{{name}}，从此无论留在青州还是远渡星海，这盏灯都随你同行。”',
+          ]
         : [
             '风过小院，几瓣杏花落在青石阶上，很快便被晚露沾湿了。',
-            `听见你说愿以修士之身，与一个无灵凡女结为唯一道侣，苏知微端着药碗的手轻轻一顿。她放下碗，垂下眼帘，声音轻得像怕被风吹散：“${next.act === 'act2' ? '你有百载寿数' : '你有几百年寿数'}，我却只有区区数十载春秋。往后我先走了，剩你一个人走那么长的路，会冷的。”`,
+            `听见你说愿以修士之身，与一个天生没有灵根的凡尘女子结为唯一道侣，苏知微端着药碗的手轻轻一顿。她放下碗，垂下眼帘，声音轻得像怕被风吹散：“${next.act === 'act2' ? '你有百载寿数' : '你有几百年寿数'}，我却只有区区数十载春秋。往后我先走了，剩你一个人走那么长的路，会冷的。”`,
             '你没有应声，只握紧她沾着药草苦香的手，不曾松开半分。',
             `她望进你眼底，泪珠滑落颊边，唇角却弯了起来。她取过银剪，剪下一缕${hairWord}与你结发收进桂花锦囊，轻轻按在你胸前：“好。我不问百年之后。{{name}}，只要我还在世上一天，这盏灯便为你留着。”`,
           ];
       letterTitle = '杏林结发笺 · 岁岁安康';
-      letterBody =
-        '锦囊里收着你我结发与新晒秋桂。莫叹凡躯寿短，能陪长生客共过这数十寒暑，灯火可亲，此生已足。纵使他年先一步归尘，这颗心仍随君行至天涯。';
+      letterBody = next.flags.su_zhiwei_immortal_dao
+        ? '锦囊里收着你我结发与新晒秋桂。医道养息、长生同行，昔年怕负漫长岁月之忧终成云烟。往后数百年山河星海，知微皆伴君侧。'
+        : '锦囊里收着你我结发与新晒秋桂。莫叹凡躯寿短，能陪长生客共过这数十寒暑，灯火可亲，此生已足。纵使他年先一步归去，这颗心仍随君行至天涯。';
       bonusText = isRemoteSu
-        ? '心境 +18 · 涤尽血煞 · 启【尺素遥寄】专属雅叙'
-        : '心境 +18 · 涤尽血煞 · 启【红尘温脉】专属雅叙';
+        ? '心境 +18 · 涤尽残烬暗伤 · 启【尺素遥寄】专属雅叙'
+        : '心境 +18 · 涤尽残烬暗伤 · 启【红尘温脉】专属雅叙';
     } else {
       const reborn = next.tags.includes('cangming_reborn');
       next.might += 15;
@@ -1150,19 +1182,19 @@ export function commitCompanionBond(
       paragraphs = reborn
         ? [
             '孤崖风烈。重塑真身的苍溟反手将古剑插进青石，剑脊犹在低鸣。',
-            '他盯着你看了很久。那双熬过三千年孤寒的眼睛里，第一次没有了嘲弄，也没有了杀意。',
-            '“长明元年，我以为这世上除了剑与旧恨，再没别的去处。”他忽然低笑了一声，伸手扣住你的手腕，将你拉到身侧。他掌心很烫，那是死而复生后才重新拥有的体温。',
-            '“三千年熬下来，倒教一个后辈近了身。”他眉眼锋芒未减，落字却沉得像孤峰上的古钟，“道侣便道侣。{{name}}，我这具重活一回的骨血，连同这口饮过三千年风霜的剑，往后都放在你身旁。你要斩天，我替你开锋；天要杀你，先过我这一剑。”',
+            '他盯着你看了很久。那双熬过三千年孤寂的眼睛里，第一次没有了嘲弄，只剩久违的炽热。',
+            '“长明元年送走那群老友后，我以为这三千年除了等一座亮不起来的归航古阵，再没别的念想。”他忽然低笑了一声，伸手扣住你的手腕，将你拉到身侧。他掌心很烫，那是重塑真身后才重新拥有的体温。',
+            '“三千年熬下来，倒教一个后辈撞进了心坎里。”他眉眼锋芒未减，落字却沉得像孤峰古钟，“道侣便道侣。{{name}}，我这具重活一回的骨血，连同这口饮过三千年风霜的剑，往后都放在你身旁。你要看遍沧溟星海，我陪你并肩远航。”',
           ]
         : [
             '焦黑断玉浮在半空，澄澈青辉照亮了半寸夜色。苍溟的虚影渐渐凝实，眉目如刻，却终究触不到你的衣袖。',
             '这名孤傲了三千年的古剑尊沉默了很久。风从他虚幻的肩头穿过去，连一缕衣角都没能吹动。',
-            '“我见过不少疯子。”他终于开口，嗓音低沉，藏着一丝极难察觉的哑意，“可敢拿一世唯一道侣之名，去许一缕连血肉都没有的残魂的，你是头一个。”',
+            '“我见过不少大胆的年轻剑修。”他终于开口，嗓音低沉，藏着一丝极难察觉的哑意，“可敢拿一世唯一道侣之名，去许一缕连血肉都没有的残魂的，你是头一个。”',
             '断玉忽然清鸣一声，青光如剑，轻轻绕过你的指节，像一次隔着三千年光阴的握持。“既敢如此，本座便接下这一诺。{{name}}，欠你并肩而行的岁月，待他日塑骨成人，我一寸一寸还你。”',
           ];
       letterTitle = '青玉剑契 · 不负此世';
       letterBody =
-        '三千年风霜未折我剑骨，唯你一人撞进了这片死灰。往后九霄雷劫也罢，群仙压境也罢，既有此契，欲伤君者，须先踏过本座剑锋。';
+        '三千年风霜未折我剑骨，唯你一人撞进了这片漫长等候。往后九霄星海也罢，风浪劫火也罢，既有此契，欲伤君者，须先踏过本座剑锋。';
       bonusText = reborn
         ? '修为 +15 · 心境 +10 · 启【并肩醉剑】与极强越阶双锋加成'
         : '修为 +15 · 心境 +10 · 启【神魂共剑】与极强越阶双锋加成';
@@ -1202,16 +1234,16 @@ export function commitCompanionBond(
       letterBody = '凡仙虽殊途，守灯之志无二致。前路风霜万重，请君善自珍重；人间这一头，知微替君守着。';
     } else {
       const reborn = next.tags.includes('cangming_reborn');
-      title = reborn ? '孤崖酒誓 · 碎天同道' : '断玉剑盟 · 跨世相托';
+      title = reborn ? '孤崖酒誓 · 问星同道' : '断玉剑盟 · 跨世相托';
       paragraphs = reborn
         ? [
-            '烈酒泼地祭长明旧魂。苍溟仰脖饮尽碗中浊酒，把空碗往青石上一砸，眉骨焦疤在火光里亮得惊人：“三千年了，本座头一回认个后辈作平辈剑友！往后不管劈开哪重天，算本座一把剑！”',
+            '烈酒泼地敬三千年故友。苍溟仰脖饮尽碗中浊酒，把空碗往青石上一放，眉眼意气风发：“三千年了，本座头一回认个后辈作平辈剑友！往后重开星路、游历沧溟，算本座一把剑！”',
           ]
         : [
-            '焦黑断玉凌空清鸣，一道凌厉青辉与你丹田剑意遥遥相击。苍溟哼笑一声，嗓音难得收起刻薄：“三千年前我那八个同袍死了，没想到今世还能撞见个骨头一样硬的小辈。这声同道，本座认了！”',
+            '焦黑断玉凌空清鸣，一道凌厉青辉与你丹田剑意遥遥相击。苍溟哼笑一声，嗓音难得收起刻薄：“三千年前那帮老友远航星海，没想到今世还能撞见个骨头一样硬的小辈。这声同道，本座认了！”',
           ];
-      letterTitle = '碎天旧誓 · 平肩同往';
-      letterBody = '三千年孤魂不轻易许人。既认你作生死同道，此后破关斩劫，本座剑锋必随君侧。';
+      letterTitle = '长明剑盟 · 平肩同往';
+      letterBody = '三千年孤魂不轻易许人。既认你作生死同道，此后破关问道、远赴星海，本座剑锋必随君侧。';
     }
     bonusText = '修为 +6 · 心境 +8 · 启高阶挚交雅叙与破境护法';
   }

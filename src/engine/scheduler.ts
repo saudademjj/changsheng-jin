@@ -29,7 +29,7 @@ import {
 } from './systems';
 import { canCommitBond, canTriggerMilestone1 } from './sanctuary';
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 function makeEmptyCompanions(): Record<CompanionId, CompanionRuntimeState> {
   return {
@@ -98,6 +98,12 @@ export function applyEffect(
     market: {
       ...state.market,
       holdings: { ...state.market.holdings },
+    },
+    cave: {
+      retreatCount: state.cave?.retreatCount ?? 0,
+      totalRetreatMonths: state.cave?.totalRetreatMonths ?? 0,
+      alchemyCount: state.cave?.alchemyCount ?? 0,
+      relicNurtures: { ...(state.cave?.relicNurtures ?? {}) },
     },
     historyLog: [...state.historyLog],
     recentNotices: [],
@@ -221,7 +227,7 @@ export function applyEffect(
       if (!next.truthClues.includes(clueId)) {
         next.truthClues.push(clueId);
         const def = registry.truthClues[clueId];
-        if (def) notices.push(`窥得天机碎片【${def.title}】`);
+        if (def) notices.push(`收录秘闻残卷【${def.title}】`);
       }
     }
   }
@@ -274,7 +280,7 @@ export function applyEffect(
         }
         if (missedNames.length > 0) {
           notices.push(
-            `天时有限：本卷已定两处大势，未及插手的【${missedNames.join('、')}】已随世局自行演进`
+            `时局难兼：本卷已定两处大局，未及插手的【${missedNames.join('、')}】已随世局自行演进`
           );
         }
       }
@@ -303,19 +309,20 @@ export function applyEffect(
     if (timeRes.notice) notices.unshift(timeRes.notice);
   }
 
-  // 伴侣状态更新（与 systems.ts 中 isSuZhiweiDeceased 寿限推演严格一致：服露95岁/沉疴32岁/常态68岁）
+  // 伴侣状态更新（与 systems.ts 中 isSuZhiweiDeceased 寿限推演严格一致：青囊证道同行数百载 / 服露105岁 / 沉疴42岁 / 常态78岁）
   const suWasDeceased = isCompanionDeceased(state, 'su_zhiwei');
   const maxSuDeathOffset = next.flags.su_zhiwei_saved_longlife
-    ? 79
+    ? 89
     : next.flags.su_zhiwei_fading
-    ? 16
-    : 52;
+    ? 26
+    : 62;
   const maxSuDeathYear = START_YEAR + maxSuDeathOffset;
 
-  // 服露线年满七十五且未赴卷四槐阴送别者，在跨入卷五瞬间即时结算槐阴辞世态，杜绝开篇同屏生死冲突
+  // 凡医延寿线（未开启青囊证道医道长生）年满九十五且未赴卷四槐阴送别者，在跨入卷五瞬间即时结算辞世态
   if (
     effect.setAct === 'act5' &&
-    getAgeYears(next.ageMonths) >= 75 &&
+    !next.flags.su_zhiwei_immortal_dao &&
+    getAgeYears(next.ageMonths) >= 95 &&
     next.flags.su_zhiwei_saved_longlife &&
     !next.flags.act4_mortal_truth_found &&
     !next.flags.su_zhiwei_passed &&
@@ -324,9 +331,9 @@ export function applyEffect(
     next.flags.su_zhiwei_passed = true;
     next.flags.su_auto_passed_act5_opening = true;
     if (next.companions.su_zhiwei.met) {
-      const deathYear = Math.min(next.year, START_YEAR + 79);
+      const deathYear = Math.min(next.year, START_YEAR + 89);
       const autoChronicle =
-        '你于卷四错过槐阴末面，待元婴出关时，她已于槐阴药庐安然辞世，余灯与医典交由阿芸一脉续燃。';
+        '你于卷四错过槐阴末面，待元婴出关时，她已于槐阴药庐安然辞世，余灯与《青囊医典》交由阿芸一脉续燃。';
       const entry = `长明${deathYear}年 · ${autoChronicle}`;
       const hasEntry = next.companions.su_zhiwei.chronicle.some(
         (existing) => existing === entry || existing.endsWith(` · ${autoChronicle}`)
@@ -337,7 +344,7 @@ export function applyEffect(
     }
   }
 
-  if (next.flags.su_zhiwei_passed && !next.companions.su_zhiwei.deceased) {
+  if (next.flags.su_zhiwei_passed && !next.flags.su_zhiwei_immortal_dao && !next.companions.su_zhiwei.deceased) {
     next.companions.su_zhiwei.deceased = true;
     next.companions.su_zhiwei.deceasedYear = Math.min(next.year, maxSuDeathYear);
     if (!suWasDeceased && next.companions.su_zhiwei.met) {
@@ -589,6 +596,12 @@ export function createInitialState(
       curioIndex: 1.0,
       holdings: {},
       rumorText: '',
+    },
+    cave: {
+      retreatCount: 0,
+      totalRetreatMonths: 0,
+      alchemyCount: 0,
+      relicNurtures: {},
     },
     companions: makeEmptyCompanions(),
     actMajorArcs: {},

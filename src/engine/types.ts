@@ -11,9 +11,27 @@ export type RealmId =
   | 'foundation_early'
   | 'foundation_mid'
   | 'foundation_late'
-  | 'golden_core'
-  | 'nascent_soul'
+  | 'foundation_peak'
+  | 'golden_core_early'
+  | 'golden_core_mid'
+  | 'golden_core_late'
+  | 'golden_core_peak'
+  | 'nascent_soul_early'
+  | 'nascent_soul_mid'
+  | 'nascent_soul_late'
+  | 'nascent_soul_peak'
   | 'deity_transform';
+
+export interface CaveState {
+  /** 洞府静室累计闭关次数 */
+  retreatCount: number;
+  /** 洞府累计闭关耗时（月） */
+  totalRetreatMonths: number;
+  /** 青铜丹炉累计成丹炉数 */
+  alchemyCount: number;
+  /** 蕴灵石台奇物温养阶次（0~3） */
+  relicNurtures: Record<string, number>;
+}
 
 export type CompanionId =
   | 'shen_qingshuang'
@@ -122,6 +140,7 @@ export interface GameState {
   spiritStones: number;
   relics: string[];
   market: MarketState;
+  cave: CaveState;
   companions: Record<CompanionId, CompanionRuntimeState>;
   /** 唯一结契道侣 ID（全世至多一位） */
   daoPartnerId?: CompanionId;

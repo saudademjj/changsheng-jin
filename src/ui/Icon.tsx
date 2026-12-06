@@ -14,6 +14,9 @@ import Envelope from 'reicon-react/icons/Envelope';
 import Eye from 'reicon-react/icons/Eye';
 import EyeOff from 'reicon-react/icons/EyeOff';
 import Feather from 'reicon-react/icons/Feather';
+import Flame from 'reicon-react/icons/Flame';
+import Flask from 'reicon-react/icons/Flask';
+import GemSparkle from 'reicon-react/icons/GemSparkle';
 import Gift from 'reicon-react/icons/Gift';
 import Globe from 'reicon-react/icons/Globe';
 import Heart from 'reicon-react/icons/Heart';
@@ -46,6 +49,9 @@ export type IconName =
   | 'eye'
   | 'eyeOff'
   | 'feather'
+  | 'flame'
+  | 'flask'
+  | 'gem'
   | 'gift'
   | 'globe'
   | 'heart'
@@ -77,6 +83,9 @@ const ICON_MAP: Record<IconName, IconComponent> = {
   eye: Eye,
   eyeOff: EyeOff,
   feather: Feather,
+  flame: Flame,
+  flask: Flask,
+  gem: GemSparkle,
   gift: Gift,
   globe: Globe,
   heart: Heart,

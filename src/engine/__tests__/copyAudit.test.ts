@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { CONTENT_REGISTRY } from '../../content';
+import { CavePanel } from '../../ui/CavePanel';
 import { CompanionSanctuary } from '../../ui/CompanionSanctuary';
 import { DrawerPanels, FOG_ENDING_HINTS, RELIC_ORIGIN_HINTS } from '../../ui/DrawerPanels';
 import { EndingView } from '../../ui/EndingView';
@@ -10,6 +11,10 @@ import { MarketPanel } from '../../ui/MarketPanel';
 import { ReaderView } from '../../ui/ReaderView';
 import { TopStatusBar } from '../../ui/TopStatusBar';
 import { WorldStatusPanel } from '../../ui/WorldStatusPanel';
+import {
+  getCaveAlchemyStatuses,
+  performCaveAlchemy,
+} from '../cave';
 import {
   advanceChoice,
   applyEffect,
@@ -95,6 +100,7 @@ const ZONE_B_PROP_NAMES = new Set([
   'reason',
   'reasons',
   'summary',
+  'effectSummary',
   'checkpointLabel',
   'logSummary',
   'tag',
@@ -120,6 +126,8 @@ const ZONE_B_PROP_NAMES = new Set([
 
 const ZONE_B_VAR_NAMES = new Set([
   'notice',
+  'lockReason',
+  'lifespanNotice',
   'breakthroughProgressText',
   'warningText',
   'leverageSummary',
@@ -186,7 +194,7 @@ const GLOBAL_FORBIDDEN_TERMS: Array<{ term: string; reason: string }> = [
   { term: '拜把子', reason: '违和江湖俗词' },
   { term: '平辈兄弟', reason: '单性别硬编码称谓' },
   { term: '算你小子懂孝敬', reason: '单性别出戏口语' },
-  { term: '从天庭嘴里', reason: '异世界观串台（应为高天/伪天门）' },
+  { term: '从天庭嘴里', reason: '异世界观串台（应为高天/古天门）' },
   { term: '够本', reason: '出戏现代口语' },
   { term: '实打实', reason: '现代口语' },
   { term: '零耗时', reason: '现代游戏术语' },
@@ -197,14 +205,65 @@ const GLOBAL_FORBIDDEN_TERMS: Array<{ term: string; reason: string }> = [
   { term: '隐藏结局', reason: '第四面墙词（统一用终局/隐世归宿）' },
   { term: '宿缘回收', reason: '第四面墙词' },
   { term: '伏笔回收', reason: '第四面墙词' },
+  // v2.0 雅致古风纠偏 · 反歧义「无灵」禁词家族
+  { term: '无灵者', reason: 'v2.0 反歧义禁词（改用「天生没有灵根的凡人 / 寻常百姓」）' },
+  { term: '无灵医典', reason: 'v2.0 反歧义禁词（已统一为《青囊医典》）' },
+  { term: '无灵医案', reason: 'v2.0 反歧义禁词（改用「凡人脉案 / 杏林医案 / 《青囊医典》」）' },
+  { term: '无灵归尘印', reason: 'v2.0 反歧义禁词（已统一为【藏息古印】）' },
+  { term: '无灵古碑', reason: 'v2.0 反歧义禁词（已统一为「青州古碑 / 槐阴古碑」）' },
+  { term: '无灵灯火', reason: 'v2.0 反歧义禁词（改用「青州医馆暖灯 / 人间灯火」）' },
+  { term: '无灵之盲区', reason: 'v2.0 反歧义禁词（已统一为「凡人独免异毒之谜」）' },
+  { term: '无灵新世', reason: 'v2.0 反歧义禁词（已统一为「灵潮归人间」）' },
+  { term: '上古无灵纪', reason: 'v2.0 反歧义禁词（已统一为「太古灵潮盛衰碑 / 太古旧纪」）' },
+  { term: '无灵归真', reason: 'v2.0 反歧义禁词（改用「藏息古法 / 返璞归真」）' },
+  { term: '无灵盲区', reason: 'v2.0 反歧义禁词（改用「藏息古法 / 枯石龟息秘术」）' },
+  { term: '无灵凡血', reason: 'v2.0 反歧义禁词（改用「凡俗血脉 / 天生没有灵根的凡人」）' },
+  { term: '无灵凡躯', reason: 'v2.0 反歧义禁词（改用「没有灵根的凡躯 / 寻常凡躯」）' },
+  { term: '无灵村', reason: 'v2.0 反歧义禁词（已统一为「槐阴古村 / 槐阴村」）' },
+  { term: '无灵古史', reason: 'v2.0 反歧义禁词（改用「太古灵潮旧史 / 古碑旧记」）' },
+  { term: '无灵真相', reason: 'v2.0 反歧义禁词（改用「太古灵潮盛衰之理 / 古碑真义」）' },
+  // v2.0「天机」三分原则（除势力名「天机商行」外，严禁重名提示/图鉴标签）
+  { term: '天机:', reason: '「天机」三分原则禁词（提示开关统一用「推演:开 / 闭关」）' },
+  { term: '天机：', reason: '「天机」三分原则禁词（提示开关统一用「推演:开 / 闭关」）' },
+  { term: '天机洞见', reason: '「天机」三分原则禁词（已统一为「推演利弊」）' },
+  { term: '天机勘验录', reason: '「天机」三分原则禁词（已统一为「九州秘闻录 / 星海秘闻录」）' },
+  { term: '天机残卷', reason: '「天机」三分原则禁词（已统一为「秘闻残卷」）' },
+  { term: '此世天机', reason: '「天机」三分原则禁词（已统一为「此世秘闻」）' },
+  // v2.0 明亮星海世界观禁词（v1.0 暗黑牧灵旧设定与淘汰晦涩术语）
+  { term: '牧灵', reason: 'v1.0 暗黑旧设定禁词（v2.0 已升级为明亮沧溟星海世界观）' },
+  { term: '仙炉', reason: 'v1.0 暗黑旧设定禁词（古天门为通往沧溟星海的单向星门）' },
+  { term: '炉渣', reason: 'v1.0 暗黑旧设定禁词（长生烬实为彼岸星灰残笺）' },
+  { term: '炉薪', reason: 'v1.0 暗黑旧设定禁词（长生烬实为彼岸星灰残笺）' },
+  { term: '牧草', reason: 'v1.0 暗黑旧设定禁词（灵根为天地大道灵性）' },
+  { term: '牧犬', reason: 'v1.0 暗黑旧设定禁词（已改为自然山海灵兽）' },
+  { term: '收割', reason: 'v1.0 暗黑旧设定禁词（已改为三千年自然灵潮盛衰周期）' },
+  { term: '伪天门', reason: 'v1.0 暗黑旧设定禁词（已统一为「古天门」）' },
+  { term: '假天门', reason: 'v1.0 暗黑旧设定禁词（已统一为「古天门」）' },
+  { term: '末法', reason: 'v1.0 压抑旧设定禁词（已统一为「三千年灵潮低谷」）' },
+  { term: '天门逆枢', reason: 'v2.0 淘汰晦涩词（已统一为「天门归航古阵」）' },
+  { term: '飞升碑断代', reason: 'v2.0 淘汰晦涩词（已统一为「飞升碑三千年无归记」）' },
+  { term: '具名奇物', reason: 'v2.0 淘汰生硬词（已统一为「随身奇物」）' },
+  { term: '焦信', reason: 'v2.0 淘汰生造简称（已统一为「星灰残笺」）' },
+  { term: '血丹', reason: 'v1.0 旧设定禁词（已统一为「残烬速成丹 / 残烬丹」）' },
+  { term: '血煞筑基丹', reason: 'v1.0 旧设定禁词（已统一为「残烬速成丹」）' },
+  { term: '残魂之契', reason: 'v1.0 旧设定禁词（已统一为「古剑之契」）' },
+  { term: '斩天会', reason: 'v1.0 旧势力名（已统一为「问星会」）' },
+  { term: '斩天剑胚', reason: 'v1.0 旧奇物名（已统一为「长明古剑胚」）' },
+  { term: '斩天同盟', reason: 'v1.0 旧命格名（已统一为「问星同盟」）' },
+  { term: '吞煞魔尊', reason: 'v1.0 旧命格名（已统一为「玄渊霸主」）' },
+  { term: '残缺锁天印', reason: 'v1.0 旧奇物名（已统一为「天门星枢残印」）' },
+  { term: '三千年收割总录', reason: 'v1.0 旧奇物名（已统一为「长明三千年星账总录」）' },
+  { term: '上界落尘玉片', reason: 'v1.0 旧奇物名（已统一为「九霄落灰玉片」）' },
+  { term: '长明古战场', reason: 'v1.0 旧地名（已统一为「长明古星台」）' },
+  { term: '占一席天时大势', reason: 'v2.0 淘汰生硬 UI 词（改用「占本卷一席九州大局」）' },
+  { term: '天时筹度', reason: 'v2.0 淘汰生硬 UI 词（改用「本卷大局席位 / 本卷九州大局」）' },
   // 世界观终审已清零的地理/物价/法则/断代穿帮词
   { term: '江南茶楼', reason: '域外现实地名穿帮（九州南境统一用「南岭水镇茶楼」）' },
   { term: '山下青州城', reason: '空间地理穿帮（中州天柱峰山下不得出现青州城）' },
   { term: '半张破障符', reason: '灵石购买力穿帮（破障符市价逾六十灵石，一石远不足买半张）' },
   { term: '一文钱能买三捆', reason: '清心草百万倍物价穿帮' },
   { term: '中州七十二城', reason: '州域城数穿帮（统一为中州三十六大城 / 九州七十二重镇）' },
-  { term: '斩天会四代遗录', reason: '旧断代称谓穿帮（已统一为「斩天会四纪遗录」）' },
-  { term: '一网收尽', reason: '天门收割边界穿帮（伪天门主炉严格唯锁化神）' },
+  { term: '一网收尽', reason: 'v1.0 旧设定残余词（已全面转向明亮星海世界观）' },
   { term: '长明之前三万年的古篆', reason: '古碑预知长明纪年穿帮' },
   // 专名与境界错别字
   { term: '沈青霜', reason: '人物名错字（应为「沈清霜」）' },
@@ -506,9 +565,9 @@ function actRealm(act: ActId): GameState['realm'] {
     case 'act3':
       return 'foundation_mid';
     case 'act4':
-      return 'golden_core';
+      return 'golden_core_early';
     case 'act5':
-      return 'nascent_soul';
+      return 'nascent_soul_early';
     case 'act6':
       return 'deity_transform';
   }
@@ -519,15 +578,15 @@ function actAgeYears(act: ActId): number {
     case 'act1':
       return 16;
     case 'act2':
-      return 22;
+      return 24;
     case 'act3':
-      return 48;
+      return 60;
     case 'act4':
-      return 78;
+      return 130;
     case 'act5':
-      return 112;
+      return 260;
     case 'act6':
-      return 136;
+      return 390;
   }
 }
 
@@ -780,9 +839,10 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
       const sanctState: GameState = {
         ...base,
         act: 'act4',
-        realm: 'golden_core',
-        ageMonths: 62 * 12,
-        year: 2996 + 62,
+        realm: 'golden_core_early',
+        lifespanYears: 480,
+        ageMonths: 80 * 12,
+        year: 2996 + 80,
         flags: { ...base.flags, su_zhiwei_saved_longlife: true },
         tags: [...base.tags, 'cangming_reborn'],
         companions: {
@@ -971,12 +1031,12 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
       }
     }
     const act3DeadEcho = getActTransitionEcho(
-      { ...stateForScene(deceasedOnlySu, 'act3', 'act3_opening'), ageMonths: 98 * 12, year: 2996 + 98 },
+      { ...stateForScene(deceasedOnlySu, 'act3', 'act3_opening'), ageMonths: 108 * 12, year: 2996 + 108 },
       'act3_opening',
       CONTENT_REGISTRY
     );
     if (act3DeadEcho && act3DeadEcho.bullets.join('\n').includes('灯火安康')) {
-      issues.push('echo(act3_opening)[deceasedOnly/aged>95]: 苏知微辞世后前尘余波仍称灯火安康');
+      issues.push('echo(act3_opening)[deceasedOnly/aged>105]: 苏知微辞世后前尘余波仍称灯火安康');
     }
     for (const endingId of ['ending_mortal_new_era', 'ending_sever_sky_solo']) {
       const s = { ...stateForScene(deceasedOnlySu, 'act6', 'act6_final_choice'), ageMonths: 50 * 12 };
@@ -998,7 +1058,8 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
     const sealedState: GameState = {
       ...base,
       act: 'act5',
-      realm: 'nascent_soul',
+      realm: 'nascent_soul_early',
+      lifespanYears: 950,
       flags: { ...base.flags, cangming_sealed: true, act4_cangming_sealed: true },
       companions: {
         ...base.companions,
@@ -1251,6 +1312,17 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
       '太古无灵纪',
       '上古牧灵初纪',
       '避劫灰符',
+      '沧溟星海',
+      '星灰残笺',
+      '归航古阵',
+      '归航星阵',
+      '聚灰高塔',
+      '四代星图',
+      '天门星枢残印',
+      '玄霄长老',
+      '青囊证道',
+      '星海青囊丹',
+      '太古灵潮盛衰碑',
     ];
     const issues: string[] = [];
 
@@ -1329,7 +1401,7 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
       }
     }
 
-    // 开局拾玉（0 线索）不得在焦黑断玉描述或苍溟小传剧透「苍溟/长明大劫/长明元年」
+    // 开局拾玉（0 线索）不得在焦黑断玉描述或苍溟小传剧透「苍溟/长明元年/沧溟星海/归航古阵」
     const jadeInit = createInitialState(
       makeProfile({ openingEventIds: ['ev_charred_jade', 'ev_merchant_manual'] }),
       CONTENT_REGISTRY
@@ -1340,7 +1412,7 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
       typeof cmDef.title === 'function' ? cmDef.title(jadeInit) : cmDef.title,
       typeof cmDef.bio === 'function' ? cmDef.bio(jadeInit) : cmDef.bio,
     ].join('\n');
-    for (const sp of ['长明大劫', '长明元年']) {
+    for (const sp of ['长明大劫', '长明元年', '沧溟星海', '归航古阵']) {
       if (cmZeroText.includes(sp)) {
         issues.push(`act1-charred-jade: 0 线索断玉/小传剧透「${sp}」`);
       }
@@ -1349,20 +1421,27 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
       issues.push('charred_jade_relic.desc 不得直接剧透「苍溟」名讳');
     }
 
-    // 卷三/卷四 0 线索世局、疆域与勘验严禁提前剧透中后期谜底
+    // 卷三/卷四 0 线索世局、疆域与九州秘闻录严禁提前剧透中后期谜底
     const midSpoilers = [
       '护界进贡',
       '转运井',
-      '兄长失踪',
+      '兄长',
       '九剑尊血战',
-      '斩天四代',
-      '斩天四纪',
       '牧灵骗局',
       '收割大期',
       '天门九枢',
       '地底枯脉逆阵',
       '长生烬',
       '避劫灰符',
+      '沧溟星海',
+      '星灰残笺',
+      '归航古阵',
+      '归航星阵',
+      '聚灰高塔',
+      '四代星图',
+      '天门星枢残印',
+      '玄霄长老',
+      '青囊证道',
     ];
     for (const act of ['act3', 'act4'] as ActId[]) {
       const zeroState = { ...stateForScene(base, act, `${act}_hub`), truthClues: [] };
@@ -1375,21 +1454,21 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
       ].join('\n');
       for (const sp of midSpoilers) {
         if (text.includes(sp)) {
-          issues.push(`${act}(0 clues): 世局/勘验提前剧透「${sp}」`);
+          issues.push(`${act}(0 clues): 世局/秘闻提前剧透「${sp}」`);
         }
       }
     }
 
-    // 卷二 1 线索 / 卷四 1 条四阶线索时，勘验阶段说明不得剧透未获线索
+    // 卷二 1 线索 / 卷四 1 条四阶线索时，秘闻阶段说明不得剧透未获线索
     const act2OneClue = getInvestigationProgress(
       { ...stateForScene(base, 'act2', 'act2_hub'), truthClues: ['clue_mortal_blindspot'] },
       CONTENT_REGISTRY
     )
       .stages.map((st) => `${st.title} ${st.desc}`)
       .join('\n');
-    for (const sp of ['转运灵灰', '牧灵骗局', '收割大期', '天门九枢']) {
+    for (const sp of ['转运灵灰', '牧灵骗局', '收割大期', '天门九枢', '沧溟星海', '归航古阵', '星灰残笺']) {
       if (act2OneClue.includes(sp)) {
-        issues.push(`act2(1 clue): 天机勘验提前剧透「${sp}」`);
+        issues.push(`act2(1 clue): 九州秘闻录提前剧透「${sp}」`);
       }
     }
     const act4OneStage4 = getInvestigationProgress(
@@ -1398,13 +1477,13 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
     )
       .stages.map((st) => `${st.title} ${st.desc}`)
       .join('\n');
-    for (const sp of ['收割铁证', '三千年收割大期', '天门九枢']) {
+    for (const sp of ['收割铁证', '三千年收割大期', '天门九枢', '沧溟星海', '归航古阵', '星灰残笺']) {
       if (act4OneStage4.includes(sp)) {
-        issues.push(`act4(1 stage4 clue): 天机勘验提前剧透「${sp}」`);
+        issues.push(`act4(1 stage4 clue): 九州秘闻录提前剧透「${sp}」`);
       }
     }
 
-    // 卷五开篇 0 线索（且无赤阳密录）不得直泄「收割大期」或无条件派发 clue_furnace_cycle
+    // 卷五开篇 0 线索（且无星账总录）不得直泄星海谜底或无条件派发 clue_furnace_cycle
     const act5Zero = { ...stateForScene(base, 'act5', 'act5_opening'), truthClues: [], relics: [] };
     const act5Scene = CONTENT_REGISTRY.scenes.act5_opening;
     const act5Sub = resolveTextValue(act5Scene.subtitle, act5Zero) ?? '';
@@ -1412,14 +1491,20 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
     const act5Effect =
       typeof act5Choice.effect === 'function' ? act5Choice.effect(act5Zero) : act5Choice.effect;
     const act5Climate = getWorldClimateSnapshot(act5Zero);
-    if (act5Sub.includes('收割大期') || act5Climate.skyStatus.includes('收割大期')) {
-      issues.push(`act5_opening(0 clues): 副标或世局天象提前剧透「收割大期」`);
+    if (
+      act5Sub.includes('收割大期') ||
+      act5Sub.includes('三千年星潮将启') ||
+      act5Climate.skyStatus.includes('收割大期') ||
+      act5Climate.skyStatus.includes('星灰残笺') ||
+      act5Climate.skyStatus.includes('沧溟彼岸')
+    ) {
+      issues.push('act5_opening(0 clues): 副标或世局天象提前剧透星海终局谜底');
     }
     if (act5Effect?.addTruthClues?.includes('clue_furnace_cycle')) {
-      issues.push('act5_opening(0 clues): 低线索无密录不应无条件派发 clue_furnace_cycle');
+      issues.push('act5_opening(0 clues): 低线索无总录不应无条件派发 clue_furnace_cycle');
     }
 
-    // 卷三 0 线索进入古战场 step1 后，疆域志亦不得提前泄「九剑尊血战旧址」；实际卷三完成线程应正确揭雾
+    // 卷三 0 线索进入古星台 step1 后，疆域志亦不得提前泄星海旧史；实际卷三完成线程应正确揭雾
     const act3SoulStep1Zero = {
       ...stateForScene(base, 'act3', 'act3_hub'),
       truthClues: [],
@@ -1428,8 +1513,8 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
     const act3SoulRegText = getWorldRegions(act3SoulStep1Zero)
       .map((r) => `${r.name} ${r.desc}`)
       .join('\n');
-    if (act3SoulRegText.includes('九剑尊血战')) {
-      issues.push('act3(0 clues + act3_soul_step1): 疆域志提前剧透「九剑尊血战」');
+    if (act3SoulRegText.includes('九剑尊血战') || act3SoulRegText.includes('沧溟星海')) {
+      issues.push('act3(0 clues + act3_soul_step1): 疆域志提前剧透古星台终局旧史');
     }
     const act3SectDone = {
       ...stateForScene(base, 'act3', 'act3_hub'),
@@ -1438,11 +1523,14 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
     const act3FacDone = getFactionStandings(act3SectDone);
     const alDone = act3FacDone.find((f) => f.id === 'alliance');
     const tjDone = act3FacDone.find((f) => f.id === 'tianji');
-    if (!alDone?.powerStatus.includes('护界进贡') || !tjDone?.powerStatus.includes('转运暗港')) {
+    if (
+      !alDone?.powerStatus.includes('守旧封脉') ||
+      !tjDone?.powerStatus.includes('青州暗港高塔')
+    ) {
       issues.push('act3(completed thread_act3_sect/chamber): 势力态势未识别真实卷三线程 ID');
     }
 
-    // UI 源码闭关防线：CompanionSanctuary 闭关不得吐 ${progressPct}%，WorldStatusPanel 不得在 aria-label 吐 %
+    // UI 源码闭关防线：CompanionSanctuary 闭关不得吐 ${progressPct}%，WorldStatusPanel 不得在 aria-label 吐 %，CavePanel 丹效与温养增幅须受 tianjiInsight 守卫
     const sanctUiSource = ts.sys.readFile(`${SRC_ROOT}/ui/CompanionSanctuary.tsx`) ?? '';
     if (sanctUiSource.includes('${progressPct}%') && sanctUiSource.includes('tianjiInsight ?')) {
       const blindPercentRe = /tianjiInsight\s*\?[^}]*:\s*`\$\{progressPct\}%`/;
@@ -1453,6 +1541,10 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
     const worldUiSource = ts.sys.readFile(`${SRC_ROOT}/ui/WorldStatusPanel.tsx`) ?? '';
     if (/aria-label=\{`[^`]*veinPercent\}%`/.test(worldUiSource)) {
       issues.push('WorldStatusPanel.tsx: 灵脉进度条 aria-label 不得残留 %');
+    }
+    const caveUiSource = ts.sys.readFile(`${SRC_ROOT}/ui/CavePanel.tsx`) ?? '';
+    if (!caveUiSource.includes('tianjiInsight &&') || !/tianjiInsight\s*\?/.test(caveUiSource)) {
+      issues.push('CavePanel.tsx: 洞府闭关界面缺少 tianjiInsight 隐藏守卫');
     }
 
     expect(issues).toEqual([]);
@@ -1518,6 +1610,26 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
         },
       ],
       [
+        'suImmortalPartner',
+        {
+          ...base,
+          daoPartnerId: 'su_zhiwei',
+          flags: { su_zhiwei_saved_longlife: true, su_zhiwei_immortal_dao: true },
+          tags: [...base.tags, 'su_medical_dao'],
+          companions: {
+            ...base.companions,
+            su_zhiwei: {
+              met: true,
+              affection: 95,
+              stance: 'bonded',
+              bondType: 'dao_partner',
+              stage: 4,
+              chronicle: [],
+            },
+          },
+        },
+      ],
+      [
         'suDeadCmSealed',
         {
           ...base,
@@ -1542,13 +1654,24 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
     const issues: string[] = [];
     for (const [label, templateState] of profiles) {
       for (const [act, sceneId] of openingScenes) {
-        const s = stateForScene(templateState, act, sceneId);
+        const baseForAct = stateForScene(templateState, act, sceneId);
+        const s =
+          label === 'suPartnerAlive' && (act === 'act4' || act === 'act5' || act === 'act6')
+            ? { ...baseForAct, ageMonths: 90 * 12, year: 2996 + 90 }
+            : baseForAct;
         const echo = getActTransitionEcho(s, sceneId, CONTENT_REGISTRY);
         if (!echo) continue;
         const txt = `${echo.actBanner}\n${echo.bullets.join('\n')}`;
         issues.push(...collectRuntimeTextIssues(`echo:${label}@${sceneId}`, txt));
         if (label === 'suPartnerAlive' && txt.includes('并肩迎向天门')) {
           issues.push(`echo:${label}@${sceneId}: 凡人道侣苏知微误写「并肩迎向天门」`);
+        }
+        if (
+          label === 'suImmortalPartner' &&
+          sceneId === 'act6_sky_gate' &&
+          !txt.includes('医道长生道侣【苏知微】')
+        ) {
+          issues.push(`echo:${label}@${sceneId}: 青囊证道道侣苏知微未正确渲染同行余波`);
         }
         if (label === 'loneWolf' && /(?:沈清霜|谢无咎|苏知微|苍溟)/.test(txt)) {
           issues.push(`echo:${label}@${sceneId}: 孤狼零故人前尘余波凭空提及故人 -> ${txt}`);
@@ -1603,7 +1726,7 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
     const act4Ready = { ...act4Short, spiritStones: 520 };
     expect(resolveTextValue(act4GateChoice.subtext, act4Ready) ?? '').toContain('财力阵势充裕');
 
-    // 2. 【万金镇山河】百宝商网门槛与 act5_6.ts 统一为谢无咎好感 >= 30
+    // 2. 【万金通万界】百宝商网门槛与 act5_6.ts 统一为谢无咎好感 >= 30
     const gildedLowXie: GameState = {
       ...stateForScene(base, 'act6', 'act6_final_choice'),
       spiritStones: 200,
@@ -1615,7 +1738,7 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
     };
     expect(
       CONTENT_REGISTRY.endings.ending_gilded_realm.epilogue(gildedLowXie).join('\n')
-    ).not.toContain('百宝商盟暗网');
+    ).not.toContain('百宝商盟公契网');
     const gildedHighXie: GameState = {
       ...gildedLowXie,
       companions: {
@@ -1625,7 +1748,7 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
     };
     expect(
       CONTENT_REGISTRY.endings.ending_gilded_realm.epilogue(gildedHighXie).join('\n')
-    ).toContain('百宝商盟暗网');
+    ).toContain('百宝商盟公契网');
 
     // 3. 调度器在卷一/卷六/同step决裂/未过M1/苏垂暮时不弹假「仙缘契机/结契契机」
     const act1Cross = applyEffect(
@@ -1709,8 +1832,10 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
     const act5SeniorSu: GameState = {
       ...base,
       act: 'act5',
-      ageMonths: 86 * 12,
-      year: 3078,
+      realm: 'nascent_soul_early',
+      lifespanYears: 950,
+      ageMonths: 92 * 12,
+      year: 2996 + 92,
       flags: { su_zhiwei_saved_longlife: true },
       companions: {
         ...base.companions,
@@ -1727,12 +1852,14 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
     expect(canCommitBond(act5SeniorSu, 'su_zhiwei', 'dao_partner').ok).toBe(false);
     expect(getSanctuaryActivities(act5SeniorSu, 'su_zhiwei').length).toBeGreaterThan(0);
 
-    // 6. 卷四高龄苏知微：未赴槐阴时为 farewell 态，已结案或错过槐阴后切为 senior 态（不引导不可达场景）
+    // 6. 卷四高龄苏知微（88..105 岁）：未赴槐阴时为 farewell 态，已结案或错过槐阴后切为 senior 态（不引导不可达场景）
     const act4SuFarewell: GameState = {
       ...base,
       act: 'act4',
-      ageMonths: 76 * 12,
-      year: 2996 + 76,
+      realm: 'golden_core_early',
+      lifespanYears: 480,
+      ageMonths: 92 * 12,
+      year: 2996 + 92,
       flags: { su_zhiwei_saved_longlife: true },
       activeThreads: ['thread_act4_mortal'],
       companions: {
@@ -1752,7 +1879,7 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
     expect(isSuAct5SeniorStage(act4SuAfterMortalDone, 'su_zhiwei')).toBe(true);
     expect(getSanctuaryActivities(act4SuAfterMortalDone, 'su_zhiwei').length).toBeGreaterThan(0);
 
-    // 7. 跨卷连续游玩临界态实测：苍溟 35~50 塑骨 / 沈清霜 rival 翻越 -5 / 卷三 65→66 临终 / 终局不弹契机 / 坐化场景区分 / 死手来源对齐
+    // 7. 跨卷连续游玩临界态实测：苍溟 35~50 塑骨 / 沈清霜 rival 翻越 -5 / 卷三 77→78 临终 / 终局不弹契机 / 坐化场景区分 / 死手来源对齐
     const cmRebirthState: GameState = {
       ...stateForScene(base, 'act4', 'act4_arc_cangming_rebirth'),
       relics: ['soul_nourishing_wood', 'charred_jade_relic'],
@@ -1776,20 +1903,20 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
     };
     const ztStep = advanceChoice(shenRivalState, 'zt2_rebuild_alliance', CONTENT_REGISTRY).state;
     expect(ztStep.flags.zt2_shen_was_ally).toBe(false);
-    expect(ztStep.pendingTransition?.paragraphs.join('\n') ?? '').toContain('仍必取你首级');
+    expect(ztStep.pendingTransition?.paragraphs.join('\n') ?? '').toContain('仍必拦你前路');
     expect(ztStep.pendingTransition?.paragraphs.join('\n') ?? '').not.toContain('并肩立于坛侧');
 
-    const su65State: GameState = {
+    const suBoundaryState: GameState = {
       ...stateForScene(base, 'act3', 'act3_arc_hearth_1'),
-      ageMonths: 65 * 12,
-      year: 2996 + 65,
+      ageMonths: 77 * 12,
+      year: 2996 + 77,
       flags: { su_zhiwei_saved_longlife: false },
       companions: {
         ...base.companions,
         su_zhiwei: { met: true, affection: 60, stance: 'confidant', stage: 3, chronicle: [] },
       },
     };
-    const hearthStep1 = advanceChoice(su65State, 'hearth1_stay_companion', CONTENT_REGISTRY).state;
+    const hearthStep1 = advanceChoice(suBoundaryState, 'hearth1_stay_companion', CONTENT_REGISTRY).state;
     const hearthScene2State = commitTransition(hearthStep1, CONTENT_REGISTRY).state;
     expect(hearthScene2State.currentSceneId).toBe('act3_arc_hearth_2');
     const hearth2Paras = resolveParagraphs(
@@ -1825,13 +1952,13 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
     expect(hearthEndNotices).not.toContain('仙缘契机');
     expect(hearthEndNotices).not.toContain('结契契机');
 
-    // 闭死关枯坐坐化 → 坐化于闭关静室；非闭关游历坐化 → 气绝于问道途中
+    // 闭死关枯坐坐化 → 坐化于闭关静室；非闭关游历坐化 → 气绝于问道途中（v2.0 炼气圆满寿元 135 载）
     const grindDeathPre: GameState = {
       ...stateForScene(base, 'act2', 'act2_foundation_gate'),
       realm: 'qi_peak',
-      lifespanYears: 130,
-      ageMonths: 120 * 12,
-      year: 2996 + 120,
+      lifespanYears: 135,
+      ageMonths: 125 * 12,
+      year: 2996 + 125,
       relics: [],
     };
     const grindDeathRes = advanceChoice(grindDeathPre, 'found_slow_grind', CONTENT_REGISTRY).state;
@@ -1842,9 +1969,9 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
     const errandDeathPre: GameState = {
       ...stateForScene(base, 'act2', 'act2_action_commission'),
       realm: 'qi_peak',
-      lifespanYears: 130,
-      ageMonths: 129 * 12 + 10,
-      year: 2996 + 129,
+      lifespanYears: 135,
+      ageMonths: 134 * 12 + 10,
+      year: 2996 + 134,
       might: 50,
       relics: [],
     };
@@ -2065,12 +2192,35 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
       })
     );
     expect(act6TopBarHtml).not.toContain('nav-dot');
+    const act6TopBarText = stripTags(act6TopBarHtml);
+    expect(act6TopBarText).toContain('推演:开');
+    expect(act6TopBarText).toContain('洞府');
+    expect(act6TopBarText).not.toContain('天机:');
+    expect(act6TopBarText).not.toContain('天机洞见');
 
-    // 4. 卷四苏垂暮（道侣）：顶部横幅不写「专属雅叙已启」，不出现「可定结契」
+    const blindTopBarText = stripTags(
+      renderToStaticMarkup(
+        React.createElement(TopStatusBar, {
+          state: act6ClosedState,
+          registry: CONTENT_REGISTRY,
+          prefs: { tianjiInsight: false, theme: 'parchment', instantText: true },
+          activeDrawer: null,
+          onOpenDrawer: noop,
+          onToggleTianji: noop,
+          onToggleTheme: noop,
+          onGoTitle: noop,
+        })
+      )
+    );
+    expect(blindTopBarText).toContain('闭关');
+    expect(blindTopBarText).not.toContain('天机:');
+    expect(blindTopBarText).not.toContain('天机洞见');
+
+    // 4. 卷四苏垂暮（道侣，88..105 岁）：顶部横幅不写「专属雅叙已启」，不出现「可定结契」
     const act4SuPartnerFarewell: GameState = {
       ...stateForScene(base, 'act4', 'act4_hub'),
-      ageMonths: 78 * 12,
-      year: 2996 + 78,
+      ageMonths: 92 * 12,
+      year: 2996 + 92,
       daoPartnerId: 'su_zhiwei',
       flags: { su_zhiwei_saved_longlife: true },
       activeThreads: ['thread_act4_mortal'],
@@ -2100,7 +2250,33 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
     expect(stripTags(act4SuFarewellHtml)).toContain('已入暮年 · 请赴青州槐阴');
     expect(stripTags(act4SuFarewellHtml)).not.toContain('专属雅叙已启');
 
-    // 5. 零周目万象志：终局录启用迷雾提示，奇物来源表全量零剧透词
+    // 5. 零周目万象志与行囊命格：终局录启用迷雾提示，奇物来源表零剧透，且遵循「天机」三分原则
+    const statusDrawerText = stripTags(
+      renderToStaticMarkup(
+        React.createElement(DrawerPanels, {
+          activeTab: 'status',
+          state: base,
+          registry: CONTENT_REGISTRY,
+          meta: emptyMeta,
+          checkpoints: [],
+          manualSlots: [],
+          tianjiInsight: false,
+          instantText: true,
+          onToggleInstantText: noop,
+          onClose: noop,
+          onCreateManualSave: noop,
+          onDeleteManualSave: noop,
+          onLoadSave: noop,
+          onImportState: noop,
+        })
+      )
+    );
+    expect(statusDrawerText).toContain('九州秘闻录');
+    expect(statusDrawerText).toContain('随身奇物');
+    for (const banned of ['天机勘验录', '具名奇物', '天时筹度', '占一席天时大势']) {
+      expect(statusDrawerText).not.toContain(banned);
+    }
+
     const metaDrawerHtml = renderToStaticMarkup(
       React.createElement(DrawerPanels, {
         activeTab: 'meta',
@@ -2121,15 +2297,17 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
     );
     const metaDrawerText = stripTags(metaDrawerHtml);
     expect(metaDrawerText).toContain('初通任一终局后显线索');
-    for (const sp of ['逆吞天门', '假死隐世', '谢无咎', '古脉逆阵', '飞升碑背']) {
+    expect(metaDrawerText).toContain('秘闻残卷');
+    expect(metaDrawerText).not.toContain('天机残卷');
+    for (const sp of ['逆吞天门', '假死隐世', '谢无咎', '古脉逆阵', '飞升碑背', '沧溟星海', '归航星阵']) {
       expect(metaDrawerText).not.toContain(sp);
     }
     const allRelicHints = Object.values(RELIC_ORIGIN_HINTS).join('\n');
-    for (const sp of ['谢无咎', '古脉逆阵', '飞升碑背', '牧灵', '收割']) {
+    for (const sp of ['谢无咎', '古脉逆阵', '飞升碑背', '牧灵', '收割', '沧溟星海', '归航星阵', '斩天会']) {
       expect(allRelicHints).not.toContain(sp);
     }
     const allFogHints = Object.values(FOG_ENDING_HINTS).join('\n');
-    for (const sp of ['逆吞天门', '假死', '收割', '牧灵', '铁证']) {
+    for (const sp of ['逆吞天门', '假死', '收割', '牧灵', '铁证', '沧溟星海', '归航星阵']) {
       expect(allFogHints).not.toContain(sp);
     }
 
@@ -2207,7 +2385,12 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
         onGoTitle: noop,
       })
     );
-    expect(stripTags(endingHtml)).toContain('谢无咎');
+    const endingText = stripTags(endingHtml);
+    expect(endingText).toContain('谢无咎');
+    expect(endingText).toContain('此世秘闻');
+    expect(endingText).toContain('随身奇物');
+    expect(endingText).not.toContain('此世天机');
+    expect(endingText).not.toContain('具名奇物');
 
     // 7. WorldStatusPanel 灵脉 aria-label 零 %
     const worldHtml = renderToStaticMarkup(
@@ -2217,7 +2400,7 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
         tianjiInsight: false,
       })
     );
-    expect(worldHtml).toContain('aria-label="九州灵脉：灵潮缓退（约余五成）"');
+    expect(worldHtml).toContain('aria-label="九州灵脉：灵潮缓退（约余五成半）"');
     expect(worldHtml).not.toMatch(/aria-label="[^"]*%/);
 
     // 8. ReaderView 卷一枢纽去双括号 & 单选项显单键 1（非 1-1）
@@ -2255,7 +2438,7 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
     expect(stripTags(singleChoiceHtml)).toContain('可按数字键 1 快速抉择');
     expect(stripTags(singleChoiceHtml)).not.toContain('1-1');
 
-    // 9. MarketPanel 卷五清仓无货且奇物皆已持有时准确提示已悉数易主
+    // 9. MarketPanel 卷五清仓无货且奇物皆已持有时准确提示已悉数易主且零「末法」旧词
     const emptyAct5MarketState: GameState = {
       ...stateForScene(base, 'act5', 'act5_market'),
       relics: ['broken_sky_seal', 'severing_sword_embryo', 'nascent_lotus'],
@@ -2269,14 +2452,112 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
         onUpdateState: noop,
       })
     );
-    expect(stripTags(marketHtml)).toContain('本坊奇物亦已悉数易主');
-    expect(stripTags(marketHtml)).not.toContain('可径直选购下方稀缺奇物');
+    const marketText = stripTags(marketHtml);
+    expect(marketText).toContain('本坊奇物亦已悉数易主');
+    expect(marketText).not.toContain('可径直选购下方稀缺奇物');
+    expect(marketText).not.toContain('末法');
+
+    // 10. CavePanel SSR 守卫：推演:开（showHints=true）vs 闭关（showHints=false）零原始门槛/增减号/百分比泄露，及凡胎/圆满/卷六边界态
+    const mortalCaveText = stripTags(
+      renderToStaticMarkup(
+        React.createElement(CavePanel, {
+          state: base,
+          registry: CONTENT_REGISTRY,
+          tianjiInsight: false,
+          onUpdateState: noop,
+        })
+      )
+    );
+    expect(mortalCaveText).toContain('洞府未辟');
+    expect(mortalCaveText).toContain('尚未引气入体');
+
+    const qiMidCaveState: GameState = {
+      ...stateForScene(base, 'act2', 'act2_hub'),
+      realm: 'qi_mid',
+      lifespanYears: 120,
+      spiritStones: 200,
+      might: 20,
+      mind: 15,
+      cave: { retreatCount: 0, totalRetreatMonths: 0, alchemyCount: 0, relicNurtures: {} },
+    };
+    const hintsCaveText = stripTags(
+      renderToStaticMarkup(
+        React.createElement(CavePanel, {
+          state: qiMidCaveState,
+          registry: CONTENT_REGISTRY,
+          tianjiInsight: true,
+          onUpdateState: noop,
+        })
+      )
+    );
+    expect(hintsCaveText).toContain('小阶叩关 · 炼气后期');
+    expect(hintsCaveText).toContain('门槛：修为 34 · 心境 24 · 灵石 45');
+    expect(hintsCaveText).toContain('预期：修为 +');
+    expect(hintsCaveText).toContain('本卷余');
+    expect(hintsCaveText).toContain('修为火候尚差少许（需 34，当前 20）');
+    for (const banned of ['天机:', '天机：', '天机洞见', '具名奇物', '末法', '无灵者']) {
+      expect(hintsCaveText).not.toContain(banned);
+    }
+
+    const blindCaveText = stripTags(
+      renderToStaticMarkup(
+        React.createElement(CavePanel, {
+          state: qiMidCaveState,
+          registry: CONTENT_REGISTRY,
+          tianjiInsight: false,
+          onUpdateState: noop,
+        })
+      )
+    );
+    expect(blindCaveText).toContain('待丹田灵气与心境俱臻充盈');
+    expect(blindCaveText).toContain('静坐吐纳、沉淀岁华');
+    expect(blindCaveText).toContain('修为火候尚差少许');
+    expect(blindCaveText).not.toMatch(/\d+\s*%/);
+    expect(blindCaveText).not.toMatch(/[+-]\d+/);
+    expect(blindCaveText).not.toMatch(/\d+\s*\/\s*\d+/);
+    expect(blindCaveText).not.toContain('门槛：');
+    expect(blindCaveText).not.toContain('预期：');
+    expect(blindCaveText).not.toContain('本卷余');
+    expect(blindCaveText).not.toMatch(/(?:修为|心境)\s*\d+/);
+    expect(blindCaveText).not.toMatch(/(?:需|当前)\s*\d+/);
+    for (const banned of ['天机:', '天机：', '天机洞见', '具名奇物', '末法', '无灵者']) {
+      expect(blindCaveText).not.toContain(banned);
+    }
+
+    const peakCaveText = stripTags(
+      renderToStaticMarkup(
+        React.createElement(CavePanel, {
+          state: {
+            ...stateForScene(base, 'act4', 'act4_hub'),
+            realm: 'golden_core_peak',
+            lifespanYears: 560,
+          },
+          registry: CONTENT_REGISTRY,
+          tianjiInsight: false,
+          onUpdateState: noop,
+        })
+      )
+    );
+    expect(peakCaveText).toContain('本境已臻圆满');
+    expect(peakCaveText).toContain('可冲大关');
+
+    const closedCaveText = stripTags(
+      renderToStaticMarkup(
+        React.createElement(CavePanel, {
+          state: stateForScene(base, 'act6', 'act6_sky_gate'),
+          registry: CONTENT_REGISTRY,
+          tianjiInsight: false,
+          onUpdateState: noop,
+        })
+      )
+    );
+    expect(closedCaveText).toContain('古天门洞开在即');
   });
 
-  it('L2A-10 世界观终审跨卷因果守卫：九枢与无灵知识封漏、苏/沈/苍状态机及终局善后闭环', () => {
+  it('L2A-10 世界观跨卷因果守卫：归航古阵与藏息古法知识封漏、终局故人变体闭环', () => {
     const base = createInitialState(makeProfile(), CONTENT_REGISTRY);
 
-    // 1. 未获 clue_gate_weakness 时，卷五风雪夜、枢纽收尾与卷六全程严禁凭空预知「九枢 / 东侧三座阵眼」
+    // 1. 未获 clue_gate_weakness 时，卷五星夜长谈与卷六天门严禁提前预知「九座归航古阵 / 东侧三座 / 暗青星标 / 外围归航星标」
     const noPivotState: GameState = {
       ...stateForScene(base, 'act5', 'act5_arc_final_eve'),
       tags: ['cangming_reborn'],
@@ -2299,27 +2580,32 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
       CONTENT_REGISTRY.scenes.act5_arc_final_eve.paragraphs,
       noPivotState
     ).join('\n');
+    expect(eveNoPivotText).not.toContain('九座归航古阵');
+    expect(eveNoPivotText).not.toContain('东侧三座');
     expect(eveNoPivotText).not.toContain('九枢');
-    expect(eveNoPivotText).not.toContain('东侧三座阵眼');
 
     const gateNoPivot: GameState = {
       ...noPivotState,
       act: 'act6',
       realm: 'deity_transform',
+      lifespanYears: 2000,
       currentSceneId: 'act6_sky_gate',
     };
     const skyGateNoPivotText = resolveParagraphs(
       CONTENT_REGISTRY.scenes.act6_sky_gate.paragraphs,
       gateNoPivot
     ).join('\n');
+    expect(skyGateNoPivotText).not.toContain('九点沉眠的暗青星标');
+    expect(skyGateNoPivotText).not.toContain('外围归航星标');
     expect(skyGateNoPivotText).not.toContain('九枢');
-    expect(skyGateNoPivotText).not.toContain('外围阵眼');
 
     const finalNoPivot: GameState = { ...gateNoPivot, currentSceneId: 'act6_final_choice' };
     const finalNoPivotParas = resolveParagraphs(
       CONTENT_REGISTRY.scenes.act6_final_choice.paragraphs,
       finalNoPivot
     ).join('\n');
+    expect(finalNoPivotParas).not.toContain('九道归航星标');
+    expect(finalNoPivotParas).not.toContain('九州九大古脉');
     expect(finalNoPivotParas).not.toContain('九道逆枢');
     const finalNoPivotChoices = getResolvedChoices(
       finalNoPivot,
@@ -2329,8 +2615,8 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
     expect(finalNoPivotChoices.some((c) => c.id === 'final_sever_sky_bonded')).toBe(false);
     expect(finalNoPivotChoices.some((c) => c.id === 'final_sever_sky_solo')).toBe(false);
 
-    // 2. 无无灵线索且无【无灵归尘印】时，卷五半步自封改用「枯石龟息秘术」，绝不凭空施展「无灵盲区」
-    const noBlindspotBreakthrough: GameState = {
+    // 2. 未获青州古脉/医案线索且无【藏息古印】时，卷五化神归隐改用「枯石龟息秘术」；持有【藏息古印】则用「藏息古法」
+    const noEarthTideBreakthrough: GameState = {
       ...stateForScene(base, 'act5', 'act5_deity_breakthrough'),
       mind: 320,
       relics: [],
@@ -2343,19 +2629,31 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
     };
     const btParas = resolveParagraphs(
       CONTENT_REGISTRY.scenes.act5_deity_breakthrough.paragraphs,
-      noBlindspotBreakthrough
+      noEarthTideBreakthrough
     ).join('\n');
     expect(btParas).toContain('枯石龟息秘术');
+    expect(btParas).not.toContain('藏息古法');
     expect(btParas).not.toContain('无灵盲区');
     const sealChoice = getResolvedChoices(
-      noBlindspotBreakthrough,
+      noEarthTideBreakthrough,
       CONTENT_REGISTRY.scenes.act5_deity_breakthrough,
       CONTENT_REGISTRY
     ).find((c) => c.id === 'deity_seal_earth_immortal');
     expect(sealChoice?.label).toContain('枯石龟息秘术');
     expect(sealChoice?.label).not.toContain('无灵盲区');
 
-    // 3. 复生苍溟在【红尘散仙】走专属挑衅斩剑遁入北溟分支；断玉道侣伴其他挚友破天门时有专属悼词
+    const withSealBreakthrough: GameState = {
+      ...noEarthTideBreakthrough,
+      relics: ['mortal_hearth_talisman'],
+    };
+    const btSealParas = resolveParagraphs(
+      CONTENT_REGISTRY.scenes.act5_deity_breakthrough.paragraphs,
+      withSealBreakthrough
+    ).join('\n');
+    expect(btSealParas).toContain('藏息古法');
+    expect(btSealParas).not.toContain('枯石龟息秘术');
+
+    // 3. v2.0 明亮终局故人变体：复生苍溟在【红尘逍遥仙】蹭茶酿；断玉苍溟在【双星通长明】分有/无实体同伴双分支
     const hiddenRebornCm: GameState = {
       ...stateForScene(base, 'act6', 'act6_final_choice'),
       tags: ['cangming_reborn'],
@@ -2367,9 +2665,9 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
     const hiddenEp = CONTENT_REGISTRY.endings.ending_earth_immortal
       .epilogue(hiddenRebornCm)
       .join('\n');
-    expect(hiddenEp).toContain('挑衅剑虹');
-    expect(hiddenEp).toContain('北溟绝域');
-    expect(hiddenEp).not.toContain('替过往散修指点剑道');
+    expect(hiddenEp).toContain('重塑真身的苍溟');
+    expect(hiddenEp).toContain('南岭茶摊蹭你的陈酿');
+    expect(hiddenEp).not.toContain('替年轻剑修指点剑道');
 
     const jadePartnerWithShen: GameState = {
       ...stateForScene(base, 'act6', 'act6_final_choice'),
@@ -2387,11 +2685,283 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
         },
       },
     };
-    const bondedMournEp = CONTENT_REGISTRY.endings.ending_sever_sky_bonded
+    const bondedWithShenEp = CONTENT_REGISTRY.endings.ending_sever_sky_bonded
       .epilogue(jadePartnerWithShen)
       .join('\n');
-    expect(bondedMournEp).toContain('断玉道侣却已在最后一剑里碎作青萤');
-    expect(bondedMournEp).not.toContain('始终不曾松开彼此的手');
+    expect(bondedWithShenEp).toContain('与沈清霜并肩立于星桥入口');
+    expect(bondedWithShenEp).toContain('焦黑断玉里三千年前的老友回音终至');
+
+    const jadeOnlyCangMing: GameState = {
+      ...stateForScene(base, 'act6', 'act6_final_choice'),
+      daoPartnerId: 'cang_ming',
+      companions: {
+        ...base.companions,
+        cang_ming: {
+          met: true,
+          affection: 95,
+          stance: 'bonded',
+          bondType: 'dao_partner',
+          stage: 4,
+          chronicle: [],
+        },
+      },
+    };
+    const jadeOnlyEp = CONTENT_REGISTRY.endings.ending_sever_sky_bonded
+      .epilogue(jadeOnlyCangMing)
+      .join('\n');
+    expect(jadeOnlyEp).toContain('焦黑断玉化作一缕清越青虹');
+    expect(jadeOnlyEp).toContain('独步走下天柱峰');
+  });
+
+  it('L2A-11 苏知微隐藏【青囊证道】全链路守卫：洞府炼丹、卷三至卷六跨百年同行与全终局零禁词穿帮', () => {
+    const base = createInitialState(makeProfile(), CONTENT_REGISTRY);
+    const issues: string[] = [];
+    const forbiddenChecks = [
+      '无灵者',
+      '无灵医典',
+      '无灵医案',
+      '无灵归尘印',
+      '无灵古碑',
+      '无灵新世',
+      '上古无灵纪',
+      '末法',
+      '仙炉',
+      '牧灵',
+      '收割',
+      '伪天门',
+      '假天门',
+      '血丹',
+    ];
+    const checkCleanProse = (label: string, text: string) => {
+      issues.push(...collectRuntimeTextIssues(label, text));
+      for (const term of forbiddenChecks) {
+        if (text.includes(term)) {
+          issues.push(`${label}: 命中禁词「${term}」`);
+        }
+      }
+    };
+
+    // 1. 洞府炼制【星海青囊丹】
+    const preAlchemyState: GameState = {
+      ...stateForScene(base, 'act3', 'act3_hub'),
+      spiritStones: 300,
+      relics: ['longevity_dew'],
+      market: {
+        ...base.market,
+        holdings: {
+          spirit_marrow_oil: { qty: 1, avgCost: 120 },
+          qingxin_herb: { qty: 2, avgCost: 40 },
+        },
+      },
+      companions: {
+        ...base.companions,
+        su_zhiwei: {
+          met: true,
+          affection: 82,
+          stance: 'bonded',
+          milestoneStage: 1,
+          stage: 3,
+          chronicle: [],
+          letters: [],
+        },
+      },
+    };
+    const qingnangStatus = getCaveAlchemyStatuses(preAlchemyState, CONTENT_REGISTRY).find(
+      (item) => item.recipe.id === 'elixir_qingnang_star'
+    );
+    expect(qingnangStatus?.visible).toBe(true);
+    expect(qingnangStatus?.canCraft).toBe(true);
+
+    const brewRes = performCaveAlchemy(preAlchemyState, 'elixir_qingnang_star', CONTENT_REGISTRY);
+    expect(brewRes.ok).toBe(true);
+    expect(brewRes.state.relics).toContain('star_qingnang_pill');
+    expect(brewRes.state.flags.brewed_star_qingnang_pill).toBe(true);
+    expect(brewRes.state.cave.alchemyCount).toBe(1);
+    const brewText = `${brewRes.title}\n${brewRes.paragraphs.join('\n')}\n${brewRes.notice}`;
+    expect(brewText).toContain('星海青囊丹');
+    expect(brewText).toContain('草木生息');
+    checkCleanProse('cave:elixir_qingnang_star', brewText);
+
+    // 2. 卷三杏林：未服九转延寿露时锁定，服露后可启【青囊证道】并先写草木养息实象再落雅称
+    const lockedHearth2: GameState = {
+      ...brewRes.state,
+      currentSceneId: 'act3_arc_hearth_2',
+      flags: { ...brewRes.state.flags, su_zhiwei_saved_longlife: false },
+    };
+    const lockedChoice = getResolvedChoices(
+      lockedHearth2,
+      CONTENT_REGISTRY.scenes.act3_arc_hearth_2,
+      CONTENT_REGISTRY
+    ).find((c) => c.id === 'hearth2_qingnang_immortal_dao');
+    expect(lockedChoice?.locked).toBe(true);
+    expect(lockedChoice?.lockReason).toContain('九转延寿露');
+
+    const readyHearth2: GameState = {
+      ...lockedHearth2,
+      flags: { ...lockedHearth2.flags, su_zhiwei_saved_longlife: true },
+    };
+    const readyChoice = getResolvedChoices(
+      readyHearth2,
+      CONTENT_REGISTRY.scenes.act3_arc_hearth_2,
+      CONTENT_REGISTRY
+    ).find((c) => c.id === 'hearth2_qingnang_immortal_dao');
+    expect(readyChoice?.locked).toBe(false);
+
+    const daoStep = advanceChoice(
+      readyHearth2,
+      'hearth2_qingnang_immortal_dao',
+      CONTENT_REGISTRY
+    ).state;
+    expect(daoStep.flags.su_zhiwei_immortal_dao).toBe(true);
+    expect(daoStep.tags).toContain('su_medical_dao');
+    expect(daoStep.relics).toContain('mortal_hearth_talisman');
+    expect(daoStep.relics).not.toContain('star_qingnang_pill');
+    const daoOutcome = daoStep.pendingTransition?.paragraphs.join('\n') ?? '';
+    expect(daoOutcome).toContain('没有灵根');
+    expect(daoOutcome).toContain('草木百药');
+    expect(daoOutcome).toContain('青囊生息');
+    expect(daoOutcome).toContain('数百载');
+    expect(daoStep.lastBridgeNote ?? '').toContain('青囊证道');
+    checkCleanProse('act3:hearth2_qingnang_immortal_dao', `${daoOutcome}\n${daoStep.lastBridgeNote ?? ''}`);
+
+    // 3. 卷四至卷六（130 / 260 / 390 岁）打破凡人寿限、面对面雅阁与剧情全程纯净无穿帮
+    const immortalPartnerBase: GameState = {
+      ...commitTransition(daoStep, CONTENT_REGISTRY).state,
+      daoPartnerId: 'su_zhiwei',
+      truthClues: [
+        'clue_stele_gap',
+        'clue_vein_drain',
+        'clue_blood_pill_dust',
+        'clue_mortal_blindspot',
+        'clue_mortal_bloodline',
+        'clue_furnace_cycle',
+        'clue_gate_weakness',
+      ],
+      companions: {
+        ...daoStep.companions,
+        su_zhiwei: {
+          ...daoStep.companions.su_zhiwei,
+          met: true,
+          affection: 95,
+          stance: 'bonded',
+          bondType: 'dao_partner',
+          milestoneStage: 2,
+          stage: 4,
+        },
+      },
+    };
+
+    const act4Immortal = stateForScene(immortalPartnerBase, 'act4', 'act4_arc_mortal_truth');
+    expect(isCompanionDeceased(act4Immortal, 'su_zhiwei')).toBe(false);
+    expect(isSuAct4FarewellStage(act4Immortal, 'su_zhiwei')).toBe(false);
+    expect(isSuAct5SeniorStage(act4Immortal, 'su_zhiwei')).toBe(false);
+
+    const act4SanctActs = getSanctuaryActivities(act4Immortal, 'su_zhiwei');
+    expect(act4SanctActs.find((a) => a.id === 'su_brew_tea')?.label).toBe(
+      '药庐灯下共校《青囊医典》'
+    );
+    const act4TeaRes = performSanctuaryActivity(act4Immortal, 'su_zhiwei', 'su_brew_tea');
+    expect(act4TeaRes.ok).toBe(true);
+    expect(act4TeaRes.paragraphs.join('\n')).toContain('医道长生');
+    checkCleanProse('sanctuary:act4:su_immortal', act4TeaRes.paragraphs.join('\n'));
+
+    const visitSuAct4 = { ...act4Immortal, currentSceneId: 'visit_su_zhiwei' };
+    const visitSuText = resolveParagraphs(
+      CONTENT_REGISTRY.scenes.visit_su_zhiwei.paragraphs,
+      visitSuAct4
+    ).join('\n');
+    expect(visitSuText).toContain('星海青囊丹');
+    expect(visitSuText).toContain('草木生息之道');
+    checkCleanProse('visit_su_zhiwei:act4:immortal', visitSuText);
+
+    const act4MortalText = resolveParagraphs(
+      CONTENT_REGISTRY.scenes.act4_arc_mortal_truth.paragraphs,
+      act4Immortal
+    ).join('\n');
+    expect(act4MortalText).toContain('青囊证道的苏知微');
+    expect(act4MortalText).not.toContain('衣冠冢');
+    const act4MortalChoices = getResolvedChoices(
+      act4Immortal,
+      CONTENT_REGISTRY.scenes.act4_arc_mortal_truth,
+      CONTENT_REGISTRY
+    );
+    expect(act4MortalChoices.some((c) => c.id === 'mortal_su_farewell_vow')).toBe(false);
+    checkCleanProse('act4_arc_mortal_truth:immortal', act4MortalText);
+
+    const act5ImmortalOpen = stateForScene(immortalPartnerBase, 'act5', 'act5_opening');
+    expect(isCompanionDeceased(act5ImmortalOpen, 'su_zhiwei')).toBe(false);
+    const act5OpenText = resolveParagraphs(
+      CONTENT_REGISTRY.scenes.act5_opening.paragraphs,
+      act5ImmortalOpen
+    ).join('\n');
+    expect(act5OpenText).toContain('青囊证道的她');
+    expect(act5OpenText).not.toContain('安然辞世');
+    checkCleanProse('act5_opening:immortal', act5OpenText);
+
+    const act5ImmortalEve = stateForScene(immortalPartnerBase, 'act5', 'act5_arc_final_eve');
+    const act5EveText = resolveParagraphs(
+      CONTENT_REGISTRY.scenes.act5_arc_final_eve.paragraphs,
+      act5ImmortalEve
+    ).join('\n');
+    expect(act5EveText).toContain('青囊证道的苏知微');
+    expect(act5EveText).not.toContain('先师临终');
+    checkCleanProse('act5_arc_final_eve:immortal', act5EveText);
+
+    const act6ImmortalChoice = stateForScene(immortalPartnerBase, 'act6', 'act6_final_choice');
+    expect(isCompanionDeceased(act6ImmortalChoice, 'su_zhiwei')).toBe(false);
+    const act6FinalChoices = getResolvedChoices(
+      act6ImmortalChoice,
+      CONTENT_REGISTRY.scenes.act6_final_choice,
+      CONTENT_REGISTRY
+    );
+    const bondedStarChoice = act6FinalChoices.find((c) => c.id === 'final_sever_sky_bonded');
+    expect(bondedStarChoice).toBeDefined();
+    expect(bondedStarChoice?.label).toContain('道侣苏知微');
+
+    const suCompDef = CONTENT_REGISTRY.companions.su_zhiwei;
+    const suBioText = `${
+      typeof suCompDef.title === 'function' ? suCompDef.title(act5ImmortalOpen) : suCompDef.title
+    }\n${
+      typeof suCompDef.bio === 'function' ? suCompDef.bio(act5ImmortalOpen) : suCompDef.bio
+    }`;
+    expect(suBioText).toContain('青囊证道');
+    expect(suBioText).toContain('医道长生');
+    checkCleanProse('companion:su_zhiwei:immortal', suBioText);
+
+    const mortalFaction = getFactionStandings(act5ImmortalOpen).find(
+      (f) => f.id === 'mortal_realm'
+    );
+    expect(mortalFaction?.standingLabel).toBe('青囊同道');
+    expect(mortalFaction?.summary).toContain('医道长生');
+    checkCleanProse(
+      'worldview:mortal_realm:immortal',
+      `${mortalFaction?.powerStatus ?? ''}\n${mortalFaction?.summary ?? ''}`
+    );
+
+    // 4. 七大终局均纯净且保留 G5 定稿名句
+    for (const endingId of [
+      'ending_sever_sky_bonded',
+      'ending_sever_sky_solo',
+      'ending_mortal_new_era',
+      'ending_gilded_realm',
+      'ending_demonic_devour',
+      'ending_earth_immortal',
+      'ending_false_ascension',
+    ]) {
+      const ep = CONTENT_REGISTRY.endings[endingId].epilogue(act6ImmortalChoice).join('\n');
+      checkCleanProse(`ending:${endingId}:su_immortal`, ep);
+      if (endingId === 'ending_mortal_new_era') {
+        expect(ep).toContain('你可算能陪我一起慢慢老了');
+        expect(ep).toContain('青囊证道');
+        expect(ep).not.toContain('故去道侣碑前');
+      }
+      if (endingId === 'ending_sever_sky_bonded') {
+        expect(ep).toContain('道侣苏知微');
+        expect(ep).toContain('凭医道长生陪你走过数百载春秋的苏知微');
+      }
+    }
+
+    expect(issues).toEqual([]);
   });
 });
 

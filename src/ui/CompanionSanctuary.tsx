@@ -5,6 +5,7 @@ import {
   GameState,
 } from '../engine/types';
 import { toChineseYearNumber } from '../engine/time';
+import { formatNoticeForMode } from '../engine/template';
 import {
   getCompanionStatusBadge,
   isActiveDaoPartner,
@@ -387,7 +388,9 @@ export const CompanionSanctuary: React.FC<CompanionSanctuaryProps> = ({
                   {p}
                 </p>
               ))}
-              <div className="sanctuary-vignette-notice">{lastResult.notice}</div>
+              <div className="sanctuary-vignette-notice">
+                {formatNoticeForMode(lastResult.notice, tianjiInsight)}
+              </div>
             </div>
           )}
 

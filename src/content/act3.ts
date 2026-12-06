@@ -16,10 +16,14 @@ import {
 function foundationRealmLabel(realm: GameState['realm']): string {
   if (realm === 'foundation_mid') return '筑基中期';
   if (realm === 'foundation_late') return '筑基后期';
+  if (realm === 'foundation_peak') return '筑基圆满';
   return '筑基初期';
 }
 
 function isSuAliveInAct3Hearth(state: GameState): boolean {
+  if (Boolean(state.flags.su_zhiwei_immortal_dao)) {
+    return !state.flags.su_zhiwei_passed && !state.companions.su_zhiwei.deceased;
+  }
   if (
     !state.companions.su_zhiwei.met ||
     state.flags.su_zhiwei_passed ||
@@ -30,10 +34,10 @@ function isSuAliveInAct3Hearth(state: GameState): boolean {
   if (isSuZhiweiAlive(state)) return true;
   if (state.flags.hearth1_met_alive) {
     const cap = state.flags.su_zhiwei_saved_longlife
-      ? 96
+      ? 105
       : state.flags.su_zhiwei_fading
-      ? 33
-      : 69;
+      ? 42
+      : 78;
     return getAgeYears(state.ageMonths) <= cap;
   }
   return false;
@@ -42,6 +46,7 @@ function isSuAliveInAct3Hearth(state: GameState): boolean {
 function nextFoundationRealm(state: GameState) {
   if (state.realm === 'foundation_early') return 'foundation_mid' as const;
   if (state.realm === 'foundation_mid') return 'foundation_late' as const;
+  if (state.realm === 'foundation_late') return 'foundation_peak' as const;
   return state.realm;
 }
 
@@ -112,27 +117,27 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
     checkpointLabel: '卷三初启 · 筑基入九州',
     paragraphs: [
       '御剑掠过青岚群山南下青州府，脚下云海翻涌，昔日步行半月的官道，如今只需一炷香工夫便能越过。',
-      '可站得高了，看得也更冷。这四年间九州灵脉干涸之势陡然加剧，青州周边已有三座小型灵矿彻底断脉。仙盟贴出告示，定于近日在云岭召开「九州灵脉分派大议」，各宗筑基以上修士皆可持帖观礼。',
+      '可站得高了，看得也更深。这五年间九州灵潮低谷之势愈显，青州周边已有三座小型灵矿渐渐停产。仙盟贴出告示，定于云岭召开「九州灵脉分派大议」，各宗筑基以上修士皆可持帖观礼。',
       {
         when: (s) => Boolean(s.flags.blood_pill_exposed),
-        text: '你刚在青州城南望云客馆落脚，茶寮里便传遍了天机商行的反扑消息。自青岚血丹暗坊被烧毁后，商行总坛派了两名金丹执事坐镇青州，收紧各路灵药商道，暗中悬赏查拿当年纵火之人。',
+        text: '你刚在青州城南望云客馆落脚，茶寮里便传遍了天机商行激进执事的反扑消息。自青岚残烬丹坊被烧毁后，那批执事派了两名金丹管事坐镇青州，收紧各路灵药商道，暗中查拿当年纵火之人。',
       },
       {
         when: (s) =>
           Boolean(s.flags.black_market_boom) && !s.flags.blood_pill_exposed,
-        text: '青州暗市近四年膨胀得惊人。百宝斋与天机商行在台面下暗自角力，大批来路不明的灵砂涌入散修手中，仙盟执法船已连续两季沿运河夜巡，随时可能与暗市彻底撕破脸。',
+        text: '青州暗市近五年膨胀得惊人。百宝斋与天机商行激进派在台面下暗自角力，大批来路不明的灵砂涌入散修手中，仙盟执法船已连续两季沿运河夜巡，随时可能与暗市彻底撕破脸。',
       },
       {
         when: (s) => Boolean(s.flags.qingyun_elders_hostile),
-        text: '客馆门房悄悄递来一封无名剑羽密信，封蜡上印着半朵霜梅。沈清霜在信中急促写道：青云执法长老已把她软禁在云岭别院，拟于仙盟大议当众宣读她「保送云岭秘境闭关冲化神」的候补名牒，邀你务必在开议前赶赴云岭侧廊相见。',
+        text: '客馆门房悄悄递来一封无名剑羽密信，封蜡上印着半朵霜梅。沈清霜在信中急促写道：青云保守长老已把她留置在云岭别院，拟于仙盟大议宣读「封脉守旧旧议」并将她调入云岭禁阁长年静思，邀你务必在开议前赶赴云岭侧廊相见。',
       },
       {
         when: (s) => Boolean(s.flags.su_zhiwei_saved_longlife) && isSuZhiweiAlive(s),
-        text: '行囊夹层里还压着一封青州驿卒前些月转交的家书，纸页间夹着几瓣晒干的杏花。苏知微字迹清隽有力，说延寿露护住了她的肺腑，这几年身子硬朗如常，已收了两名药童，正把半生所见的凡人无灵医案逐卷誊录成册。',
+        text: '行囊夹层里还压着一封青州驿卒前些月转交的家书，纸页间夹着几瓣晒干的杏花。苏知微字迹清隽有力，说延寿露护住了她的肺腑，这几年身子硬朗如常，已收了两名药童，正把半生所见的凡人青囊医案逐卷誊录成册。',
       },
       {
         when: (s) => Boolean(s.flags.cangming_vow_sworn),
-        text: '入夜推窗望北，怀中【焦黑断玉】隐隐发烫。苍溟沉声开口：“西北三百里外，长明古战场的黑雾退了半里。当年我几位同袍陨落之处生有【千年养魂木】，趁着九州各宗的眼线还盯在灵脉大议上，这趟浑水必须去趟。”',
+        text: '入夜推窗望北，怀中【焦黑断玉】隐隐发烫。苍溟沉声开口：“西北三百里外，长明古星台荒泽的迷雾退了半里。当年我与诸位同袍留守护阵之处生有【千年养魂木】，趁着九州各宗的眼线还盯在灵脉大议上，这趟必须去走一遭。”',
       },
       {
         when: (s) =>
@@ -141,7 +146,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
           !s.flags.qingyun_elders_hostile &&
           !(Boolean(s.flags.su_zhiwei_saved_longlife) && isSuZhiweiAlive(s)) &&
           !s.flags.cangming_vow_sworn,
-        text: '桌案上摊着三份你托青州牙行买来的舆图与公文：云岭仙盟大议的观礼帖、天机商行接管青州暗河货栈的契文抄本，还有一份标注着长明古战场雾散缺口的残图。筑基之后，九州的棋盘已摊在你眼前。',
+        text: '桌案上摊着三份你托青州牙行买来的舆图与公文：云岭仙盟大议的观礼帖、天机商行接管青州暗河货栈的契文抄本，还有一份标注着长明古星台荒泽雾散缺口的残图。筑基之后，九州的棋盘已摊在你眼前。',
       },
     ],
     choices: [
@@ -149,9 +154,9 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         id: 'act3_open_survey_all',
         label: '在青州望云客馆安顿行装，梳理各方来信与九州局势',
         subtext: '稳固筑基修为，理清青州各方风声与九州大势。',
-        insightTags: ['耗时三月', '修为与心境', '步入青州风云'],
+        insightTags: ['耗时一载', '修为与心境', '步入青州风云'],
         effect: (s) => ({
-          timeMonths: 3,
+          timeMonths: 12,
           might: 6,
           mind: 6,
           renown: 6,
@@ -164,24 +169,24 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
               Boolean(s.flags.act3_battlefield_open),
           },
           logSummary:
-            '筑基四载稳固道基，御剑南下青州府，正式踏入九州大势棋局。',
+            '筑基五载稳固道基，御剑南下青州府，正式踏入九州大势棋局。',
         }),
         outcome: [
-          '九州暗涌。你在客馆顶楼租下隔音静室排开各方风声，仙盟大议在即，天机商行总坛虎视眈眈，青州杏林岁华悄逝，西北古战场黑雾才刚退去一角。',
-          '窗外暮钟敲过三声，你按住腰间剑柄。炼气时只能随波逐流，筑基之后，你终于有了落子搅局的资格。',
+          '九州暗涌。你在客馆顶楼租下隔音静室排开各方风声，仙盟大议在即，天机商行激进派虎视眈眈，青州杏林岁华悄逝，西北古星台迷雾才刚退去一角。',
+          '窗外暮钟敲过三声，你按住腰间剑柄。炼气时只能随波逐流，筑基之后，你终于有了落子执棋的资格。',
         ],
         outcomeContinueLabel: '推窗望九州 · 步入青州风云',
         bridgeNote:
-          '筑基四载方稳，青州内外风云齐聚，几桩牵动金丹大道的世局正待你落子。',
+          '筑基五载方稳，青州内外风云齐聚，几桩牵动金丹大道的世局正待你落子。',
         next: 'act3_hub',
       },
       {
         id: 'act3_open_sharpen_blade',
         label: '先往青州外城校场与坊市走一遭，立稳筑基真人的威名再议诸事',
-        subtext: '多耗半年打点声势，起步多得锋芒与四方人脉。',
-        insightTags: ['耗时半载', '修为与声望', '步入青州风云'],
+        subtext: '多耗两载打点声势，起步多得锋芒与四方人脉。',
+        insightTags: ['耗时两载', '修为与声望', '步入青州风云'],
         effect: (s) => ({
-          timeMonths: 6,
+          timeMonths: 24,
           might: 10,
           renown: 10,
           worldly: 6,
@@ -231,27 +236,21 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         text: (s) => s.lastBridgeNote ?? '',
       },
       (s) =>
-        `转眼已是{{year}}，你今岁{{age}}岁，修为立于【${
-          s.realm === 'foundation_late'
-            ? '筑基后期'
-            : s.realm === 'foundation_mid'
-            ? '筑基中期'
-            : '筑基初期'
-        }】。二百余载寿元让寒暑在眉宇间走得极缓，可九州灵脉枯竭的速度，却比谁预想得都要急促。`,
+        `转眼已是{{year}}，你今岁{{age}}岁，修为立于【${foundationRealmLabel(s.realm)}】。两百余载寿元让寒暑在眉宇间走得极缓，正好在洞府闭关打磨灵液，静观九州灵潮低谷里的各方风云。`,
       (s) => {
         const lines: string[] = [];
         const remSlots = getRemainingMajorArcSlots(s, 'act3');
         if (remSlots > 0) {
           lines.push(
-            `【天时筹度】九州风波齐起，筑基光阴虽长却难分身四顾。本卷至多亲身介入两处九州大势（尚余${remSlots === 1 ? '一' : '两'}席）；未及兼顾之地，将随岁月自行落子。`
+            `【本卷九州大局】九州风波齐起，筑基光阴虽长却难分身四顾。本卷至多亲身介入两处九州大局（尚余${remSlots === 1 ? '一' : '两'}席）；未及兼顾之地，将随岁月自行落子。`
           );
         } else {
           const missed: string[] = [];
           if (isMajorArcMissed(s, 'act3', 'thread_act3_sect')) {
-            missed.push('云岭仙盟大议已在你缺席下落幕，沈清霜被强押入内阁候补名录');
+            missed.push('云岭仙盟大议已在你缺席下落幕，保守派强推封脉旧议，沈清霜被调入云岭禁阁静思');
           }
           if (isMajorArcMissed(s, 'act3', 'thread_act3_chamber')) {
-            missed.push('青州百宝商变无人相助，谢无咎险死还生退守暗路、商行趁机吞并半数矿权');
+            missed.push('青州百宝商变无人相助，谢无咎险死还生退守暗路、商行激进派趁机吞并半数矿权');
           }
           if (isMajorArcMissed(s, 'act3', 'thread_act3_hearth')) {
             missed.push(
@@ -261,7 +260,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
             );
           }
           if (isMajorArcMissed(s, 'act3', 'thread_act3_soul')) {
-            missed.push('长明古战场雾散期满，岛心【千年养魂木】已被北域大宗捷足先登');
+            missed.push('长明古星台雾散期满，岛心【千年养魂木】已被北域大宗捷足先登');
           }
           if (missed.length > 0) {
             lines.push(`【分身乏术 · 世局余波】${missed.join('；')}。`);
@@ -270,27 +269,27 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         if (s.activeThreads.includes('thread_act3_sect')) {
           lines.push(
             s.flags.act3_sect_step1
-              ? '【仙盟大议】封宴之夜将至，仙盟秘阁里的百年贡约与寒铁剑胚正守卫森严，破局只在今宵。'
+              ? '【仙盟大议】封宴之夜将至，仙盟秘阁里的封脉旧议密档与长明古剑胚正守卫森严，破局只在今宵。'
               : s.companions.shen_qingshuang.met
-              ? '【仙盟大议】九州灵脉分派大议在云岭召开，沈清霜被长老列入「秘境深造候补」首位，暗潮汹涌。'
-              : '【仙盟大议】九州灵脉分派大议在云岭召开，青云宗内门首座被长老列入「秘境深造候补」首位，暗潮汹涌。'
+              ? '【仙盟大议】九州灵脉分派大议在云岭召开，保守派拟封锁星海探查并将沈清霜调入禁阁静思，暗潮汹涌。'
+              : '【仙盟大议】九州灵脉分派大议在云岭召开，保守派与拓荒派围绕封脉旧议争执渐烈，暗潮汹涌。'
           );
         }
         if (s.activeThreads.includes('thread_act3_chamber')) {
           lines.push(
             s.flags.act3_chamber_step1
-              ? '【百宝商变】青州分号内鬼与老掌柜逼宫在即，转运深井与谢家兄长旧案的血证正待账堂公审。'
+              ? '【百宝商变】青州分号内鬼与老掌柜逼宫在即，暗港聚灰高塔与谢家兄长旧案的实证正待账堂公审。'
               : s.companions.xie_wujiu.met
-              ? '【百宝商变】九州断脉引发青州药荒，百宝斋内部老掌柜勾结天机商行逼宫，谢无咎处境凶险。'
-              : '【百宝商变】九州断脉引发青州药荒，百宝斋分号内乱与天机商行吞矿暗潮正在青州激荡。'
+              ? '【百宝商变】九州矿荒引发青州药价高涨，百宝斋内部老掌柜勾结天机商行激进执事逼宫，谢无咎处境凶险。'
+              : '【百宝商变】九州矿荒引发青州药价高涨，百宝斋分号内乱与天机激进执事吞矿暗潮正在青州激荡。'
           );
         }
         if (s.activeThreads.includes('thread_act3_hearth')) {
           lines.push(
             s.flags.act3_hearth_step1
               ? isSuAliveInAct3Hearth(s)
-                ? '【青州故人】杏林院里又添新岁风霜，苏知微毕生整理的凡尘无灵医卷已近尾声。'
-                : '【青州故人】杏林旧屋已成空庐，故人留下的二十载无灵医典与玉匣正待你去收存。'
+                ? '【青州故人】杏林院里又添新岁风霜，苏知微毕生整理的《青囊医典》已近尾声。'
+                : '【青州故人】杏林旧屋已成空庐，故人留下的《青囊医典》与玉匣正待你去收存。'
               : isSuZhiweiAlive(s)
               ? '【青州故人】距当年青州别过已匆匆十余载，你容颜未改，城外杏林的故人与旧屋不知已成何等模样。'
               : '【青州故人】岁月无情，当年城外杏林的旧屋不知如今何人守灯，遗留的医案尚未寻回。'
@@ -299,8 +298,8 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         if (s.activeThreads.includes('thread_act3_soul')) {
           lines.push(
             s.flags.act3_soul_step1
-              ? '【古战场寻木】月圆雾退在即，黑柏孤岛上的千年养魂木与各宗争夺者已剑拔弩张。'
-              : '【古战场寻木】长明古战场荒泽黑雾稀薄，传闻岛心长有千年养魂木，引得各方筑基修士暗中赶赴。'
+              ? '【古星台寻木】月圆雾退在即，黑柏孤岛上的千年养魂木与各宗争夺者已剑拔弩张。'
+              : '【古星台寻木】长明古星台荒泽迷雾稀薄，传闻岛心长有千年养魂木，引得各方筑基修士暗中赶赴。'
           );
         }
         return lines.length > 0
@@ -314,18 +313,18 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
       {
         id: 'hub3_sect_1',
         category: 'story',
-        label: '御剑北上云岭仙盟大殿，赴九州灵脉大议查探「秘境深造候补」暗局',
+        label: '御剑北上云岭仙盟大殿，赴九州灵脉大议查探「封脉守旧」暗局',
         subtext: (s) =>
           s.companions.shen_qingshuang.met
-            ? '云岭灵脉大议风波渐起，沈清霜正深陷候补名录暗局（须占本卷一席大势）。'
-            : '云岭灵脉大议风波渐起，大殿暗处正酝酿候补名录交易（须占本卷一席大势）。',
+            ? '云岭灵脉大议风波渐起，沈清霜正因追查古碑旧案遭保守派发难（须占本卷一席大局）。'
+            : '云岭灵脉大议风波渐起，大殿暗处正酝酿封脉守旧密议（须占本卷一席大局）。',
         visible: (s) =>
           s.activeThreads.includes('thread_act3_sect') &&
           !s.flags.act3_sect_step1 &&
           canCommitMajorArc(s, 'act3', 'thread_act3_sect'),
-        insightTags: ['云岭大议', '仙盟秘辛', '占一席天时大势'],
+        insightTags: ['云岭大议', '仙盟秘辛', '本卷大局席位'],
         effect: {
-          timeMonths: 8,
+          timeMonths: 120,
           beatDelta: 1,
           commitMajorArc: { act: 'act3', threadId: 'thread_act3_sect' },
         },
@@ -336,31 +335,31 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         category: 'story',
         label: (s) =>
           s.companions.shen_qingshuang.met
-            ? '趁云岭封宴夜潜仙盟秘阁，决断百年贡约与沈清霜的命运'
-            : '趁云岭封宴夜潜仙盟秘阁，直面百年贡约与秘阁寒铁剑胚',
+            ? '趁云岭封宴夜潜仙盟秘阁，决断封脉旧议与沈清霜的去留'
+            : '趁云岭封宴夜潜仙盟秘阁，直面封脉旧议与秘阁长明古剑胚',
         subtext: '封宴之夜灯火最盛，亦是秘阁防卫露出空当的唯一时刻。',
         visible: (s) =>
           s.activeThreads.includes('thread_act3_sect') &&
           Boolean(s.flags.act3_sect_step1),
-        insightTags: ['得真相【仙盟百年贡约】', '斩天剑胚或仙盟客卿', '秘阁破枷'],
-        effect: { timeMonths: 2, beatDelta: 1 },
+        insightTags: ['得秘闻【仙盟封脉旧议】', '长明古剑胚或仙盟客卿', '秘阁破枷'],
+        effect: { timeMonths: 36, beatDelta: 1 },
         next: 'act3_arc_sect_2',
       },
       {
         id: 'hub3_chamber_1',
         category: 'story',
-        label: '驰赴青州百宝分号，查探商号内变、断脉药荒与旧押运卒秘闻',
+        label: '驰赴青州百宝分号，查探商号内变、矿荒药涨与旧押运卒秘闻',
         subtext: (s) =>
           s.companions.xie_wujiu.met
-            ? '百宝斋老掌柜勾结天机商行逼宫夺权，谢无咎兄长旧案露出惊人内鬼（须占本卷一席大势）。'
-            : '断脉引发青州药荒，百宝分号内乱背后牵扯着一桩昔年的旧案（须占本卷一席大势）。',
+            ? '百宝斋老掌柜勾结天机商行激进执事逼宫夺权，谢无咎兄长旧案露出惊人内鬼（须占本卷一席大局）。'
+            : '矿荒引发青州药涨，百宝分号内乱背后牵扯着一桩昔年的旧案（须占本卷一席大局）。',
         visible: (s) =>
           s.activeThreads.includes('thread_act3_chamber') &&
           !s.flags.act3_chamber_step1 &&
           canCommitMajorArc(s, 'act3', 'thread_act3_chamber'),
-        insightTags: ['百宝内变', '青州药荒', '占一席天时大势'],
+        insightTags: ['百宝内变', '青州药荒', '本卷大局席位'],
         effect: {
-          timeMonths: 8,
+          timeMonths: 120,
           beatDelta: 1,
           commitMajorArc: { act: 'act3', threadId: 'thread_act3_chamber' },
         },
@@ -371,28 +370,28 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         category: 'story',
         label: (s) =>
           s.companions.xie_wujiu.met
-            ? '入百宝总账堂公审内鬼，验明兄长残佩灵灰并直面天机金丹管事'
-            : '入百宝总账堂直面商变终局，验明转运井灵灰并与金丹管事周旋',
-        subtext: '老掌柜已引天机商行金丹大管事赴堂镇压，商道仁心与越阶博弈一触即发。',
+            ? '入百宝总账堂公审内鬼，验明兄长残佩星灰并直面天机金丹管事'
+            : '入百宝总账堂直面商变终局，验明暗港星灰并与金丹管事周旋',
+        subtext: '老掌柜已引天机商行激进金丹管事赴堂压阵，商道仁心与越阶博弈一触即发。',
         visible: (s) =>
           s.activeThreads.includes('thread_act3_chamber') &&
           Boolean(s.flags.act3_chamber_step1),
-        insightTags: ['得真相【转运井灵灰】', '灵脉契与凝丹丸', '总账公审'],
-        effect: { timeMonths: 2, beatDelta: 1 },
+        insightTags: ['得秘闻【暗港星灰截留录】', '灵脉契与凝丹丸', '总账公审'],
+        effect: { timeMonths: 36, beatDelta: 1 },
         next: 'act3_arc_chamber_2',
       },
       {
         id: 'hub3_hearth_1',
         category: 'story',
-        label: '越过十余载光阴重返青州城外，踏访旧日杏林医馆',
-        subtext: '数载静修流转后重归青州，此行将跨过十五载凡尘岁月（须占本卷一席大势）。',
+        label: '越过二十载光阴重返青州城外，踏访旧日杏林医馆',
+        subtext: '数载静修流转后重归青州，此行将跨过二十载凡尘岁月（须占本卷一席大局）。',
         visible: (s) =>
           s.activeThreads.includes('thread_act3_hearth') &&
           !s.flags.act3_hearth_step1 &&
           canCommitMajorArc(s, 'act3', 'thread_act3_hearth'),
-        insightTags: ['岁月跨度十五载', '杏林旧约', '占一席天时大势'],
+        insightTags: ['岁月跨度二十载', '杏林旧约', '本卷大局席位'],
         effect: {
-          timeMonths: 180,
+          timeMonths: 240,
           beatDelta: 1,
           commitMajorArc: { act: 'act3', threadId: 'thread_act3_hearth' },
         },
@@ -403,31 +402,34 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         category: 'story',
         label: (s) =>
           isSuAliveInAct3Hearth(s)
-            ? '重回杏林小院，接过苏知微整理完稿的二十载无灵医典'
-            : '重回杏林旧庐，收存故人留下的二十载无灵医典与素布玉匣',
+            ? '重回杏林小院，接过苏知微整理完稿的《青囊医典》'
+            : '重回杏林旧庐，收存故人留下的《青囊医典》与素布玉匣',
         subtext: (s) =>
           isSuAliveInAct3Hearth(s)
             ? '二十载笔墨终成定稿，小院灯火正候着你的脚步。'
-            : '杏林旧屋已成空庐，唯余二十载医典与玉匣静候来人。',
+            : '杏林旧屋已成空庐，唯余《青囊医典》与玉匣静候来人。',
         visible: (s) =>
           s.activeThreads.includes('thread_act3_hearth') &&
           Boolean(s.flags.act3_hearth_step1),
-        insightTags: ['得【无灵归尘印】', '红尘守灯人', '红尘归途'],
-        effect: { timeMonths: 12, beatDelta: 1 },
+        insightTags: (s) =>
+          s.relics.includes('star_qingnang_pill') && isSuAliveInAct3Hearth(s)
+            ? ['可启隐藏【青囊证道】', '得【藏息古印】', '红尘守灯人']
+            : ['得【藏息古印】', '红尘守灯人', '红尘归途'],
+        effect: { timeMonths: 24, beatDelta: 1 },
         next: 'act3_arc_hearth_2',
       },
       {
         id: 'hub3_soul_1',
         category: 'story',
-        label: '赴西北长明古战场荒泽，查探千年养魂木与上古反抗者遗痕',
-        subtext: '荒泽黑雾难得退开一角，各宗筑基修士已纷纷潜往南岸（须占本卷一席大势）。',
+        label: '赴西北长明古星台荒泽，查探千年养魂木与上古守阵遗痕',
+        subtext: '荒泽迷雾难得退开一角，各宗筑基修士已纷纷潜往南岸（须占本卷一席大局）。',
         visible: (s) =>
           s.activeThreads.includes('thread_act3_soul') &&
           !s.flags.act3_soul_step1 &&
           canCommitMajorArc(s, 'act3', 'thread_act3_soul'),
-        insightTags: ['古战荒泽', '斩天会线索', '占一席天时大势'],
+        insightTags: ['古星荒泽', '问星会线索', '本卷大局席位'],
         effect: {
-          timeMonths: 9,
+          timeMonths: 120,
           beatDelta: 1,
           commitMajorArc: { act: 'act3', threadId: 'thread_act3_soul' },
         },
@@ -437,12 +439,12 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         id: 'hub3_soul_2',
         category: 'story',
         label: '趁月圆雾退登黑柏孤岛，与各宗筑基修士争夺【千年养魂木】',
-        subtext: '满月大潮将退尽荒泽瘴雾，孤岛之争一触即发。',
+        subtext: '满月大潮将退尽荒泽迷雾，孤岛之争一触即发。',
         visible: (s) =>
           s.activeThreads.includes('thread_act3_soul') &&
           Boolean(s.flags.act3_soul_step1),
         insightTags: ['得【千年养魂木】', '苍溟重塑关键', '孤岛争木'],
-        effect: { timeMonths: 2, beatDelta: 1 },
+        effect: { timeMonths: 36, beatDelta: 1 },
         next: 'act3_arc_soul_2',
       },
 
@@ -451,7 +453,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         id: 'hub3_cross_leads',
         category: 'story',
         label: '打听青州与九州四方异动，借公开榜文与舆图切入其余风波',
-        subtext: '可借仙盟观礼榜、商路旧闻与古战场海图切入尚未探访的九州大势。',
+        subtext: '可借仙盟观礼榜、商路旧闻与古星台海图切入尚未探访的九州大势。',
         visible: (s) =>
           getRemainingMajorArcSlots(s, 'act3') > 0 &&
           ((!s.activeThreads.includes('thread_act3_sect') &&
@@ -471,15 +473,15 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         id: 'hub3_cultivate',
         category: 'plan',
         label: '闭关凝练筑基灵液（水磨苦修 / 租地肺灵窟 / 启阵盘灵契）',
-        subtext: '筑基境至多闭关两回，稳步推升至筑基中期与后期。',
+        subtext: '筑基境至多闭关三回，稳步推升至筑基中期、后期乃至筑基圆满。',
         requirement: {
           maxUsesInAct: {
             key: 'cultivate',
-            max: 2,
+            max: 3,
             reason: '筑基灵液已达当前圆满极限，须历大势风波或直接叩问金丹大关',
           },
         },
-        insightTags: ['自主闭关', '本卷限二回'],
+        insightTags: ['自主闭关', '本卷限三回'],
         next: 'act3_action_cultivate',
       },
       {
@@ -594,14 +596,14 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         id: 'hub3_open_sect',
         category: 'story',
         label: '揭下云岭仙盟广发的筑基观礼榜文，主动北上插手灵脉大议',
-        subtext: '介入【云岭仙盟大议与沈清霜破枷】之局（须占本卷一席大势）。',
+        subtext: '介入【云岭仙盟大议与沈清霜破枷】之局（须占本卷一席大局）。',
         visible: (s) =>
           !s.activeThreads.includes('thread_act3_sect') &&
           !s.completedThreads.includes('thread_act3_sect') &&
           canCommitMajorArc(s, 'act3', 'thread_act3_sect'),
-        insightTags: ['入云岭仙盟大议', '占一席天时大势'],
+        insightTags: ['入云岭仙盟大议', '本卷大局席位'],
         effect: {
-          timeMonths: 6,
+          timeMonths: 120,
           beatDelta: 1,
           activateThreads: ['thread_act3_sect'],
           commitMajorArc: { act: 'act3', threadId: 'thread_act3_sect' },
@@ -612,14 +614,14 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         id: 'hub3_open_chamber',
         category: 'story',
         label: '循青州药荒与商帮风声，介入百宝斋内变与昔年押运旧案',
-        subtext: '介入【青州百宝商变与谢无咎蜕变】之局（须占本卷一席大势）。',
+        subtext: '介入【青州百宝商变与谢无咎蜕变】之局（须占本卷一席大局）。',
         visible: (s) =>
           !s.activeThreads.includes('thread_act3_chamber') &&
           !s.completedThreads.includes('thread_act3_chamber') &&
           canCommitMajorArc(s, 'act3', 'thread_act3_chamber'),
-        insightTags: ['入青州百宝商变', '占一席天时大势'],
+        insightTags: ['入青州百宝商变', '本卷大局席位'],
         effect: {
-          timeMonths: 6,
+          timeMonths: 120,
           beatDelta: 1,
           activateThreads: ['thread_act3_chamber'],
           commitMajorArc: { act: 'act3', threadId: 'thread_act3_chamber' },
@@ -629,15 +631,15 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
       {
         id: 'hub3_open_hearth',
         category: 'story',
-        label: '听闻青州城外有位凡医专录无灵疫案二十载，趁行途南下杏林一访',
-        subtext: '赴【青州二十载 · 杏林传灯】之约（跨过十五载光阴，须占本卷一席大势）。',
+        label: '听闻青州城外有位凡医专录青囊脉案二十载，趁行途南下杏林一访',
+        subtext: '赴【青州二十载 · 杏林传灯】之约（跨过二十载光阴，须占本卷一席大局）。',
         visible: (s) =>
           !s.activeThreads.includes('thread_act3_hearth') &&
           !s.completedThreads.includes('thread_act3_hearth') &&
           canCommitMajorArc(s, 'act3', 'thread_act3_hearth'),
-        insightTags: ['赴青州杏林旧约', '占一席天时大势'],
+        insightTags: ['赴青州杏林旧约', '本卷大局席位'],
         effect: {
-          timeMonths: 180,
+          timeMonths: 240,
           beatDelta: 1,
           activateThreads: ['thread_act3_hearth'],
           commitMajorArc: { act: 'act3', threadId: 'thread_act3_hearth' },
@@ -647,15 +649,15 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
       {
         id: 'hub3_open_soul',
         category: 'story',
-        label: '自青州舆图铺购得长明古战场雾退海图，动身前往荒泽寻养魂木',
-        subtext: '赴【长明古战场寻木】之行（须占本卷一席大势）。',
+        label: '自青州舆图铺购得长明古星台雾退海图，动身前往荒泽寻养魂木',
+        subtext: '赴【长明古星台寻木】之行（须占本卷一席大局）。',
         visible: (s) =>
           !s.activeThreads.includes('thread_act3_soul') &&
           !s.completedThreads.includes('thread_act3_soul') &&
           canCommitMajorArc(s, 'act3', 'thread_act3_soul'),
-        insightTags: ['赴古战场寻木', '占一席天时大势'],
+        insightTags: ['赴古星台寻木', '本卷大局席位'],
         effect: {
-          timeMonths: 6,
+          timeMonths: 120,
           beatDelta: 1,
           activateThreads: ['thread_act3_soul'],
           commitMajorArc: { act: 'act3', threadId: 'thread_act3_soul' },
@@ -804,77 +806,77 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
       {
         id: 'a3_cult_steady',
         label: (s) =>
-          s.realm === 'foundation_late'
-            ? '闭门水磨潜修两载，分文不花凝练筑基后期灵液'
-            : '闭门水磨潜修两载，分文不花稳步推升筑基小阶',
-        subtext: '耗去两年光阴，换来扎实的修为与心境沉淀。',
+          s.realm === 'foundation_peak'
+            ? '闭门水磨潜修六载，分文不花凝练筑基圆满灵液'
+            : '闭门水磨潜修六载，分文不花稳步推升筑基小阶',
+        subtext: '耗去六年光阴，换来扎实的修为与心境沉淀。',
         insightTags: (s) => [
           '零花费',
-          '耗时两载',
-          s.realm === 'foundation_late' ? '凝练筑基后期' : '推升筑基小阶',
+          '耗时六载',
+          s.realm === 'foundation_peak' ? '凝练筑基圆满' : '推升筑基小阶',
         ],
         effect: (s) => {
           const nextR = nextFoundationRealm(s);
           const advanced = nextR !== s.realm;
           return {
-            timeMonths: 24,
-            might: 10,
-            mind: 8,
+            timeMonths: 72,
+            might: 12,
+            mind: 10,
             beatDelta: 1,
             trackActionKey: 'cultivate',
             setRealm: nextR,
             setFlags: { a3_cult_advanced_realm: advanced },
             logSummary: advanced
-              ? `于青州静室水磨潜修两载，灵液沉凝踏入【${foundationRealmLabel(nextR)}】。`
+              ? `于青州静室水磨潜修六载，灵液沉凝踏入【${foundationRealmLabel(nextR)}】。`
               : undefined,
           };
         },
         outcome: [
-          '两载寒暑自石室窗缝滑过。你在青灯下将周天灵液反复提纯，去除早年炼气期残留的杂气，灵液越炼越沉，丹田深处渐渐生出一粒温热光核的雏形。',
+          '六载寒暑自石室窗缝滑过。你在青灯下将周天灵液反复提纯，去除早年炼气期残留的杂气，灵液越炼越沉，丹田深处渐渐生出一粒温热光核的雏形。',
           (s) =>
             s.flags.a3_cult_advanced_realm
               ? '出关撤去禁制时，楼下客馆的小二已换了一茬。你拂去肩头微尘，身轻如鹤，筑基修为再进一步。'
-              : '出关撤去禁制时，楼下客馆的小二已换了一茬。你拂去肩头微尘，筑基后期灵液已沉凝如汞，只待择机叩关结丹。',
+              : '出关撤去禁制时，楼下客馆的小二已换了一茬。你拂去肩头微尘，筑基圆满灵液已沉凝如汞，只待择机叩关结丹。',
         ],
         outcomeContinueLabel: '收功出关 · 返回青州风云',
-        bridgeNote: '两年水磨闭关出室，丹田灵液凝实许多，离金丹门槛又近了一步。',
+        bridgeNote: '六载水磨闭关出室，丹田灵液凝实许多，离金丹门槛又近了一步。',
         next: 'act3_hub',
       },
       {
         id: 'a3_cult_vein_chamber',
         label: (s) =>
-          s.realm === 'foundation_late'
-            ? '掷一百六十灵石租用青州地肺灵窟，一年速炼筑基后期灵液'
-            : '掷一百六十灵石租用青州地肺灵窟，一年速成推升小境',
+          s.realm === 'foundation_peak'
+            ? '掷一百六十灵石租用青州地肺灵窟，三载精炼筑基圆满灵液'
+            : '掷一百六十灵石租用青州地肺灵窟，三载精进推升小境',
         requirement: { minSpiritStones: 160, lockReason: '需灵石 160' },
-        insightTags: ['耗 160 灵石', '耗时一载', '修为暴涨'],
+        insightTags: ['耗 160 灵石', '耗时三载', '修为暴涨'],
         effect: (s) => {
           const nextR = nextFoundationRealm(s);
           return {
-            timeMonths: 12,
+            timeMonths: 36,
             spiritStones: -160,
             might: 16,
-            mind: 6,
+            mind: 7,
             beatDelta: 1,
             trackActionKey: 'cultivate',
             setRealm: nextR,
             logSummary:
               nextR !== s.realm
-                ? `租用青州地肺灵窟潜修一载，道基精进踏入【${foundationRealmLabel(nextR)}】。`
+                ? `租用青州地肺灵窟潜修三载，道基精进踏入【${foundationRealmLabel(nextR)}】。`
                 : undefined,
           };
         },
         outcome: [
           '青州城北，百丈地底。赤褐岩壁间犹存半条未枯残脉，一百六十块灵石砸进阵眼，满窟阵纹轰然齐亮，滚烫精纯的土灵之气顷刻倒灌经脉。久旱逢霖。',
-          '短短一载光阴，你便省下了寻常散修五六年的苦熬。踏出地窟仰望天光，周身灵压沉厚得令守窟执事都微微躬身。',
+          '三载静修，省下了寻常散修十余载苦熬。踏出地窟仰望天光，周身灵压沉厚得令守窟执事都微微躬身。',
         ],
         outcomeContinueLabel: '交还窟牌 · 重回青州局中',
-        bridgeNote: '重金租用青州地肺灵窟潜修一载，筑基修为大涨。',
+        bridgeNote: '重金租用青州地肺灵窟潜修三载，筑基修为大涨。',
         next: 'act3_hub',
       },
       {
         id: 'a3_cult_relic_assist',
-        label: '耗四十灵石并借灵脉地契或聚灵阵盘布设洞府大阵，静修一年半',
+        label: '耗四十灵石并借灵脉地契或聚灵阵盘布设洞府大阵，静修四载',
         visible: (s) =>
           s.relics.includes('spirit_vein_deed') ||
           s.relics.includes('broken_gathering_array'),
@@ -883,7 +885,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         effect: (s) => {
           const nextR = nextFoundationRealm(s);
           return {
-            timeMonths: 18,
+            timeMonths: 48,
             spiritStones: -40,
             might: 16,
             mind: 10,
@@ -892,16 +894,16 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
             setRealm: nextR,
             logSummary:
               nextR !== s.realm
-                ? `借随身秘宝布阵静修一年半，修为精进踏入【${foundationRealmLabel(nextR)}】。`
+                ? `借随身秘宝布阵静修四载，修为精进踏入【${foundationRealmLabel(nextR)}】。`
                 : undefined,
           };
         },
         outcome: [
-          '你仅花了四十灵石购置布阵朱砂与灵炭，便借手头秘宝引来方圆十里的游离灵雾。石室内灵雨绵绵，一载零半年的闭关里气海从未有过半分躁郁。',
+          '你仅花了四十灵石购置布阵朱砂与灵炭，便借手头秘宝引来方圆十里的游离灵雾。石室内灵雨绵绵，四载闭关里气海从未有过半分躁郁。',
           '收阵起身时，你指尖轻轻一弹便激出一道三尺清冽灵芒，修为与心境皆迈上新台阶。',
         ],
         outcomeContinueLabel: '撤阵出关 · 回到青州',
-        bridgeNote: '借随身秘宝聚灵潜修一年半，省下重金且修为心境双双精进。',
+        bridgeNote: '借随身秘宝聚灵潜修四载，省下重金且修为心境双双精进。',
         next: 'act3_hub',
       },
       {
@@ -1032,9 +1034,10 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         category: 'plan',
         label: '御剑巡游青州山川与古道驿站，感悟寒暑世情、撞碰九州机缘',
         subtext: '筑基期间至多巡游三回，偶遇青州奇闻机缘。',
+        insightTags: ['青州游历奇遇', '耗时三载', '巡游限3回'],
         visible: (s) =>
           s.seenRandomEvents.filter((id) => id.startsWith('rand_act3_')).length <
-          4,
+          5,
         requirement: {
           maxUsesInAct: {
             key: 'wander',
@@ -1042,10 +1045,9 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
             reason: '青州山川古道已巡行三遍，眼下重事在身，不宜再分神游荡',
           },
         },
-        insightTags: ['青州游历奇遇', '巡游限3回'],
         effect: {
-          timeMonths: 10,
-          might: 5,
+          timeMonths: 36,
+          might: 6,
           beatDelta: 1,
           trackActionKey: 'wander',
           setReturnSceneId: 'act3_hub',
@@ -1070,7 +1072,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
     market: {
       venueName: '九州奇珍楼 · 筑基灵材与秘宝暗拍',
       venueDesc:
-        '此间专供筑基与金丹修士吞吐重货。仙盟剑拔弩张、天机商行锁药与古战场雾散，都会在三楼玉牌上化作真金白银的涨跌。',
+        '此间专供筑基与金丹修士吞吐重货。仙盟剑拔弩张、天机商行锁药与古星台雾散，都会在三楼玉牌上化作真金白银的涨跌。',
       goodsIds: [
         'golden_vein_sand',
         'soul_amber',
@@ -1134,44 +1136,44 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
     subtitle: '卷三 · 仙盟风云（上）',
     location: '云岭 · 九州仙盟白玉大殿',
     paragraphs: [
-      '云岭白玉大殿前旌旗猎猎，仙盟掌印使、青云宗元婴宿老玄霄真人端坐正中玄坛，身侧分列青云、太乙丹谷与天星阁三位金丹长老。台下聚着青州百余名筑基修士，名义上是商议枯竭灵脉的重新分派，实则半个时辰里尽是三大宗门瓜分残矿的官样文章。',
-      '午时刚过，玄霄真人缓步起身，眉宇间带着经年不散的沉郁旧霜。旁侧有老散修压低嗓音耳语，说这位掌印使早年曾亲手送自己最器重的爱徒与师兄沐光入秘境、踏仙途，此后百年便再未展颜。此刻他亲展金丝名牒，朗声宣读本届九州百年大典「保送云岭秘境闭死关、冲击化神」的候补首位：青云剑宗内门首座沈清霜。满殿顿时响起一阵违心的恭贺声，殿柱后的几位老散修却交换着讳莫如深的眼神。',
+      '云岭白玉大殿前旌旗猎猎，仙盟掌印使、青云宗元婴宿老玄霄真人端坐正中玄坛，身侧分列青云、太乙丹谷与天星阁三位金丹长老。台下聚着青州百余名筑基修士，名义上是商议低谷期灵脉的统筹分派，台下却已暗分成主守与主拓两派。',
+      '午时刚过，玄霄真人缓步起身，眉宇间带着经年不散的沉郁旧霜。旁侧老散修低声耳语，说这位掌印使两百年前曾目送最敬重的师兄单程踏入古天门、从此再无回信，自此便坚信灵潮低谷期绝不可妄动星途。此刻他亲展金丝谕令，宣读「封脉守旧」策，不仅收紧九州大矿开采、严禁私探天门遗迹，更顺势宣令将屡次上书主张重勘星路的青云首座沈清霜调入云岭禁阁「长年静思」。满殿响起一阵压抑的议论声。',
       {
         when: (s) => s.relics.includes('qingyun_sword_tally'),
         text: (s) =>
           s.flags.qingyun_elders_hostile
-            ? '你早将那枚【青云外门剑令】压进袖底，只混在散修偏席后排冷眼旁观，免得引来青云执法长老发难。'
-            : '你袖中那枚【青云外门剑令】让你免去盘查径直坐到了偏席前排，几名青云旧识执事远远朝你颔首致意，浑然不知你此刻心头寒意正盛。',
+            ? '你早将那枚【青云外门剑令】压进袖底，只混在散修偏席后排冷眼旁观，免得引来青云保守执法长老发难。'
+            : '你袖中那枚【青云外门剑令】让你免去盘查径直坐到了偏席前排，几名青云旧识执事远远朝你颔首致意，眼中却也藏着对封脉禁令的忧虑。',
       },
       {
         when: (s) => s.tags.includes('origin_fallen_clan'),
-        text: '殿上三名长老举盏示意时的古礼暗指，你自幼在祠堂旧谱里见过。那是前朝大宗宣读死囚名牒的礼数，绝非什么秘境贺仪。',
+        text: '殿上三名保守长老举盏示意时的古礼暗指，你自幼在祠堂旧谱里见过。那是前朝大宗准备无限期封存异见弟子的礼数，绝非寻常闭关。',
       },
       {
         when: (s) =>
           s.companions.shen_qingshuang.met && !isShenHostile(s),
         text: (s) =>
           s.flags.qingyun_elders_hostile
-            ? '散会歇息时，你依着剑羽信中约定的暗记转入大殿西侧梅廊。沈清霜一袭素白剑袍立在廊柱阴影里，袖中指节微凉，迅速将一枚铜钥滑进你掌心：“那是封宴夜仙盟秘阁偏门的钥匙。长老们把三宗与上界使者签的百年贡约锁在里头，阁底寒坛还封着一柄前朝遗下的【斩天剑胚】。封宴那晚若不破枷，明年开春我便会被以‘保送云岭秘境闭死关冲化神’为名送走——明面说是造化深造，实则是充作百年大贡、送入高天炉薪，再无归期。”'
-            : '散会歇息时，你在大殿西侧梅廊寻见了避开人群的沈清霜。她一袭素白剑袍立在廊柱阴影里，见是你来，微凉指节迅速将一枚铜钥滑进你掌心：“那是封宴夜仙盟秘阁偏门的钥匙。长老们把三宗与上界使者签的百年贡约锁在里头，阁底寒坛还封着一柄前朝遗下的【斩天剑胚】。封宴那晚若不破枷，明年开春我便会被以‘保送云岭秘境闭死关冲化神’为名送走——明面说是造化深造，实则是充作百年大贡、送入高天炉薪，再无归期。”',
+            ? '散会歇息时，你依着剑羽信中约定的暗记转入大殿西侧梅廊。沈清霜一袭素白剑袍立在廊柱阴影里，袖中指节微凉，迅速将一枚铜钥滑进你掌心：“那是封宴夜仙盟秘阁偏门的钥匙。玄霄长老把三宗当年签下的【仙盟封脉旧议】和历代星海考据全锁在里头，阁底寒坛还封存着一柄三千年前初代先贤遗下的【长明古剑胚】。封宴那晚若不拿回秘档与古剑、破开这道禁阁锁令，我便要被他们关到寿尽，再没人敢去查三千年归途了。”'
+            : '散会歇息时，你在大殿西侧梅廊寻见了避开人群的沈清霜。她一袭素白剑袍立在廊柱阴影里，见是你来，微凉指节迅速将一枚铜钥滑进你掌心：“那是封宴夜仙盟秘阁偏门的钥匙。保守长老把三宗当年签下的【仙盟封脉旧议】和历代星海考据全锁在里头，阁底寒坛还封存着一柄三千年前遗下的【长明古剑胚】。封宴那晚若不破枷取档，我便要被锁在云岭禁阁耗尽春秋，再难追查天门彼岸真相。”',
       },
       {
         when: (s) => s.companions.shen_qingshuang.met && isShenHostile(s),
         text: (s) =>
           s.companions.shen_qingshuang.stance === 'estranged'
-            ? '沈清霜端坐于青云席首，听见自己名字时连眉峰都未动一下。散场经由偏廊，她与你擦肩而过，剑鞘微震透出一缕刺骨霜气：“当年飞升崖你拿我换了筑基丹，今日又来云岭看我笑话？滚开，秘阁里的债我自己去算。”她话音未落便疾步消失在回廊尽头，眼中杀意与决绝毫不掩饰。'
-            : '沈清霜端坐青云席首，听见点名时只按住剑柄冷冷扫了你一眼。散场在梅廊错身，她未递半寸温情，嗓音寒如松雪：“你我道不同，仙盟秘阁的事不必插手。若封宴夜撞见，剑锋不认旧识。”',
+            ? '沈清霜端坐于青云席首，听见调令时连眉峰都未动一下。散场经由偏廊，她与你擦肩而过，剑鞘微震透出一缕刺骨霜气：“当年飞升崖你拿我换了筑基丹，今日又来云岭看我笑话？滚开，秘阁里的旧档我自己去拿。”她话音未落便疾步消失在回廊尽头。'
+            : '沈清霜端坐青云席首，听见调令时只按住剑柄冷冷扫了你一眼。散场在梅廊错身，她未递半寸温情，嗓音寒如松雪：“你我道不同，仙盟秘阁的事不必插手。若封宴夜撞见，剑锋不认旧识。”',
       },
       {
         when: (s) => !s.companions.shen_qingshuang.met,
-        text: '你冷眼旁观。那名白衣女修沈清霜接过「秘境候补」玉牌时，指腹竟把玉沿捏出了细裂。退席后你在梅廊拦住她，压低声音道出早年在青岚听闻的「天门无归」旧疑。沈清霜眸光骤凝，审视你片刻后自袖中悄然露出一枚偏门铜钥：“你既知所谓‘秘境深造’与飞升皆是局，封宴夜仙盟秘阁必有铁证，里头还封着一柄前朝【斩天剑胚】。敢不敢同走一遭？”',
+        text: '你冷眼旁观。那名白衣女修沈清霜接过「禁阁静思」玉牌时，指腹竟把玉沿捏出了细裂。退席后你在梅廊拦住她，压低声音道出早年在青岚听闻的「天门无归」旧疑。沈清霜眸光骤凝，审视你片刻后自袖中悄然露出一枚偏门铜钥：“你既也疑心封脉禁令背后的星海旧案，封宴夜仙盟秘阁必有铁证，里头还封着一柄前朝【长明古剑胚】。敢不敢同走一遭？”',
       },
     ],
     choices: [
       {
         id: 'sect1_plan_heist',
-        label: '收下秘阁铜钥，与沈清霜约定封宴夜直闯秘阁盗出贡约与剑胚',
-        subtext: '彻底与仙盟顽固高层撕破脸，换沈清霜自由与斩天重宝。',
+        label: '收下秘阁铜钥，与沈清霜约定封宴夜直闯秘阁取出封脉旧档与古剑胚',
+        subtext: '彻底与仙盟保守高层撕破脸，换沈清霜自由与长明重宝。',
         visible: (s) => !isShenHostile(s),
         insightTags: ['沈清霜深厚信任', '备战秘阁破枷', '修为与正道'],
         effect: (s) => {
@@ -1191,17 +1193,17 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
                 markSeen: true,
                 affectionDelta: 14,
                 chronicle: metBefore
-                  ? '云岭梅廊重逢，你毫不犹豫接下秘阁铜钥，愿陪她于封宴之夜斩断仙盟枷锁。'
-                  : '云岭梅廊初逢，你毫不犹豫接下秘阁铜钥，愿陪她于封宴之夜斩断仙盟枷锁。',
+                  ? '云岭梅廊重逢，你毫不犹豫接下秘阁铜钥，愿陪她于封宴之夜破开守旧枷锁。'
+                  : '云岭梅廊初逢，你毫不犹豫接下秘阁铜钥，愿陪她于封宴之夜破开守旧枷锁。',
               },
             },
             logSummary:
-              '赴云岭仙盟大议与沈清霜密议，定下封宴夜闯仙盟秘阁破枷之计。',
+              '赴云岭仙盟大议与沈清霜密议，定下封宴夜闯仙盟秘阁取档破枷之计。',
           };
         },
         outcome: [
-          '你接过并攥紧那枚还带着她掌心微温的铜钥，压低声音道：“既叫飞升候补，不如就让全九州看看，仙盟到底把弟子送进了什么地方。”',
-          '沈清霜紧绷的肩线松了半分。她将秘阁三道阵纹的生门画在你掌心，随即在巡殿执事转过廊角前抽身离去：“两月后封宴亥时，秘阁青铜门外见。”',
+          '你接过并攥紧那枚还带着她掌心微温的铜钥，压低声音道：“与其闭门等灵潮耗尽，不如把秘阁里封存三千年的旧档摆到阳光下，让全九州看看星海究竟通往何处。”',
+          '沈清霜紧绷的肩线松了半分。她将秘阁三道阵纹的生门画在你掌心，随即在巡殿执事转过廊角前抽身离去：“待封宴亥时，秘阁青铜门外见。”',
         ],
         outcomeContinueLabel: '暗记阵位 · 退回客馆整备',
         bridgeNote:
@@ -1210,9 +1212,9 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
       },
       {
         id: 'sect1_probe_elders',
-        label: '暂不急于硬闯，先持筑基名帖周旋于各宗执事间摸清仙盟裂隙',
-        subtext: '太乙丹谷与天星阁未必铁板一块，握住筹码或许能以巧破局。',
-        insightTags: ['心境与声望', '开启权谋妥协路'],
+        label: '暂不急于硬闯，先持筑基名帖周旋于各宗执事间摸清守旧与拓荒两派裂隙',
+        subtext: '太乙丹谷与天星阁未必赞同封脉守旧，握住筹码或许能以巧破局。',
+        insightTags: ['心境与声望', '开启调停妥协路'],
         effect: (s) => {
           const hasRubbing = s.relics.includes('ancient_stele_rubbing');
           return {
@@ -1237,32 +1239,32 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
                 }
               : undefined,
             logSummary:
-              '于云岭大议间周旋各宗执事，摸清仙盟内部对百年贡约的暗中分歧。',
+              '于云岭大议间周旋各宗执事，摸清仙盟内部对封脉旧议的暗中分歧。',
           };
         },
         outcome: [
           (s) =>
             s.flags.sect1_used_rubbing
-              ? '接下来两日，你借观礼筑基真人身份连赴夜宴，私下向两名抱怨分矿不公的太乙丹谷执事亮出一角【飞升古碑残拓】。对方看清拓文顿时脸色发白，再不敢藏私，和盘托出三宗主战派对年年纳贡的怨怼与长老裂隙。'
-              : '接下来两日，你借着观礼筑基真人的身份连赴三场夜宴，从两名抱怨灵矿分配不公的太乙丹谷执事口中套出了实话：三大宗里本就有主战派不满年年向天门纳贡，只是苦无铁证压服顽固长老。',
+              ? '接下来数日，你借观礼筑基真人身份连赴夜宴，私下向两名主张重勘古路的太乙丹谷执事亮出一角【飞升古碑残拓】。对方看清拓文顿时眼露精光，和盘托出三宗拓荒派对长期封脉的怨怼与长老裂隙。'
+              : '接下来数日，你借着观礼筑基真人的身份连赴三场夜宴，从两名太乙丹谷年轻执事口中套出了实话：三大宗里本就有不少拓荒派不满玄霄一味封脉禁探，只是苦无秘阁旧档说服中立宿老。',
           (s) =>
             isShenHostile(s)
-              ? '你未向沈清霜递去半字风声，只暗记下各宗执事的破绽与秘阁换防时辰。待封宴夜拿到贡约，进退筹码全握在你自己掌中。'
-              : '你将这份底细借剑羽捎给沈清霜，约好封宴亥时在仙盟秘阁偏门会合。如今软硬两套筹算都在掌中，无论撕破脸还是逼长老低头，你都有了进退余地。',
+              ? '你未向沈清霜递去半字风声，只暗记下各宗执事的破绽与秘阁换防时辰。待封宴夜拿到封脉旧档，进退筹码全握在你自己掌中。'
+              : '你将这份底细借剑羽捎给沈清霜，约好封宴亥时在仙盟秘阁偏门会合。如今软硬两套筹算都在掌中，无论破枷而出还是逼保守长老让步，你都有了进退余地。',
         ],
         outcomeContinueLabel: '胸有成竹 · 静候封宴之夜',
         bridgeNote:
-          '你已摸清仙盟各宗之间的裂隙，待封宴夜进秘阁拿到贡约，便能反客为主。',
+          '你已摸清仙盟各宗之间的裂隙，待封宴夜进秘阁拿到封脉旧档，便能反客为主。',
         next: 'act3_hub',
       },
       {
         id: 'sect1_confront_rival',
         label: '盯紧沈清霜动向，准备在封宴夜秘阁外坐收渔利、强夺重宝',
-        subtext: '既然理念相左，秘阁里的贡约与剑胚各凭剑锋说话。',
+        subtext: '既然理念相左，秘阁里的旧档与古剑胚各凭剑锋说话。',
         visible: (s) =>
           isShenHostile(s) ||
           s.alignment.righteous <= -10,
-        insightTags: ['对立交锋', '锋芒与魔煞'],
+        insightTags: ['对立交锋', '锋芒与霸气'],
         effect: {
           might: 10,
           mind: 5,
@@ -1282,12 +1284,12 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
             '云岭大议上冷眼旁观沈清霜困局，决意在封宴之夜借机抢夺仙盟秘阁重宝。',
         },
         outcome: [
-          '你远远缀在青云弟子队列后方，记下了沈清霜深夜勘察秘阁偏门的落脚处。她要掀青云的桌子，你便顺手截下那张桌子上最沉的筹码。',
-          '山风刮过云岭石阶，你擦亮剑锋返回青州落脚处，静待两月后封宴钟响。',
+          '你远远缀在青云弟子队列后方，记下了沈清霜深夜勘察秘阁偏门的落脚处。她要掀保守派的桌子，你便顺手截下那张桌子上最沉的筹码。',
+          '山风刮过云岭石阶，你擦亮剑锋返回青州落脚处，静待封宴钟响。',
         ],
         outcomeContinueLabel: '拭剑待夜 · 返回客馆',
         bridgeNote:
-          '你已锁死沈清霜夜闯秘阁的路线，两月后的封宴之夜必有一场恶战。',
+          '你已锁死沈清霜夜闯秘阁的路线，封宴之夜必有一场交锋。',
         next: 'act3_hub',
       },
     ],
@@ -1302,30 +1304,30 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
     checkpoint: true,
     checkpointLabel: '卷三 · 仙盟秘阁抉择',
     paragraphs: [
-      '封宴亥时。前殿丝竹喧天，后山秘阁却静得只闻寒风刮过檐铃。玄铁密室中央供着赤铜封匣。匣中血契墨迹森然，正是三大正宗千年前与上界签下的【仙盟百年贡约】：每百年以「保送秘境深造」为名，暗中挑出三名根骨上乘的天骄充作炉薪补贡，并定期上交灵石矿税。',
-      '然而与你先前设想的纯粹勾结不同，血契末页附着一卷历代太乙长老的泣血按语——上面赫然写着：“千年前域外天幕频现裂纹，上界使者言明，唯有下界按期奉上灵脉与化神道种，上界方肯赐力稳固界壁不崩。我等手送亲传弟子赴天门，非贪荣华，实为替九州亿万生灵续命百年！”',
+      '封宴亥时。前殿丝竹喧天，后山秘阁却静得只闻寒风刮过檐铃。玄铁密室中央供着赤铜封匣。匣中朱印密卷正是三大正宗数百年前签下的【仙盟封脉旧议】：因九州步入三千年灵潮低谷、飞升前辈一去难返，玄霄一派担忧九州顶尖化神继续单程远赴会令山门彻底青黄不接，遂联名封锁天门遗迹与大矿开采，宁可让宗门在低谷期缓缓蛰伏，也严禁后辈再试星途。',
+      '朱印末页附着一卷玄霄真人亲笔手札，字迹苍劲却透着深重倦意：“二百载前师兄破云登门，唯余数点残灰落回剑坪。九州残脉难再经大耗，老夫甘背守旧骂名、锁尽星卷，唯愿替后辈多留三百年喘息之机，静待灵潮自回！”',
       (s) => {
         const refutations: string[] = [];
         if (s.truthClues.includes('clue_tianji_portal')) {
-          refutations.push('转运井底化作药渣的灵灰');
+          refutations.push('暗港高塔被贪商截留研丹的星灰家书');
         }
         if (s.truthClues.includes('clue_changming_night')) {
-          refutations.push('长明元年焚灭九位剑尊的烬火');
+          refutations.push('长明元年苍溟留守九州筹建归航古阵的旧忆');
         }
         return refutations.length > 0
-          ? `你指尖微冷：若未见过${refutations.join('与')}，几乎真要信了这份冠冕堂皇的“保命贡约论”！所谓护界之约，究竟是不得已的妥协，还是上界用来驯服正道宗门的弥天大谎？`
-          : '读罢这段按语，你心头骤然沉重几分——若仙盟长老所言不虚，掀翻贡约会不会反令九州天幕崩塌？在找到更硬的物证戳穿之前，这桩三千年旧案远比表面复杂。';
+          ? `你指尖微顿：玄霄长老并非恶徒，他的忧虑确有几分苦心；可若未见过${refutations.join('与')}，几乎真要以为只能被动枯等！一味封脉守旧，反让暗处贪商趁机囤矿截信，更白白错失了重铸归航星阵的契机。`
+          : '读罢这段手札，你心头骤然沉重几分——原来玄霄长老封锁星途并非贪权徇私，而是怕顶尖战力流失令九州元气耗尽。守旧求稳与拓荒求生之争，远比表面的是非复杂得多。';
       },
-      '密室最深处的寒冰石台上，斜插着一柄尚未刻铭的漆黑剑胚。你刚靠近三步，腰间佩剑便发出低沉嗡鸣，青石地板凝起一层薄霜。那便是长明旧纪遗落的【斩天剑胚】。',
+      '密室最深处的寒冰石台上，斜插着一柄尚未刻铭的古朴玄剑胚。你刚靠近三步，腰间佩剑便发出清越嗡鸣，星辉似在刃身流动。那便是三千年前初代远行先贤遗落的【长明古剑胚】。',
       {
         when: (s) => Boolean(s.flags.ev_broken_sword_note),
-        text: '剑脊上残存的三道斜刻，竟与当年旧书摊淘来的那半页【断剑残帖】严丝合缝。原是同一柄剑上拓下的锋意。',
+        text: '剑脊上残存的三道斜刻，竟与当年旧书摊淘来的那半页【断剑残帖】严丝合缝。原是同一柄古剑上拓下的锋意。',
       },
       {
         when: (s) =>
           !isShenHostile(s) &&
           s.flags.act3_sect_plan !== 'rival',
-        text: '石门外忽有巡逻铜锣急响，数道筑基巅峰的执法剑光正疾掠而来。沈清霜依约先一步挑开封匣取出百年贡约，白衣在灯火下亮得惊人，转身望你：“执事们已封住山道。此刻拿剑胚硬杀出去，你我再无回头路。若你想借这份血契逼长老低头谈条件，我也听你的。”',
+        text: '石门外忽有巡逻铜锣急响，数道筑基巅峰的执法剑光正疾掠而来。沈清霜依约先一步挑开封匣取出封脉旧议副本，白衣在灯火下亮得惊人，转身望你：“执事们已封住山道。此刻拿古剑胚硬杀出去，你我便彻底站到拓荒异议阵营；若你想借这份密档逼长老们松口谈条件，我也听你的。”',
       },
       {
         when: (s) =>
@@ -1333,19 +1335,19 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
           s.flags.act3_sect_plan === 'rival',
         text: (s) =>
           s.companions.shen_qingshuang.stance === 'estranged'
-            ? '寒风灌入密室。沈清霜刚把百年贡约收入袖中并拔起【斩天剑胚】，闻声豁然回身，双剑齐鸣、杀气透骨：“果然是你！上回飞升崖替长老递刀，今日休想带走半页纸！”剑锋直指咽喉。'
-            : '寒风卷入密室，沈清霜正将百年贡约收入袖中，反手握住寒台上的【斩天剑胚】。见你未发暗号便悄无声息踏入石门，她剑尖微抬，目光冷峻审视：“阁下尾随我潜入秘阁，究竟是来助我破枷，还是打算螳螂捕蝉？”',
+            ? '寒风灌入密室。沈清霜刚把封脉旧档收入袖中并拔起【长明古剑胚】，闻声豁然回身，双剑齐鸣、霜气凛冽：“果然是你！上回飞升崖替长老递刀，今日休想带走半页纸！”剑锋直指咽喉。'
+            : '寒风卷入密室，沈清霜正将封脉旧档收入袖中，反手握住寒台上的【长明古剑胚】。见你未发暗号便悄无声息踏入石门，她剑尖微抬，目光冷峻审视：“阁下尾随我潜入秘阁，究竟是来助我破枷，还是打算螳螂捕蝉？”',
       },
     ],
     choices: [
       {
         id: 'sect2_break_vault_with_shen',
-        label: '与沈清霜并肩夺下【斩天剑胚】与百年贡约，斩碎候补玉牌杀出云岭',
-        subtext: '背上「仙盟叛逆」之名并硬抗外围剑阵余劲（气血震荡、轻伤调息两月），换沈清霜自由与斩天重宝。',
+        label: '与沈清霜并肩夺下【长明古剑胚】与封脉旧档，斩碎禁阁静思牌杀出云岭',
+        subtext: '背上「拓荒异议」之名并硬抗外围剑阵余劲（气血震荡、轻伤调息两月），换沈清霜自由与长明重宝。',
         visible: (s) => !isShenHostile(s),
         insightTags: [
-          '得【斩天剑胚】',
-          '得真相【仙盟百年贡约】',
+          '得【长明古剑胚】',
+          '得秘闻【仙盟封脉旧议】',
           '轻伤调息两月',
           '沈清霜至深羁绊',
         ],
@@ -1379,37 +1381,37 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
                   : 'confidant',
               setStage: 4,
               chronicle:
-                '仙盟秘阁之夜，她提前以首座令牌在禁制留出半息缺口，当众斩碎候补玉牌，与你携【斩天剑胚】血战杀出云岭。',
+                '仙盟秘阁之夜，她提前以首座令牌在禁制留出半息缺口，当众斩碎禁阁静思牌，与你携【长明古剑胚】突围云岭。',
             },
           },
           logSummary:
-            '夜闯云岭仙盟秘阁夺得【斩天剑胚】与【仙盟百年贡约】，借沈清霜所留禁制缺口轻伤突围、调息两月方愈。',
+            '夜闯云岭仙盟秘阁夺得【长明古剑胚】与【仙盟封脉旧议】，借沈清霜所留禁制缺口轻伤突围、调息两月方愈。',
         }),
         outcome: [
-          '你大步上前拔起寒台上的【斩天剑胚】，刺骨锋芒顺着臂骨直冲灵台！石门轰然撞开的一瞬，你与沈清霜剑气交汇，一道白霜青芒硬生生劈断迎面罩落的十二柄执法飞剑！',
-          '冲上殿前白玉阶时，全赖沈清霜早以青云首座令牌在秘阁外围禁制暗留半息缺口，且前殿青云、太乙、天星三宗长老彼此掣肘、各自观望未肯齐出，二人方未被金丹威压当场合围。纵然如此，外围剑阵余劲仍震得你气血翻涌，出山后闭关调息两月方才平复；沈清霜则在数十名大宗长老惊怒的目光中抬手抛起那块「秘境候补」金玉牌，回剑将其斩成两截！碎玉滚落石阶，她回首望你，清冷眉眼散尽多年枷锁：“青云首座今日已死。往后这一剑不为宗门，只与你共指九霄。”',
-          '二人趁着半息禁制缺口御剑冲破云岭护山大阵，身后钟鼓齐鸣，仙盟通缉令彻夜传遍九州，却也有无数寒心散修在暗处记住了你的名字。',
+          '你大步上前拔起寒台上的【长明古剑胚】，清越星芒顺着臂骨直冲灵台！石门轰然撞开的一瞬，你与沈清霜剑气交汇，一道白霜青虹硬生生荡开迎面罩落的十二柄执法飞剑！',
+          '冲上殿前白玉阶时，全赖沈清霜早以青云首座令牌在秘阁外围禁制暗留半息缺口，且前殿太乙与天星两宗执事中多有同情拓荒派之人、未肯齐手阻拦，二人方未被金丹威压当场合围。纵然如此，外围剑阵余劲仍震得你气血翻涌，出山后闭关调息两月方才平复；沈清霜则在诸位保守长老惊怒的目光中抬手抛起那块「禁阁静思」玉牌，回剑将其斩成两截！碎玉滚落石阶，她回首望你，清冷眉眼散尽多年拘束：“守旧之局困不住九州。往后这一剑不困山门，只与你共寻星海归途。”',
+          '二人趁着半息禁制缺口御剑冲破云岭云雾，身后钟鼓齐鸣，仙盟保守派震怒下令斥逐，却也有无数向往星海的散修与年轻弟子在暗处记住了你的名字。',
         ],
-        outcomeContinueLabel: '携剑胚破雾南归 · 返回青州',
+        outcomeContinueLabel: '携古剑破雾南归 · 返回青州',
         bridgeNote:
-          '你与沈清霜借禁制缺口大闹云岭秘阁、携【斩天剑胚】带伤杀出重围，仙盟追令已下，却也彻底斩断了套在她颈上的枷锁。',
+          '你与沈清霜借禁制缺口携【长明古剑胚】带伤突围云岭，彻底斩断了套在她颈上的守旧枷锁。',
         next: 'act3_hub',
       },
       {
         id: 'sect2_cunning_compromise',
-        label: '迅速拓印百年贡约留作把柄，反凭铁证逼仙盟金丹长老密谈妥协',
+        label: '迅速拓印封脉旧议留作筹码，反凭实据逼仙盟金丹长老密谈妥协',
         subtext: (s) => evaluateCoercion(s, 'act3_sect_elder').warningText,
         insightTags: (s) => {
           const ev = evaluateCoercion(s, 'act3_sect_elder');
           return ev.canSucceed
             ? [
                 `底牌已成：${ev.leverageSummary}`,
-                '命格【仙盟客卿】（后续斩天盟忌惮）',
+                '命格【仙盟客卿】（问星会略存观望）',
                 '灵石180与高声望',
               ]
             : [
                 '【极险】无内线/越阶战力压阵',
-                ev.canSurviveFail ? '恐遭金丹长老灭口重伤遁走' : '恐遭金丹长老当场格杀（陨落）',
+                ev.canSurviveFail ? '恐遭金丹长老重创遁走' : '恐遭金丹长老强行镇杀（陨落）',
               ];
         },
         effect: (s): ChoiceEffect => {
@@ -1424,7 +1426,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
                   silencing_context: 'act3_sect',
                   sect2_coercion_result: 'killed',
                 },
-                logSummary: '筑基之身无内线死手亦无越阶实力，在仙盟秘阁亮贡约威胁金丹长老，遭当场镇杀灭口。',
+                logSummary: '筑基之身无内线死手亦无越阶实力，在仙盟秘阁强胁金丹长老，遭禁制阵法当场镇杀。',
               };
             }
             return {
@@ -1447,11 +1449,11 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
                     shen_qingshuang: {
                       markSeen: true,
                       affectionDelta: -4,
-                      chronicle: '秘阁内你误判形势欲空手要挟金丹长老，险遭灭口，全靠保命底牌血战逃出云岭。',
+                      chronicle: '秘阁内你误判形势欲空手要挟金丹长老，险些陨落阵中，全靠保命底牌血战逃出云岭。',
                     },
                   }
                 : undefined,
-              logSummary: '无底牌在仙盟秘阁强胁金丹长老反遭灭口，折寿六载重伤逃出云岭，反被通缉为叛逆。',
+              logSummary: '无底牌在仙盟秘阁强胁金丹长老反遭镇压，折寿六载重伤逃出云岭。',
             };
           }
 
@@ -1479,7 +1481,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
                       affectionDelta: 6,
                       setStage: 4,
                       chronicle:
-                        '你借暗线筹码与铁证逼退顽固长老，替她争来外巡避祸之机，但你也正式挂上了仙盟客卿之印。',
+                        '你借暗线筹码与实据逼退保守长老，替她争来外巡查案之权，你也正式挂上了仙盟客卿之印。',
                     },
                   }
                 : {}),
@@ -1487,27 +1489,27 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
                 ? {
                     cang_ming: {
                       affectionDelta: -8,
-                      chronicle: '见你接下仙盟客卿玄印与顽固长老妥协，他在断玉里冷嗤了一声。',
+                      chronicle: '见你接下仙盟客卿玄印与保守长老妥协，他在断玉里轻嗤了一声。',
                     },
                   }
                 : {}),
             },
             logSummary: isShenHostile(s)
-              ? '凭暗约与底牌反挟仙盟金丹长老，独取【仙盟客卿】印与百八灵石封口。'
-              : '凭暗约与底牌反挟仙盟金丹长老，获授【仙盟客卿】印并换得沈清霜外巡避祸。',
+              ? '凭暗约与底牌促成仙盟金丹长老让步，独取【仙盟客卿】印与百八灵石。'
+              : '凭暗约与底牌促成仙盟金丹长老让步，获授【仙盟客卿】印并换得沈清霜外巡查案之权。',
           };
         },
         outcome: [
           (s) => {
             if (s.flags.sect2_coercion_result === 'killed') {
-              return '你刚亮出一角拓下的血契，破门而入的仙盟金丹长老便袖袍一甩、金印轰然镇落，嗓音威严冰冷：“放肆！小小筑基散修，无宗无凭也敢窃持仙盟秘录胁迫长老？此殿禁制隔绝万里，今日就地正法，谁知晓你曾踏足云岭半步！”';
+              return '你刚亮出一角拓下的封脉密档，破门而入的执法金丹长老便袖袍一甩、禁制金印轰然镇落：“放肆！小小筑基散修，无宗无凭也敢夜闯仙盟秘阁胁迫长老？按盟律就地正法！”';
             }
             if (s.flags.sect2_coercion_result === 'escaped') {
-              return '你刚亮出血契威胁，破门而入的金丹长老便寒眉倒竖，冷哼如雷：“连个外应都未布置，便敢在云岭秘阁挟制金丹？清理门户，可比与你讨价还价省事百倍！”金丹威压如泰山压顶，一记赤金掌印直拍天灵！';
+              return '你刚亮出密档相逼，破门而入的金丹长老便寒眉倒竖：“连外应都未布置，便敢在云岭秘阁挟制金丹？”金丹威压如泰山压顶，一记赤金掌印直拍胸口！';
             }
             if (s.flags.sect2_used_switch) {
               if (s.flags.act3_sect_plan === 'diplomacy') {
-                return '执事破门前夕，你从容亮出血契拓影与先前太乙主战派执事签押的暗约玉简：“太乙丹谷偏殿与青州多处茶楼各压着一份抄本，若我今夜死在秘阁，天明前全九州便会看见仙盟百年贡约！”赶来的金丹长老脸色剧变，喝退弟子请你入偏殿密谈。';
+                return '执事破门前夕，你从容亮出封脉密档拓影与先前太乙拓荒派执事签押的联名玉简：“太乙丹谷偏殿与青州多处茶楼各压着一份抄本，若我今夜在秘阁出事，天明前全九州便会知晓你们暗压星海考据！”赶来的金丹长老脸色剧变，喝退弟子请你入偏殿密谈。';
               }
               const hasBaibaoNet = Boolean(
                 s.flags.xie_deadman_switch ||
@@ -1516,46 +1518,46 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
               const netPhrase = hasBaibaoNet
                 ? '百宝暗网与青州多处茶楼'
                 : '青岚与青州多处暗桩茶楼';
-              return `执事破门前夕，你从容亮出血契拓影与早就分寄暗桩的死手回执：“${netPhrase}已压下连环死手密信，若我今夜死在秘阁，天明前全九州便会看见仙盟百年贡约！”赶来的金丹长老脸色剧变，喝退弟子请你入偏殿密谈。`;
+              return `执事破门前夕，你从容亮出密档拓影与早就分寄暗桩的死手回执：“${netPhrase}已压下连环密信，若我今夜在秘阁出事，天明前全九州便会看见仙盟封脉旧议！”赶来的金丹长老脸色剧变，喝退弟子请你入偏殿密谈。`;
             }
-            return '金丹长老本欲出手灭口，却在掌风触及你身前三尺时骇然止步——你周身勃发的越阶剑意竟震裂了他护身法袍！眼见强杀必闹出惊天动静引来前殿百余宗门观礼修士，长老脸色铁青，终究喝退弟子请你入偏殿密谈。';
+            return '金丹长老本欲强行拿下你，却在掌风触及你身前三尺时骇然止步——你周身勃发的越阶剑意竟震裂了他护身法袍！眼见强攻必闹出惊天动静引来前殿百余宗门观礼修士，长老脸色铁青，终究喝退弟子请你入偏殿密谈。';
           },
           (s) => {
             if (s.flags.sect2_coercion_result === 'killed') {
-              return '金丹杀意碾碎了你所有防御，你的元神与血契拓纸一同化作飞灰。次日云岭大议照常举行，无人知道秘阁石砖下多了一缕不甘的筑基残魂。';
+              return '金丹执法阵印碾碎了你所有防御，你的元神与拓纸一同化作烟尘。次日云岭大议照常举行，秘阁重归寂静。';
             }
             if (s.flags.sect2_coercion_result === 'escaped') {
-              return '危急关头你燃尽保命底牌硬扛下金丹一击，经脉焦裂、呕血撞穿秘阁暗窗坠入云雾！折损六载寿元狼狈逃回青州后，仙盟通缉令已贴满大街。你靠在冷巷墙根缓缓喘定，指间残纸犹带焦烟。';
+              return '危急关头你燃尽保命底牌硬扛下金丹一击，经脉焦裂、呕血撞穿秘阁暗窗坠入云雾！折损六载寿元狼狈逃回青州后，保守派的斥逐令已贴满大街。你靠在冷巷墙根缓缓喘定，指间残纸犹带焦烟。';
             }
             return s.flags.sect2_compromise_hostile_shen
-              ? '三炷香定案。长老沉声苦辩百年贡约乃为“替九州稳住天幕不崩”，你暂不公开血契，仙盟赐下【仙盟客卿】玄印并奉一百八十灵石封口。你深知此印必令反抗者对你心生忌惮，却也换来了实实在在的通行权势。'
-              : '三炷香后交易落定。长老苦辩百年贡约乃为“换上界稳住九州界壁”，你暂不公开血契，仙盟赐你【仙盟客卿】玄印、奉百八灵石，并改令沈清霜离山外巡暂缓入阁。只是手握此印，往后若遇真正反抗仙盟之人，只怕难再轻信于你。';
+              ? '三炷香定案。长老沉声苦辩封脉旧议乃为“替九州保住低谷元气”，你暂不公开密档，仙盟赐下【仙盟客卿】玄印并奉一百八十灵石。你深知此印或许令民间拓荒者略存观望，却也换来了通行各大灵矿的实权。'
+              : '三炷香后交易落定。长老苦辩封脉旧议乃为“保九州低谷元气”，你暂不公开密档，仙盟赐你【仙盟客卿】玄印、奉百八灵石，并撤回静思禁令、改委沈清霜离山外巡查明暗商截矿之事。只是手握此印，往后若遇民间问星会奇士，须多费一番口舌证明诚意。';
           },
         ],
         outcomeContinueLabel: (s) =>
           s.flags.sect2_coercion_result === 'killed'
-            ? '秘阁灭口 · 展卷终局'
+            ? '秘阁陨落 · 展卷终局'
             : s.flags.sect2_coercion_result === 'escaped'
             ? '重伤遁出云岭 · 返回青州'
             : '佩客卿印下山 · 返回青州',
         bridgeNote: (s) =>
           s.flags.sect2_coercion_result === 'escaped'
-            ? '空手威胁金丹长老反遭灭口重创，你折寿逃出云岭，从此上了仙盟通缉榜。'
-            : '你凭暗线筹码与铁证逼得仙盟妥协，身佩【仙盟客卿】印下山。',
+            ? '空手威胁金丹长老反遭镇压重创，你折寿逃出云岭，上了保守派斥逐榜。'
+            : '你凭暗线筹码与实据促成仙盟让步，身佩【仙盟客卿】印下山。',
         next: (s) =>
           s.flags.sect2_coercion_result === 'killed' ? 'ending_silenced' : 'act3_hub',
       },
       {
         id: 'sect2_rival_duel',
-        label: '趁机出手正面截击沈清霜，以剑锋分高下，强夺【斩天剑胚】与贡约',
+        label: '趁机出手正面截击沈清霜，以剑锋分高下，强夺【长明古剑胚】与旧档',
         subtext: '彻底坐实与沈清霜的宿敌之局，但所有重宝尽归你手。',
         visible: (s) =>
           isShenHostile(s) ||
           s.flags.act3_sect_plan === 'rival',
         insightTags: [
           '宿敌决战',
-          '强夺【斩天剑胚】',
-          '得真相【仙盟百年贡约】',
+          '强夺【长明古剑胚】',
+          '得秘闻【仙盟封脉旧议】',
           '修为大增',
         ],
         effect: (s) => ({
@@ -1581,26 +1583,26 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
                   : 'rival',
               setStage: 4,
               chronicle:
-                '仙盟秘阁前与你血战三十回合，肩伤失剑胚，退入夜雾前冷誓他日天门之下再分生死。',
+                '仙盟秘阁前与你交锋三十回合，肩伤失古剑胚，退入夜雾前冷誓他日天门之下再分高下。',
             },
           },
           logSummary:
-            '在云岭仙盟秘阁正面击败宿敌沈清霜，强夺【斩天剑胚】与【仙盟百年贡约】脱身。',
+            '在云岭仙盟秘阁正面击败宿敌沈清霜，强夺【长明古剑胚】与【仙盟封脉旧议】脱身。',
         }),
         outcome: [
-          '狭室之中剑影如瀑！沈清霜含恨出剑，霜气逼得石壁结满冰棱，你却借着先手卡住石门地利，三十回合后硬生生震偏她手腕，反手夺过漆黑沉重的【斩天剑胚】与半卷百年贡约！',
-          '执法铜锣已逼近廊口。沈清霜捂着渗血的右肩掠上檐角，居高临下望着你，声音冷得像万载寒潭：“拿稳这柄剑。待你我踏上金丹、元婴，这笔账与天门那笔账，我会亲手找你一并清算。”',
-          '话音散入山风，她借雾远遁。你拎着嗡鸣不休的剑胚破窗跃下云岭，身后追兵怒吼连连却再难追上你的遁光。',
+          '狭室之中剑影如瀑！沈清霜含怒出剑，霜气逼得石壁结满冰棱，你却借着先手卡住石门地利，三十回合后硬生生震偏她手腕，反手夺过古朴沉重的【长明古剑胚】与半卷封脉旧档！',
+          '执法铜锣已逼近廊口。沈清霜捂着渗血的右肩掠上檐角，居高临下望着你，声音冷得像万载寒潭：“拿稳这柄古剑。待你我踏上金丹、元婴，这笔账与星海归途，我会亲手找你一并算清。”',
+          '话音散入山风，她借雾远遁。你拎着嗡鸣不休的古剑胚破窗跃下云岭，身后追兵怒吼连连却再难追上你的遁光。',
         ],
-        outcomeContinueLabel: '携战利剑胚远遁 · 返回青州',
+        outcomeContinueLabel: '携战利古剑远遁 · 返回青州',
         bridgeNote:
-          '秘阁一战你强夺【斩天剑胚】与百年贡约，与沈清霜的恩怨已成不死不休之局。',
+          '秘阁一战你强夺【长明古剑胚】与封脉旧档，与沈清霜的恩怨已难轻易化解。',
         next: 'act3_hub',
       },
     ],
   },
 
-  // ==================== 暗线二：百宝内变与仁商血债（谢无咎全新卷三线） ====================
+  // ==================== 暗线二：百宝内变与暗港旧案（谢无咎全新卷三线） ====================
   act3_arc_chamber_1: {
     id: 'act3_arc_chamber_1',
     act: 'act3',
@@ -1608,11 +1610,11 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
     subtitle: '卷三 · 青州商潮（上）',
     location: '青州府 · 百宝分号后院密室',
     paragraphs: [
-      '青州周边三座灵矿断脉后，城中丹药与辟谷粮价一日三涨，无数底层散修连最寻常的培元散都买不起。原本平抑市价的百宝斋青州分号却忽然大门紧闭——坐镇三十年的二掌柜周恪串通几位顽固元老发动逼宫，欲趁断脉灾荒囤药哄抬五倍市价，并把谢无咎当作投名状交给天机商行，以换取半条新矿开采份子！',
-      '更令百宝暗楼气氛骤降冰点的，是昨晚一名满身箭伤的告老押运老卒爬进后院吐出的一句遗言：昔年谢无咎兄长并非什么“破格沐光飞升”，而是前夜便被周恪亲手下药迷倒、投入城东暗港那口天机转运深井化作炉薪；次日天机商行竟在城头摆下傀儡幻阵，凭空伪造出白日沐光飞升的异象，将满城耳目瞒得死死的！',
+      '青州周边三座灵矿减产后，城中丹药与辟谷粮价一日三涨，无数底层散修连最寻常的培元散都买不起。原本平抑市价的百宝斋青州分号却忽然大门紧闭——坐镇三十年的二掌柜周恪串通几位顽固元老发动逼宫，欲趁矿荒囤药哄抬五倍市价，并把谢无咎排挤出局以换取天机商行激进执事的新矿份子！',
+      '更令百宝暗楼气氛骤降冰点的，是昨晚一名负伤的告老押运老卒爬进后院吐出的一句秘辛：昔年谢无咎兄长追查天机商行激进执事在城东暗港私建「聚灰高塔」截留九霄星灰、研粉掺炼残烬速成丹的劣迹，反被周恪泄密出卖；围堵混战之中，他为保住半张星图残角被迫撞入古阵残光远赴星海，自此音讯全无！',
       {
         when: (s) => s.companions.xie_wujiu.met && !isXieHostile(s),
-        text: '油灯下，向来笑谈盈亏的谢无咎第一次显得有些狼狈。袖口沾着老卒临终留下的血迹，他合起玄铁折扇，声音沙哑：“当年我总笑我哥太过仁善不懂算计，才信了外人。没想到卖掉他的，竟是看着我长大的百宝老掌柜。不日账堂公审，周恪不仅拿账房旧印扣死了我能调动的现石与护号阵枢，还请来天机商行的金丹大管事陆衡压阵。我这身靠重金奇珍硬堆出来的金丹后期修为，平素只精于阵器禁制与商道护身，若无外援破局、叫陆衡连同周恪锁死大堂，今日便是保命与清门户俱绝的死局。”',
+        text: '油灯下，向来笑谈盈亏的谢无咎第一次显得有些沉重。袖口沾着老卒留下的灰尘，他合起玄铁折扇，声音沙哑：“当年我总笑我哥太过仁善不懂算计，才信了外人。没想到卖掉他的，竟是看着我长大的百宝老掌柜。不日账堂公审，周恪不仅拿账房旧印扣死了我能调动的现石与护号阵枢，还请来天机商行激进派的金丹大管事陆衡压阵。我这身靠商号奇珍堆出来的金丹后期修为，平素只精于阵器禁制与商道护身，若无外援破局、叫陆衡连同周恪锁死大堂，今日便是清门户无望的死局。”',
       },
       {
         when: (s) => s.companions.xie_wujiu.met && isXieHostile(s),
@@ -1620,14 +1622,14 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
       },
       {
         when: (s) => !s.companions.xie_wujiu.met,
-        text: '你在青州暗坊循着药荒风声摸到百宝分号后院，正撞见玄衣少东家谢无咎独对满屋残账。他见你气息沉稳、已是筑基真人，起身拱手苦笑：“阁下既撞破百宝内变，我也不藏掖了。不日分号账堂公审，叛徒周恪扣死了护号阵枢，又引来天机金丹大管事陆衡压阵。谢某虽凭百宝重金奇珍堆至金丹后期、专精阵器禁制，却孤掌难鸣。阁下若愿助我稳住局势，九州灵脉契与暗网情分尽可相商。”',
+        text: '你在青州暗坊循着药荒风声摸到百宝分号后院，正撞见玄衣少东家谢无咎独对满屋残账。他见你气息沉稳、已是筑基真人，起身拱手苦笑：“阁下既撞破百宝内变，我也不藏掖了。不日分号账堂公审，叛徒周恪扣死了护号阵枢，又引来天机激进派金丹大管事陆衡压阵。谢某虽凭百宝奇珍堆至金丹后期、专精阵器禁制，却孤掌难鸣。阁下若愿助我稳住局势，九州灵脉契与暗网情分尽可相商。”',
       },
     ],
     choices: [
       {
         id: 'chamber1_team_xie',
         label: '连夜替谢无咎查核老掌柜私账，并在青州七处茶楼布下「连环死手密信」',
-        subtext: '提前把转运井账底与老卒供词寄存暗桩，公审之夜哪怕金丹大管事亲临也不敢轻易灭口！',
+        subtext: '提前把暗港聚灰塔账底与老卒供词寄存暗桩，公审之夜哪怕金丹大管事亲临也不敢轻易封口！',
         visible: (s) => !isXieHostile(s),
         insightTags: ['布下【青州死手密信】', '谢无咎深厚信任', '心境与情报'],
         effect: {
@@ -1652,8 +1654,8 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
           logSummary: '助谢无咎彻查百宝内鬼私账，并于青州七处茶楼布下连环死手密信以备制衡金丹管事。',
         },
         outcome: [
-          '整整一夜灯火未熄。你与谢无咎从周恪密室抄出多年私账，连同老卒血供与从暗港灰坑秘密起出的一只锦盒一并抄录七份，悄悄分寄青州七处散修茶楼与青云驿馆——只要公审子时前无人撤信，所有秘辛即刻公之于众！',
-          '天色擦白时，谢无咎长吁一口气，望你的眼神彻底少了客套：“有这七道死手挂在头顶，哪怕天机金丹管事来了，也得先掂量掂量杀我们灭口的代价。待公审之夜账堂见真章！”',
+          '整整一夜灯火未熄。你与谢无咎从周恪密室抄出多年私账，连同老卒供词与从暗港聚灰高塔下秘密起出的一只锦盒一并抄录七份，悄悄分寄青州七处散修茶楼与青云驿馆——只要公审子时前无人撤信，所有秘辛即刻公之于众！',
+          '天色擦白时，谢无咎长吁一口气，望你的眼神彻底少了客套：“有这七道死手挂在头顶，哪怕天机金丹管事来了，也得先掂量掂量闹大丑闻的代价。待公审之夜账堂见真章！”',
         ],
         outcomeContinueLabel: '布妥死手密信 · 静候账堂公审',
         bridgeNote: '你与谢无咎已在青州七处布下连环死手密信，百宝总账堂公审一触即发。',
@@ -1683,14 +1685,14 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
                   meet: true,
                   markSeen: true,
                   affectionDelta: 10,
-                  chronicle: '分号危局时你反掏私囊平抑穷散修药价、收拢百宝伙计人心，令这位素来唯利是图的少东家一时失语。',
+                  chronicle: '分号危局时你反掏私囊平抑穷散修药价、收拢百宝伙计人心，令这位素来精明计较的少东家一时失语。',
                 },
               }
             : undefined,
-          logSummary: '于青州断脉药荒中出资七十灵石救济底层散修与百宝伙计，以民心众目反制内鬼逼宫。',
+          logSummary: '于青州矿荒药涨中出资七十灵石救济底层散修与百宝伙计，以民心众目反制内鬼逼宫。',
         }),
         outcome: [
-          '七十枚灵石换成实实在在的低价清心散与米粮，经百宝底层伙计之手悄悄发到城南散修棚里。不到三日，满城都知道周恪借荒囤药、而你暗中施药救人，连分号护院都纷纷倒戈！一名感念恩情的暗港老伙计更冒死摸黑送来一只浸着冷灰的乌木锦盒，称那是当年从转运井底捞出的谢家旧物。',
+          '七十枚灵石换成实实在在的低价清心散与米粮，经百宝底层伙计之手悄悄发到城南散修棚里。不到三日，满城都知道周恪借荒囤药、而你暗中施药救人，连分号护院都纷纷倒戈！一名感念恩情的暗港老伙计更冒死摸黑送来一只沾着微温星灰的乌木锦盒，称那是当年从暗港聚灰高塔下拾回的谢家旧物。',
           (s) =>
             isXieHostile(s)
               ? '满城散修与百宝底层伙计已盯紧账堂风声，众目睽睽之下，待公审开堂无论谁想暗下杀手都须掂量三分。'
@@ -1702,8 +1704,8 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
       },
       {
         id: 'chamber1_scout_ledger',
-        label: '不介入百宝内斗，独自伏在城东暗港蹲守四月摸清转运井底细',
-        subtext: '不耗灵石独行暗查，多耗四月光阴换取心境与井底物证，但不曾布下牵制金丹的死手。',
+        label: '不介入百宝内斗，独自伏在城东暗港蹲守四月摸清聚灰高塔底细',
+        subtext: '不耗灵石独行暗查，多耗四月光阴换取心境与暗港物证，但不曾布下牵制金丹的死手。',
         insightTags: ['不耗灵石', '耗时四月', '独行无死手'],
         effect: {
           timeMonths: 4,
@@ -1718,14 +1720,14 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
               markSeen: true,
             },
           },
-          logSummary: '连续四月暗中蹲守青州暗港转运井，独身摸清百宝叛徒与天机商行勾连内幕。',
+          logSummary: '连续四月暗中蹲守青州暗港聚灰高塔，独身摸清百宝叛徒与天机激进执事勾连内幕。',
         },
         outcome: [
-          '你未向百宝斋借半点势力。趁着周恪与天机商行几度推延公审、暗中清账的这四个月，你独自伏在暗港对岸茶楼静守，亲眼摸清了周恪深夜向天机转运井输送灵矿的暗道，还顺手从井畔废灰坑里撬出半块沾满惨白灵灰的「谢」字青玉佩。',
+          '你未向百宝斋借半点势力。趁着周恪与天机激进派几度推延公审、暗中清账的这四个月，你独自伏在暗港对岸茶楼静守，亲眼摸清了周恪深夜向暗港聚灰高塔运矿换灰的暗道，还顺手从塔畔废灰槽里拾起半块沾满星图灰屑的「谢」字青玉佩。',
           '合上炭笔册子时，一拖再拖的账堂公审终于定下正期。你虽独揽物证，却也清楚自己并未在外头布下牵制金丹大管事的死手。',
         ],
         outcomeContinueLabel: '收好残佩与暗查札记 · 赴账堂公审',
-        bridgeNote: '四月独行暗查让你拿到了井底关键残佩，却也无暗桩死手护身。',
+        bridgeNote: '四月独行暗查让你拿到了暗港关键残佩，却也无暗桩死手护身。',
         next: 'act3_hub',
       },
     ],
@@ -1734,28 +1736,28 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
   act3_arc_chamber_2: {
     id: 'act3_arc_chamber_2',
     act: 'act3',
-    title: '仁商与血债',
+    title: '仁商与旧债',
     subtitle: '卷三 · 青州商潮（终章）',
     location: '青州府 · 百宝总账堂',
     checkpoint: true,
     checkpointLabel: '卷三 · 百宝总账堂公审',
     paragraphs: [
-      '亥时三刻，百宝总账堂灯火如昼。叛徒老掌柜周恪趾高气扬地端坐客席，身旁端坐着一名面容清癯、闭目品茶的紫袍老者——天机商行青州金丹大管事陆衡！此人替上界督办暗港转运近百载，与周恪这般甘作走狗之徒皆非单为区区凡俗浮财，而是拼死为上界攒功，只求换取高天赐下的一枚「避劫灰符」，待三千年大期将至时免入仙炉、留任下纪。此刻陆衡周身凛冽金丹威压笼罩整座大堂，令堂下数十名筑基伙计连抬头都觉胸口发闷。',
-      '你当堂掀开一只乌木锦盒，将从青州暗港转运井废灰坑起出的半块焦裂青玉佩摆在灯下。内侧一个焦黑「谢」字触目惊心，玉面更固结着厚厚一层冰冷刺骨的惨白灵灰！',
+      '亥时三刻，百宝总账堂灯火如昼。叛徒老掌柜周恪趾高气扬地端坐客席，身旁端坐着一名面容清癯、闭目品茶的紫袍老者——天机商行激进派金丹大管事陆衡！此人暗中在城东暗港筑起聚灰高塔截留九霄落灰、又勾结各州内鬼低收高抛囤积灵矿，妄图在灵潮低谷垄断九州丹药与矿脉命脉。此刻陆衡周身凛冽金丹威压笼罩整座大堂，令堂下数十名筑基伙计连抬头都觉胸口发闷。',
+      '你当堂掀开一只乌木锦盒，将从青州暗港聚灰高塔起出的半块焦裂青玉佩摆在灯下。内侧一个清晰的「谢」字触目惊心，玉面更粘着一层微温灰白星屑，隐约可见未燃尽的星图残角！',
       (s) => {
         const hasBloodDust = s.truthClues.includes('clue_blood_pill_dust');
         const hasVeinSigil = s.truthClues.includes('clue_ancient_vein_sigil');
         if (hasBloodDust || hasVeinSigil) {
           const matchedSources: string[] = [];
-          if (hasBloodDust) matchedSources.push('青岚血丹丹核里的灰白微尘');
-          if (hasVeinSigil) matchedSources.push('青州地底逆阵剥落的落尘玉屑');
-          return `你的神识微微一震——那层固结在残佩上的惨白灵灰，与${matchedSources.join('、')}，气息竟一模一样！根本没有什么“羽化登仙”，当年谢家兄长连半步仙门都没踏进，人在转运井半空便化作了同源药渣！这一枚物证，彻底击穿了${s.truthClues.includes('clue_alliance_pact') ? '仙盟所谓“护界进贡”的谎言' : '三千年“白日登仙”的旧说'}。`;
+          if (hasBloodDust) matchedSources.push('青岚残烬速成丹里的灰白星屑');
+          if (hasVeinSigil) matchedSources.push('青州北麓古阵拾得的九霄落灰玉片');
+          return `你的神识微微一震——那层附在残佩上的微温灰屑，与${matchedSources.join('、')}，气息竟一模一样！根本不是什么邪毒死灰，而是彼岸先贤跨海寄回的家书星图余烬，偏被陆衡一伙贪婪执事私设高塔截留、胡乱研粉炼成伤基劣丹牟取暴利！`;
         }
-        return '细辨玉面那层冰冷惨白的灵灰，丹炉焦糊味呛得人反胃——那绝非寻常火焚之灰，而是修士元神与灵力被生生抽炼后的残渣！所谓飞升接引，人在半空便已被炼成药灰。';
+        return '细辨玉面那层微温灰白星屑，隐约竟能辨出半笔古篆家书与星轨折线——天机商行这批激进执事暗中截留九霄落灰、胡乱研粉炼成伤基劣丹，既断了三千年星海音信，又害苦了无数急于破境的散修！';
       },
       {
         when: (s) => s.flags.act3_chamber_mode === 'with_xie',
-        text: '谢无咎死死盯着那半块沾满灵灰的焦玉，指节攥得渗出血丝。良久，他站直脊背，声音冷得像淬了冰的铁：“周恪，你替天机商行害死我哥，如今还要拿全青州散修的救命药钱去讨好他们、换你那张避劫灰符。陆衡大管事就坐在这儿，但今天这笔账，百宝斋自己来清！”堂外已被数百闻讯赶来的青州商贾与散修团团围住，谢无咎暗中布下的阵器暗卫亦隐于廊外，喧声震天。',
+        text: '谢无咎死死盯着那半块沾满星灰的青玉，指节攥得微微发白。良久，他站直脊背，声音冷得像淬了冰的铁：“周恪，你为私利出卖我哥，让他被迫撞入古阵远赴星海、至今音讯全无；如今还要勾结陆衡拿全青州散修的救命药钱去牟暴利！陆大管事就坐在这儿，但今天这笔账，百宝斋自己来清！”堂外已被数百闻讯赶来的青州商贾与散修团团围住，谢无咎暗中布下的阵器护卫亦隐于廊外，喧声震天。',
       },
       {
         when: (s) => s.flags.act3_chamber_mode !== 'with_xie',
@@ -1767,14 +1769,14 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         id: 'chamber2_smash_ladder',
         label: (s) =>
           s.flags.act3_chamber_mode === 'with_xie' && !isXieHostile(s)
-            ? '当众揭穿老掌柜通敌血案，助谢无咎焚毁高利血契、开仓放药逼退金丹管事'
-            : '当众揭穿老掌柜通敌血案，焚毁高利血契并开仓放药逼退金丹管事',
+            ? '当众揭穿老掌柜通敌截灰劣迹，助谢无咎焚毁高利契、开仓放药逼退金丹管事'
+            : '当众揭穿老掌柜通敌截灰劣迹，焚毁高利契并开仓放药逼退金丹管事',
         subtext: (s) =>
           s.flags.act3_chamber_mode === 'with_xie' && !isXieHostile(s)
             ? '【商道蜕变】借满堂商贾与城外散修众目护身，放弃趁乱暴利，换九州商德、【九州灵脉契】与谢无咎真正脱胎换骨。'
             : '【商道清源】借满堂商贾与城外散修众目护身，放弃趁乱暴利，换九州商德与【九州灵脉契】。',
         insightTags: (s) => [
-          '得真相【转运井灵灰】',
+          '得秘闻【暗港星灰截留录】',
           '得【九州灵脉契】',
           '命格【商行死敌】',
           s.flags.act3_chamber_mode === 'with_xie' && !isXieHostile(s)
@@ -1812,7 +1814,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
                           : 'confidant',
                       setStage: 4,
                       chronicle:
-                        '百宝总账堂公审之夜，你陪他清理叛徒、当众焚毁高利血契平抑青州药荒。他收起兄长残佩，不再只做算计盈亏的暗市少东，立誓以商道护住九州人心。',
+                        '百宝总账堂公审之夜，你陪他清理叛徒、当众焚毁高利契平抑青州药荒。他收起兄长残佩，不再只做算计盈亏的暗市少东，立誓以商道护住九州人心、筑桥迎兄归来。',
                     },
                   }
                 : {}),
@@ -1826,15 +1828,15 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
                 : {}),
             },
             logSummary:
-              '于百宝总账堂揭穿内鬼与【转运井灵灰】铁证，开仓放药逼退天机金丹管事，获【九州灵脉契】。',
+              '于百宝总账堂揭穿内鬼与【暗港星灰截留录】铁证，开仓放药逼退天机金丹管事，获【九州灵脉契】。',
           };
         },
         outcome: [
-          '“启扉，请青州诸坊商贾、散修同听此账！”你挥剑斩断正门铁栓，高擎那半块覆满灵灰的残佩，与周恪勾结天机、囤药居奇的血契同举灯下。数百散修与各帮掌柜闻声蜂拥入庭，怒潮掀瓦。座上紫袍金丹大管事陆衡眸光骤寒。他本不把堂下筑基散修性命放在眼里，可真正令他投鼠忌器的，是一旦众目睽睽下血洗商帮、激起青州散修蜂拥焚毁城东暗港转运深井，断了本季上供定额，莫说梦寐以求的「避劫灰符」化作泡影，上界使者头一个便会先抽走他的元神填炉顶罪！权衡三息，陆衡终不敢妄动，唯冷哼拂袖，顺手击晕周恪灭其口舌，破空遁去。',
+          '“启扉，请青州诸坊商贾、散修同听此账！”你挥剑斩断正门铁栓，高擎那半块覆满星灰的残佩，与周恪勾结激进执事、囤药居奇的私契同举灯下。数百散修与各帮掌柜闻声蜂拥入庭，怒潮掀瓦。座上紫袍金丹大管事陆衡眸光骤寒——一旦众目睽睽下在此强行伤人、激起青州散修涌去拆毁城东暗港聚灰高塔并惊动仙盟执法堂与天机总号长老彻查，他暗中私截星灰、囤矿牟利的罪证必将彻底败露、身败名裂！权衡三息，陆衡终不敢妄动，唯冷哼拂袖，带走晕厥的周恪破空遁去。',
           (s) =>
             s.flags.chamber2_smash_with_xie
-              ? '尘嚣渐定，谢无咎亲取一叠逼杀无数散修的灵矿高利血契投诸炭盆，传令开百宝药仓平价放药，以解青州之荒。火光映其清瘦侧颜，他将兄长残佩纳回怀中，双手奉上【九州灵脉契】，沉声道：“昔日谢某以为，商道唯在握筹敛利、步步占先。今夜方知，若连苍生性命亦不能护，纵聚万金，不过替高天蓄薪耳。自今日始，百宝斋改立新律；这半壁商号，愿与君共持之。”'
-              : '堂内风波既平，百宝斋残存伙计齐齐揖首，感念你保全商号清名，奉上抄没叛徒私产所得【九州灵脉契】与灵石一百八十枚。青州药价一夜平抑，而天机商行必杀黑榜之上，自此亦镌上了你的名姓。',
+              ? '尘嚣渐定，谢无咎亲取一叠逼迫散修的灵矿高利契投诸炭盆，传令开百宝药仓平价放药，以解青州之荒。火光映其清瘦侧颜，他将兄长残佩纳回怀中，双手奉上【九州灵脉契】，沉声道：“昔日谢某以为，商道唯在握筹敛利、步步占先。今夜方知，若连公道与人心都守不住，纵聚万金又有何用？自今日始，百宝斋改立公契新律；将来更要聚九州商力去查明星海归路，把我哥接回家！这半壁商号，愿与君共持之。”'
+              : '堂内风波既平，百宝斋残存伙计齐齐揖首，感念你保全商号清名，奉上抄没叛徒私产所得【九州灵脉契】与灵石一百八十枚。青州药价一夜平抑，而天机激进执事的黑榜之上，自此亦记上了你的名姓。',
         ],
         outcomeContinueLabel: '踏过账堂余烬 · 返回青州',
         bridgeNote: '百宝总账堂公审落幕，你借众目大义逼退金丹管事并重立青州商序，手握【九州灵脉契】。',
@@ -1842,7 +1844,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
       },
       {
         id: 'chamber2_seize_ledger_deal',
-        label: '扣住总坛密账与灵灰残佩，当面逼天机金丹大管事交出【九纹凝丹丸】与【九州灵脉契】',
+        label: '扣住总坛密账与星灰残佩，当面逼天机金丹大管事交出【九纹凝丹丸】与【九州灵脉契】',
         subtext: (s) => evaluateCoercion(s, 'act3_tianji_goldcore').warningText,
         insightTags: (s) => {
           const ev = evaluateCoercion(s, 'act3_tianji_goldcore');
@@ -1850,7 +1852,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
             ? [
                 `底牌已成：${ev.leverageSummary}`,
                 s.relics.includes('golden_core_elixir') ? '凝丹丸易石共四百八十' : '得【九纹凝丹丸】+160石',
-                '得【九州灵脉契】与【转运井灵灰】',
+                '得【九州灵脉契】与【暗港星灰截留录】',
               ]
             : [
                 '【极险】境界悬殊！无死手/越阶杀招',
@@ -1865,7 +1867,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
                 timeMonths: 0,
                 setFlags: {
                   killed_by_silencing: true,
-                  silencing_killer: '天机商行青州金丹大管事陆衡',
+                  silencing_killer: '天机商行激进派金丹管事陆衡',
                   silencing_context: 'act3_chamber',
                   chamber2_coercion_result: 'killed',
                 },
@@ -1939,7 +1941,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
                       markSeen: true,
                       affectionDelta: 8,
                       setStage: 4,
-                      chronicle: `总账堂上你以${leveragePhrase}逼得金丹管事低头吐出凝丹丸与灵脉契，虽未当场报仇，却让他见识了真正的筹码博弈。`,
+                      chronicle: `总账堂上你以${leveragePhrase}逼得金丹管事低头吐出凝丹丸与灵脉契，让他见识了真正的筹码博弈。`,
                     },
                   }
                 : !s.companions.xie_wujiu.met
@@ -1957,7 +1959,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         outcome: [
           (s) => {
             if (s.flags.chamber2_coercion_result === 'killed') {
-              return '你举起沾灰残佩与私账副本，冷声要挟金丹大管事陆衡交出凝丹丸封口。紫袍金丹缓缓放下茶盏，像看一个笑话般笑了：“筑基小儿，外头没留死手、手里没越阶的剑，凭两页纸就想拿捏金丹？今日把你连同账本一道烧成灰，青州谁知晓井底事？”';
+              return '你举起沾灰残佩与私账副本，冷声要挟金丹大管事陆衡交出凝丹丸封口。紫袍金丹缓缓放下茶盏，像看一个笑话般笑了：“筑基小儿，外头没留死手、手里没越阶的剑，凭两页纸就想拿捏金丹？今日把你连同账本一道烧成灰，青州谁知晓暗港事？”';
             }
             if (s.flags.chamber2_coercion_result === 'escaped') {
               return '你高举残佩与账本欲逼对方低头，紫袍金丹陆衡却丝毫未见慌色，反而袖袍一震冷笑：“区区筑基，既无外网死手牵制，也无抗衡老夫之能，拿把柄威胁金丹就是找死！”浩瀚金丹威压轰然砸碎地板，一只赤紫灵掌瞬间拍穿你的护体灵光！';
@@ -1972,10 +1974,10 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
               !hasBaibaoSwitch;
             if (isCrowdOnly) {
               if (s.flags.chamber2_used_switch && s.flags.chamber2_used_power) {
-                return '陆衡杀意骤起，你却不退反进！腰间剑气轰然激荡，竟在对方金丹灵域里生生撕开一道缺口，同时扬声指向门外围堵的数百散修与商贾：“满城受过我施药恩情的青州散修与百宝伙计就在门外候着，一旦激起暴动焚毁暗港深井、断了本季上供，陆大管事不妨试试能不能在我一剑劈开堂门前悄无声息灭了我的口！”';
+                return '陆衡杀意骤起，你却不退反进！腰间剑气轰然激荡，竟在对方金丹灵域里生生撕开一道缺口，同时扬声指向门外围堵的数百散修与商贾：“满城受过我施药恩情的青州散修与百宝伙计就在门外候着，一旦闹开拆毁暗港聚灰塔、惊动仙盟执法堂彻查你私截星灰与囤矿黑账，陆大管事不妨试试能不能在我一剑劈开堂门前悄无声息灭了我的口！”';
               }
               if (s.flags.chamber2_used_switch) {
-                return '陆衡周身杀气暴涨，眼看就要挥袖灭口。你神色不动，反手亮出传声玉符指向门外人声鼎沸的长街：“论境界我接不住你一掌，可门外数百受过我施药恩情的青州散修与百宝伙计正盯着账堂动静。我若横死堂内，转运井灵灰与高利黑账片刻便会传遍全城，一旦群情激愤焚毁暗港深井、断了本季上供定额，你上头那位使者莫说赐什么避劫灰符，头一个便会抽你元神填炉！”';
+                return '陆衡周身杀气暴涨，眼看就要挥袖灭口。你神色不动，反手亮出传声玉符指向门外人声鼎沸的长街：“论境界我接不住你一掌，可门外数百受过我施药恩情的青州散修与百宝伙计正盯着账堂动静。我若横死堂内，聚灰高塔与私炼劣丹黑账片刻便会传遍全城，一旦仙盟与天机总号长老追查下来，陆大管事的位子怕是坐不到天明！”';
               }
             }
             const switchLabel = s.flags.act3_chamber_letter_switch
@@ -1986,12 +1988,12 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
               ? '青岚暗市多处茶楼的散抄死手回执'
               : '预先分寄九州多处茶楼的死手回执';
             if (s.flags.chamber2_used_switch && s.flags.chamber2_used_power) {
-              return `陆衡杀意骤起，你却不退反进！腰间剑气轰然激荡，竟在对方金丹灵域里生生撕开一道缺口，同时扬手弹出${switchLabel}：“子时前我若走不出这道门，转运井灵灰与上供黑账明天就传遍九州茶楼，一旦满城散修暴动毁井断供，你上头那位使者头一个便抽你元神填炉——陆大管事大可试试能不能在我催动传讯玉符前灭了我的口！”`;
+              return `陆衡杀意骤起，你却不退反进！腰间剑气轰然激荡，竟在对方金丹灵域里生生撕开一道缺口，同时扬手弹出${switchLabel}：“子时前我若走不出这道门，暗港聚灰塔与囤矿黑账明天就传遍九州茶楼，仙盟执法堂头一个查你——陆大管事大可试试能不能在我催动传讯玉符前灭了我的口！”`;
             }
             if (s.flags.chamber2_used_switch) {
-              return `陆衡周身杀气暴涨，眼看就要挥袖灭口。你神色不动，将${switchLabel}一一摊上桌面：“论境界我接不住你一掌，可我早在进门前便把灵灰样本与账底分寄多处暗桩，过子时未撤便自动传遍九州。一旦散修暴动毁井断了本季上供，莫说你的避劫灰符，上头那位使者头一个便会抽你元神填炉！”`;
+              return `陆衡周身杀气暴涨，眼看就要挥袖灭口。你神色不动，将${switchLabel}一一摊上桌面：“论境界我接不住你一掌，可我早在进门前便把星灰样本与账底分寄多处暗桩，过子时未撤便自动传遍九州。一旦仙盟与天机总号查办下来，陆大管事这些年暗截的油水怕是要连本带利吐个干净！”`;
             }
-            return '陆衡冷笑出手欲将你当场格杀，却在半空中骤然变色！你爆发出的越阶底蕴与太古锋芒竟硬生生接下他七成威压、反震碎其袖口玉佩！眼见短时间内拿不下你、反要闹得满城皆知毁了暗港转运，大管事脸色铁青地收掌回撤。';
+            return '陆衡冷笑出手欲将你当场格杀，却在半空中骤然变色！你爆发出的越阶底蕴与太古锋芒竟硬生生接下他七成威压、反震碎其袖口玉佩！眼见短时间内拿不下你、反要闹得满城皆知毁了暗港聚灰塔，大管事脸色铁青地收掌回撤。';
           },
           (s) => {
             if (s.flags.chamber2_coercion_result === 'killed') {
@@ -2018,7 +2020,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
                 : s.flags.chamber2_used_switch
                 ? switchWord
                 : '越阶底蕴';
-            return `陆衡目中阴鸷如淬毒锋刃，死死权衡了足足半炷香，终究忌惮毁井断供招致上界追责抽魂，咬牙挥手命人奉上【九纹凝丹丸】【九州灵脉契】与一百六十灵石换你暂封其口。待你带着筹码稳步踏出账堂，才真正体会到${basisDesc}的份量。${extra}`;
+            return `陆衡目中阴鸷如淬毒锋刃，死死权衡了足足半炷香，终究忌惮暗港私截星灰丑闻败露招致总号与仙盟追责，咬牙挥手命人奉上【九纹凝丹丸】【九州灵脉契】与一百六十灵石换你暂封其口。待你带着筹码稳步踏出账堂，才真正体会到${basisDesc}的份量。${extra}`;
           },
         ],
         outcomeContinueLabel: (s) =>
@@ -2053,7 +2055,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
       },
       {
         id: 'chamber2_ruthless_cut',
-        label: '趁账堂大乱直接接管周恪的黑矿契与囤积救命药，收割青州药荒暴利',
+        label: '趁账堂大乱直接接管周恪的黑矿契与囤积救命药，独吞青州药荒暴利',
         subtext: '冷酷务实的枭雄手腕，趁乱掠夺必遭金丹余劲震伤（须调息两月），且必与谢无咎彻底反目、令苏知微寒心。',
         insightTags: (s) => [
           s.relics.includes('golden_core_elixir') ? '凝丹丸易石共六百八十' : '得【九纹凝丹丸】+360灵石',
@@ -2091,7 +2093,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
                 ? {
                     su_zhiwei: {
                       affectionDelta: -15,
-                      chronicle: '听闻你在青州断脉药荒中接手高价囤药狠捞横财，她握紧药杵久久不语，眼神彻底黯淡下来。',
+                      chronicle: '听闻你在青州药荒中接手高价囤药狠捞横财，她握紧药杵久久不语，眼神彻底黯淡下来。',
                     },
                   }
                 : {}),
@@ -2104,12 +2106,12 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         outcome: [
           (s) =>
             s.flags.chamber2_elixir_converted
-              ? '堂外数百愤怒散修破门涌入，谢无咎布在暗处的阵器暗卫同时发难，将紫袍金丹大管事陆衡死死缠在正堂中央！陆衡金丹灵域骤然松动的那一息，你连半瞬犹豫也无，趁乱一剑击毙周恪夺走其囤药仓钥与库银，硬扛半缕外泄金丹余劲震伤经脉仍抢先脱身，闭关调息两月方才稳住气血，顺手转卖多余凝丹丸共掠六百八十灵石，任由青州高价药市沸反盈天。'
-              : '堂外数百愤怒散修破门涌入，谢无咎布在暗处的阵器暗卫同时发难，将紫袍金丹大管事陆衡死死缠在正堂中央！陆衡金丹灵域骤然松动的那一息，你连半瞬犹豫也无，趁乱击毙周恪、反手劈开内库夺走【九纹凝丹丸】与三百六十灵石囤药暴利，硬扛半缕外泄金丹余劲震伤经脉仍抄走一页转运井账底，借乱掠出青州府调息两月方稳！',
+              ? '堂外数百愤怒散修破门涌入，谢无咎布在暗处的阵器护卫同时发难，将紫袍金丹大管事陆衡死死缠在正堂中央！陆衡金丹灵域骤然松动的那一息，你连半瞬犹豫也无，趁乱击倒周恪夺走其囤药仓钥与库银，硬扛半缕外泄金丹余劲震伤经脉仍抢先脱身，闭关调息两月方才稳住气血，顺手转卖多余凝丹丸共掠六百八十灵石，任由青州高价药市沸反盈天。'
+              : '堂外数百愤怒散修破门涌入，谢无咎布在暗处的阵器护卫同时发难，将紫袍金丹大管事陆衡死死缠在正堂中央！陆衡金丹灵域骤然松动的那一息，你连半瞬犹豫也无，趁乱击倒周恪、反手劈开内库夺走【九纹凝丹丸】与三百六十灵石囤药暴利，硬扛半缕外泄金丹余劲震伤经脉仍抄走一页暗港聚灰塔账底，借乱掠出青州府调息两月方稳！',
           (s) =>
             s.flags.chamber2_ruthless_met_xie_before
-              ? '回望狼藉大堂，谢无咎捏着兄长焦裂残佩立在碎裂牌匾下，听见你掠走救命药仓银箱的动静猛然抬头。四目相接的刹那，他眼底最后一丝暖意熄灭，合拢玄铁折扇，扇骨扣得指节泛白：“你比周恪还狠。这笔人命账，我记下了。”'
-              : '袖中丹匣与灵石沉甸甸的。这乱世人人都在吃人，先把自己推上金丹高位，才配谈什么是非慈悲。',
+              ? '回望狼藉大堂，谢无咎捏着兄长焦裂残佩立在碎裂牌匾下，听见你掠走救命药仓银箱的动静猛然抬头。四目相接的刹那，他眼底最后一丝暖意熄灭，合拢玄铁折扇，扇骨扣得指节泛白：“你比周恪还狠。这笔账，我记下了。”'
+              : '袖中丹匣与灵石沉甸甸的。先把自己推上金丹高位，才配谈什么是非慈悲。',
         ],
         outcomeContinueLabel: '满载横财遁走 · 返回青州',
         bridgeNote: '你趁百宝内变发了一笔冷血药荒财，令谢无咎彻底反目，青州民间亦骂声四起。',
@@ -2146,22 +2148,26 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
           isSuAliveInAct3Hearth(s) && !s.flags.su_zhiwei_saved_longlife,
         text: (s) =>
           s.flags.su_zhiwei_stabilized
-            ? '竹篱小院比记忆里低矮了许多，墙角生满青苔。屋内炭炉烧得极旺，苏知微斜靠在青布软枕上，一头青丝早已尽数化白。她睁眼看清是你，嘴角轻轻弯起来：“当年你散尽灵石请老医、又耗真元替我续回这十余载安稳光阴，我才赶得及把青州无灵病案全部誊完。能再见你一面，我早已心满意足。”'
+            ? '竹篱小院比记忆里低矮了许多，墙角生满青苔。屋内炭炉烧得极旺，苏知微斜靠在青布软枕上，一头青丝早已尽数化白。她睁眼看清是你，嘴角轻轻弯起来：“当年你散尽灵石请老医、又耗真元替我续回这十余载安稳光阴，我才赶得及把青州凡俗病案全部誊完。能再见你一面，我早已心满意足。”'
             : '小院矮了，墙角生满青苔。炭炉烧得极旺，苏知微斜靠软枕，青丝尽白，瘦得像一截风干的桂枝，二十载光阴将她推至暮年，而你立在门框阴影里仍年轻得格格不入。她睁眼看清是你，唇角微弯：“还是当年模样。”',
+      },
+      {
+        when: (s) => isSuAliveInAct3Hearth(s) && s.relics.includes('star_qingnang_pill'),
+        text: '怀中那枚你在洞府青铜丹炉里文火炼出的【星海青囊丹】隐隐散发出一缕温润清冽的草木生息，竟与杏林院中满架干药遥相呼应。',
       },
       {
         when: (s) => !isSuAliveInAct3Hearth(s),
         text: (s) =>
           s.companions.su_zhiwei.met
-            ? '城外杏林医馆已空了多年。邻里老妪提起那位白首女医，说你在秘窟闭关的数十载里，她始终守着这间草庐整理无灵病案，直到油尽灯枯安然闭眼。如今屋里窗明几净，街坊日日来替她扫阶上香，药案上整齐码着她临终留给故人的医录与一只素布包着的玉印。'
-            : '城外杏林医馆已空了两年。邻里老妪告诉你，这里曾住着一位姓苏的凡尘女医，早年大疫时救活过半城百姓，后来又花二十年走遍青州各县记录无灵之人的病案，直到油尽灯枯才闭眼。如今屋里窗明几净，街坊日日来替她扫阶上香，药案上整齐码着她临终留下的医录与一只素布包着的玉印。',
+            ? '城外杏林医馆已空了多年。邻里老妪提起那位白首女医，说你在秘窟闭关的数十载里，她始终守着这间草庐整理青州凡俗病案，直到油尽灯枯安然闭眼。如今屋里窗明几净，街坊日日来替她扫阶上香，药案上整齐码着她临终留给故人的《青囊医典》与一只素布包着的玉印。'
+            : '城外杏林医馆已空了两年。邻里老妪告诉你，这里曾住着一位姓苏的凡尘女医，早年大疫时救活过半城百姓，后来又花二十年走遍青州各县记录凡人病案，直到油尽灯枯才闭眼。如今屋里窗明几净，街坊日日来替她扫阶上香，药案上整齐码着她临终留下的《青囊医典》与一只素布包着的玉印。',
       },
     ],
     choices: [
       {
         id: 'hearth1_bring_dew',
         label: '立刻取出怀中【九转延寿露】亲手喂她服下，替她续回三十载阳寿',
-        subtext: '纵然已近暮年，这瓶稀世地乳仍能替她洗去衰朽、延寿三十载；地乳药力霸道，无灵凡躯毕生只堪承此一瓶。',
+        subtext: '纵然已近暮年，这瓶稀世地乳仍能替她洗去衰朽、延寿三十载；地乳药力醇烈，没有灵根的凡躯毕生只堪承此一瓶。',
         visible: (s) =>
           isSuAliveInAct3Hearth(s) &&
           !s.flags.su_zhiwei_saved_longlife &&
@@ -2184,7 +2190,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
               affectionDelta: 30,
               setStance: 'bonded',
               chronicle:
-                '阔别多年重逢她已白发垂暮，你毫不吝惜取出【九转延寿露】为她逆天续命，药庐复见春色。',
+                '阔别多年重逢她已白发垂暮，你毫不吝惜取出【九转延寿露】为她续命三十载，药庐复见春色。',
             },
           },
           logSummary:
@@ -2212,20 +2218,20 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
               markSeen: true,
               affectionDelta: 14,
               chronicle:
-                '阔别多年你卸剑小住杏林一载，陪她将半生所记无灵医案整理成册。',
+                '阔别多年你卸剑小住杏林一载，陪她将半生所记《青囊医典》整理成册。',
             },
           },
-          logSummary: '多年重归青州杏林，卸剑陪伴苏知微小住一载，助其誊清无灵医卷。',
+          logSummary: '多年重归青州杏林，卸剑陪伴苏知微小住一载，助其誊清《青囊医典》。',
         },
         outcome: [
           (s) =>
             s.flags.su_zhiwei_saved_longlife
-              ? '这一年里你收起所有筑基真人的架子，晨起帮她替药童讲药性，傍晚坐于杏树下听她讲起这些年走遍青州乡野的见闻。她的嗓音沉静温暖，让你几乎忘了外头九州的血雨腥风。'
+              ? '这一年里你收起所有筑基真人的架子，晨起帮她替药童讲药性，傍晚坐于杏树下听她讲起这些年走遍青州乡野的见闻。她的嗓音沉静温暖，让你几乎忘了外头九州的风波喧嚣。'
               : '这一年里你哪儿也没去，日日守在炭炉旁替她煎药、读她写下的医案。她的精神一天比一天轻浅，却总强撑着笑意把最后几卷批注讲给你听，生怕漏掉半个紧要的字眼。',
         ],
         outcomeContinueLabel: (s) =>
           s.flags.su_zhiwei_saved_longlife
-            ? '待医卷终稿落定 · 细读无灵医典'
+            ? '待医卷终稿落定 · 细读《青囊医典》'
             : '待医卷终稿落定 · 听她最后嘱托',
         next: 'act3_arc_hearth_2',
       },
@@ -2246,7 +2252,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
               affectionDelta: 8,
             },
           },
-          logSummary: '阔别多年重访安康的苏知微，共饮陈皮热茶，约好待无灵医卷装订妥当再归。',
+          logSummary: '阔别多年重访安康的苏知微，共饮陈皮热茶，约好待《青囊医典》装订妥当再归。',
         },
         outcome: [
           '杏影落在补过三次的青瓷药碗边，你与苏知微并肩坐了半日。她身子康健，笑着催你先去把青州正事办妥：“书册最后两卷还要装订，等装订妥当你再来，我亲手交给你。”',
@@ -2263,7 +2269,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
             ? '对着故人清冷灵位焚香一拜，在寂静药庐通读她留下的二十载医卷'
             : '净手焚香拜过素未谋面的凡医灵位，在寂静药庐通读二十载遗稿',
         visible: (s) => !isSuAliveInAct3Hearth(s),
-        insightTags: ['耗时半载', '心境大增', '补得真相【无灵之盲区】'],
+        insightTags: ['耗时半载', '心境大增', '补得秘闻【凡人独免异毒之谜】'],
         effect: {
           timeMonths: 6,
           mind: 12,
@@ -2274,10 +2280,10 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
             su_zhiwei_passed: true,
           },
           logSummary:
-            '访青州城外已故凡医苏知微旧居，研读其耗尽二十载编成的无灵医录。',
+            '访青州城外已故凡医苏知微旧居，研读其耗尽二十载编成的《青囊医典》。',
         },
         outcome: [
-          '你在药庐静坐半载。泛黄纸页密密记着三千余例凡人病案，笔笔克制，末页却如惊雷炸响：灵枯与天幕异象专蚀有灵根者。唯彻底无灵之凡人，置身九霄之外。天眼看不见他们。',
+          '你在药庐静坐半载。泛黄纸页密密记着三千余例凡人病案，笔笔克制，末页却豁然点明关窍：暗坊漏出的残烬异气专扰身具灵根者，唯有天生没有灵根的寻常百姓不受牵连，更可借百草生息养气之法延年益寿。',
         ],
         outcomeContinueLabel: '翻至遗稿终卷 · 开启素布玉匣',
         next: 'act3_arc_hearth_2',
@@ -2288,7 +2294,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
   act3_arc_hearth_2: {
     id: 'act3_arc_hearth_2',
     act: 'act3',
-    title: '无灵归尘',
+    title: '青囊传灯',
     subtitle: '卷三 · 岁月与杏林（终章）',
     location: '青州城外 · 杏林药庐',
     checkpoint: true,
@@ -2297,36 +2303,94 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
       {
         when: (s) =>
           isSuAliveInAct3Hearth(s) && Boolean(s.flags.su_zhiwei_saved_longlife),
-        text: '午后日影斜斜铺满小院。银丝挽髻的苏知微从樟木箱底捧出一只青布包袱，解开来是一套手抄的无灵医典与一枚温润如脂的玉印【无灵归尘印】。她微笑着放进你掌心：“这二十年我翻遍青州旧志，又在一口枯井里拓出半块前朝无灵古碑，才明白凡人无灵根从不是老天亏待，反倒是护身符。这枚玉印里嵌着半块古碑「斥灵沉石」残玉，天生能湮灭周身灵机波动，带上它，日后纵使站在九霄之下，也别忘了凡尘还有一盏灯等你回家。”',
+        text: '午后日影斜斜铺满小院。银丝挽髻的苏知微从樟木箱底捧出一只青布包袱，解开来是一套手抄的《青囊医典》与一枚温润如脂的玉印【藏息古印】。她微笑着放进你掌心：“这二十年我翻遍青州旧志，又在一口枯井里拓出半块前朝青州古碑，才明白天生没有灵根从不是老天亏待，反倒令凡人独享草木生息的安宁。这枚玉印里嵌着半块古碑沉石残玉，天生能抚平周身灵气波动、敛尽锋芒，带上它，日后纵使站在云海之上，也别忘了山脚下还有一盏灯等你回家。”',
       },
       {
         when: (s) =>
           isSuAliveInAct3Hearth(s) && !s.flags.su_zhiwei_saved_longlife,
         text: [
           '那一夜，青州的风很静。炉火快熄了，只剩几点暗红，映在她枯瘦的指节上。灯花偶尔轻轻一爆，屋里便更静一分。',
-          '苏知微已连抬手的力气都快没了。可她还是把那枚【无灵归尘印】塞进了你掌心。玉印很暖。暖得让你心里发疼。',
-          '“仙界是什么样子，我没见过。”她的声音很轻，轻得像怕惊灭了案头那盏灯，“可青州凡人的命，我记了二十年。天上的眼睛很大，却看不见没有灵根的人。”',
-          '她停了停，喘过一口极浅的气，忽然看着你笑了一下。那笑容很淡，却像二十年前一样干净。“{{name}}，拿着这枚印。替我去看一眼。看一眼头顶没有天门压着的世道，究竟是什么样子。”',
+          '苏知微已连抬手的力气都快没了。可她还是把那枚【藏息古印】塞进了你掌心。玉印很暖。暖得让你心里发疼。',
+          '“星海是什么样子，我没见过。”她的声音很轻，轻得像怕惊灭了案头那盏灯，“可青州凡人的命，我记了二十年。没有灵根的人虽修不得飞剑，也能凭草木温良把人间灯火一盏盏续下去。”',
+          '她停了停，喘过一口极浅的气，忽然看着你笑了一下。那笑容很淡，却像二十年前一样干净。“{{name}}，拿着这枚印。替我去看一眼。看一眼灵潮复涌、安宁清朗的九州，究竟是什么样子。”',
           '你的喉咙像被炭灰堵住了，一个字也说不出。她好像看出来了。那只瘦得只剩骨节的手，轻轻拍了拍你手背。“别难过。”她说，“临走前，灯还亮着，你还在我眼前坐着。”',
           '她的声音低下去，几乎融进夜风里。“人活一世，还能求什么？”',
         ],
       },
       {
         when: (s) => !isSuAliveInAct3Hearth(s),
-        text: '医录终卷之下压着一只蓝布包袱，里面是一枚雕着杏花纹的温润玉印【无灵归尘印】，随印附着一张端正小楷笺纸：“长生高门专猎灵根，独遗无灵凡血。今刻前朝枯井古碑之玉成印，留赠后来有心人，愿护人间烟火不灭。青州医女苏知微绝笔。”',
+        text: '医录终卷之下压着一只蓝布包袱，里面是一枚雕着杏花纹的温润玉印【藏息古印】，随印附着一张端正小楷笺纸：“天地草木同源，凡人虽天生没有灵根，亦自有养气生息之道。今刻前朝青州古碑之玉成印，留赠后来有心人，愿护人间烟火不灭。青州医女苏知微绝笔。”',
       },
     ],
     choices: [
       {
+        id: 'hearth2_qingnang_immortal_dao',
+        label: '【青囊证道】取出洞府亲炼的【星海青囊丹】，与她共参《青囊医典》草木养息之道',
+        subtext:
+          '隐藏至臻机缘：消耗【星海青囊丹】，不强求传统灵根，助苏知微以医道感应天地草木生机、延寿数百载，此后卷四至卷六长生同行！',
+        visible: (s) =>
+          isSuAliveInAct3Hearth(s) && s.relics.includes('star_qingnang_pill'),
+        requirement: {
+          custom: (s) =>
+            s.flags.su_zhiwei_saved_longlife
+              ? { ok: true }
+              : {
+                  ok: false,
+                  reason: '须先以【九转延寿露】洗去其肺腑沉疴，方能安然承纳星海青囊丹气',
+                },
+        },
+        insightTags: [
+          '隐藏机缘【青囊证道】',
+          '消耗【星海青囊丹】',
+          '得【藏息古印】与长生同行',
+        ],
+        effect: {
+          timeMonths: 24,
+          removeRelics: ['star_qingnang_pill'],
+          mind: 22,
+          worldly: 16,
+          righteous: 10,
+          addRelics: ['mortal_hearth_talisman'],
+          addTags: ['mortal_keeper', 'su_medical_dao'],
+          addTruthClues: ['clue_mortal_blindspot'],
+          completeThreads: ['thread_act3_hearth'],
+          setFlags: {
+            act3_hearth_done: true,
+            su_zhiwei_immortal_dao: true,
+          },
+          companionUpdates: {
+            su_zhiwei: {
+              markSeen: true,
+              affectionDelta: 28,
+              setStance: 'bonded',
+              setStage: 4,
+              chronicle:
+                '你携洞府亲炼的【星海青囊丹】赴杏林与她共参《青囊医典》两载，她未生传统灵根，却以医道契合百草生息而延寿数百载，从此打破仙凡寿限、与你共赴漫漫仙途。',
+            },
+          },
+          logSummary:
+            '以洞府亲炼【星海青囊丹】助苏知微悟通【青囊证道】，不借传统灵根而以医道延寿数百载，收下【藏息古印】共赴星途！',
+        },
+        outcome: [
+          '你没有急着接过玉印，而是自袖中取出一只青玉小匣。匣盖轻启，一枚在洞府青铜丹炉里以清心草、地脉灵膏文火慢炼而成的【星海青囊丹】跃然灯下，满院杏枝竟随之无风轻颤，吐出一缕清冽春息！',
+          '“世人总说没有灵根便无缘长生，可《青囊医典》里写得明白——草木百药本就日夜吐纳天地清气。”你陪着苏知微在杏林静坐两载，将温和无霸气的丹力化作春风徐徐引过百草经络。她并未生出杀伐用的修士灵根，体内却如春日老杏抽芽般凝出一缕绵长温润的「青囊生息」——鬓边银霜悄然退去，眉目澄澈如昔，寿元竟足可绵延数百载！',
+          '两载春风落尽，苏知微将【藏息古印】郑重系回你腰间，笑得眼眶微红却神采飞扬：“既借医道寻到了这数百载光阴，往后九州风浪、沧溟星海，我都陪你慢慢看。”',
+        ],
+        outcomeContinueLabel: '执手青囊证道 · 返回青州风云',
+        bridgeNote:
+          '【星海青囊丹】助苏知微悟通【青囊证道】，从此打破凡俗寿限、与你共看数百载山河星海！',
+        next: 'act3_hub',
+      },
+      {
         id: 'hearth2_accept_healthy',
         label: (s) =>
           s.truthClues.length >= 3 || s.truthClues.includes('clue_changming_night')
-            ? '郑重收下【无灵归尘印】与医典，约她待斩断天门之日再回杏林赏花'
-            : '郑重收下【无灵归尘印】与医典，约她待厘清九霄迷局之日再回杏林赏花',
+            ? '郑重收下【藏息古印】与《青囊医典》，约她待星海归途大明再回杏林赏花'
+            : '郑重收下【藏息古印】与《青囊医典》，约她待厘清九霄迷局之日再回杏林赏花',
         visible: (s) =>
           isSuAliveInAct3Hearth(s) && Boolean(s.flags.su_zhiwei_saved_longlife),
         insightTags: [
-          '得【无灵归尘印】',
+          '得【藏息古印】',
           '命格【红尘守灯人】',
           '苏知微安康留青州',
         ],
@@ -2345,28 +2409,28 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
               affectionDelta: 20,
               setStage: 4,
               chronicle:
-                '银发康健之时将毕生无灵医典与【无灵归尘印】交托于你，仍守杏林静待你功成归来。',
+                '银发康健之时将毕生《青囊医典》与【藏息古印】交托于你，仍守杏林静待你功成归来。',
             },
           },
           logSummary:
-            '自安康的苏知微手中接过【无灵归尘印】与二十载医典，身承【红尘守灯人】之愿。',
+            '自安康的苏知微手中接过【藏息古印】与《青囊医典》，身承【红尘守灯人】之愿。',
         },
         outcome: [
-          '你双手接过那枚犹带她体温的【无灵归尘印】，贴身收进衣襟。印心嵌着的那块上古斥灵沉石温润微沉，天生湮灭周身灵机波动，瞬间将你凌厉的筑基灵压尽数化得柔和内敛，连神识扫过都宛如寻常凡人。',
+          '你双手接过那枚犹带她体温的【藏息古印】，贴身收进衣襟。印心嵌着的那块古碑沉石温润微沉，瞬间将你凌厉的筑基灵压尽数化得柔和内敛，连神识扫过都宛如寻常凡人。',
           '辞行出篱时，苏知微站在满树疏朗杏影下朝你挥手，身影沉静从容。你回头看了很久，才御剑直上青云。这一次，你身后有灯火，更有归处。',
         ],
-        outcomeContinueLabel: '怀揣无灵玉印 · 返回青州风云',
+        outcomeContinueLabel: '怀揣藏息古印 · 返回青州风云',
         bridgeNote:
-          '苏知微康健如昔，你携她托付的【无灵归尘印】回到局中，道心愈发坚定温润。',
+          '苏知微康健如昔，你携她托付的【藏息古印】回到局中，道心愈发坚定温润。',
         next: 'act3_hub',
       },
       {
         id: 'hearth2_farewell_passing',
-        label: '守她于静夜安然离世，葬于杏树之下，携【无灵归尘印】继续问道',
+        label: '守她于静夜安然离世，葬于杏树之下，携【藏息古印】继续问道',
         visible: (s) =>
           isSuAliveInAct3Hearth(s) && !s.flags.su_zhiwei_saved_longlife,
         insightTags: [
-          '得【无灵归尘印】',
+          '得【藏息古印】',
           '命格【红尘守灯人】',
           '心境巨幅蜕变',
         ],
@@ -2390,19 +2454,19 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
               silentNotice: true,
               setStage: 4,
               chronicle:
-                '青州静夜安然闭目，将毕生无灵医典与【无灵归尘印】托付于你，长眠杏林树下。',
+                '青州静夜安然闭目，将毕生《青囊医典》与【藏息古印】托付于你，长眠杏林树下。',
             },
           },
           logSummary:
-            '伴苏知微走完最后一程，葬之于青州杏树下，携【无灵归尘印】独行长生。',
+            '伴苏知微走完最后一程，葬之于青州杏树下，携【藏息古印】独行长生。',
         },
         outcome: [
           '天明之前，炭炉化作一捧白灰，握在你掌心的那只手彻底凉了下去。她的眉眼十分安详，仿佛只是忙碌二十年后终于睡了一个好觉。',
-          '你没有动用法术，亲手在院中老杏树下掘土立碑，刻下「青州医女苏知微之墓」九字。夜风拂过满院杏枝，你在坟前坐了一整夜，将她留下的【无灵归尘印】系于腰间。凡尘一灯已熄，那把火，从此烧在你胸口里。',
+          '你没有动用法术，亲手在院中老杏树下掘土立碑，刻下「青州医女苏知微之墓」九字。夜风拂过满院杏枝，你在坟前坐了一整夜，将她留下的【藏息古印】系于腰间。凡尘一灯已熄，那把火，从此烧在你胸口里。',
         ],
         outcomeContinueLabel: '拜别孤坟 · 重返九州',
         bridgeNote:
-          '静夜里你亲手安葬了苏知微，腰间【无灵归尘印】温热依旧，心境在巨痛中澄明如铁。',
+          '静夜里你亲手安葬了苏知微，腰间【藏息古印】温热依旧，心境在巨痛中澄明如铁。',
         next: 'act3_hub',
       },
       {
@@ -2432,7 +2496,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         outcome: [
           (s) =>
             s.truthClues.length >= 3 || s.truthClues.includes('clue_changming_night')
-              ? '你望向窗外摇曳的杏影与山风，忽然解下佩剑轻轻靠在门扉旁。什么金丹大道，什么三千年天门骗局，都抵不过眼前这一炉药火。'
+              ? '你望向窗外摇曳的杏影与山风，忽然解下佩剑轻轻靠在门扉旁。什么金丹大道，什么三千年星海远途，都抵不过眼前这一炉药火。'
               : '你望向窗外摇曳的杏影与山风，忽然解下佩剑轻轻靠在门扉旁。什么金丹大道，什么九霄仙途疑云，都抵不过眼前这一炉药火。',
           '你运功将一身筑基灵液缓缓散入大地，任由容颜自此随凡人一同生出风霜。握住她的手时，她先是一怔，随后泪光盈盈地靠进你怀里。从此长生路上少了一名真人，青州杏林多了一对白首之人。',
         ],
@@ -2443,10 +2507,10 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         id: 'hearth2_inherit_stranger',
         label: (s) =>
           s.companions.su_zhiwei.met
-            ? '对着故人空庐深深三揖，收下【无灵归尘印】与医典誓护人间火种'
-            : '对着空庐深深三揖，收下【无灵归尘印】与医典誓护凡尘火种',
+            ? '对着故人空庐深深三揖，收下【藏息古印】与《青囊医典》誓护人间火种'
+            : '对着空庐深深三揖，收下【藏息古印】与《青囊医典》誓护凡尘火种',
         visible: (s) => !isSuAliveInAct3Hearth(s),
-        insightTags: ['得【无灵归尘印】', '命格【红尘守灯人】', '心境大增'],
+        insightTags: ['得【藏息古印】', '命格【红尘守灯人】', '心境大增'],
         effect: {
           mind: 16,
           worldly: 10,
@@ -2460,56 +2524,56 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
             act3_hearth_done: true,
           },
           logSummary:
-            '承接青州故医苏知微遗物【无灵归尘印】与无灵医典，自此身负守灯之念。',
+            '承接青州故医苏知微遗物【藏息古印】与《青囊医典》，自此身负守灯之念。',
         },
         outcome: [
           (s) =>
             s.companions.su_zhiwei.met
-              ? '灯油添满了。收好【无灵归尘印】与整套无灵医典，当年那位手稳心静的故人竟凭二十载笔墨窥破高天盲区，叫你对着空庐久久难言。'
-              : '灯油添满了。收好【无灵归尘印】与整套无灵医典，素未谋面的凡人女医竟凭二十载笔墨窥破高天盲区，叫你对着空庐久久难言。',
+              ? '灯油添满了。收好【藏息古印】与整套《青囊医典》，当年那位手稳心静的故人竟凭二十载笔墨悟出草木生息与凡人独免异毒之理，叫你对着空庐久久难言。'
+              : '灯油添满了。收好【藏息古印】与整套《青囊医典》，素未谋面的凡人女医竟凭二十载笔墨悟出草木生息与凡人独免异毒之理，叫你对着空庐久久难言。',
           '走出杏林回望那座简朴药庐，你心中多了一份沉甸甸的承诺。',
         ],
-        outcomeContinueLabel: '携遗印北返 · 回到青州风云',
+        outcomeContinueLabel: '携古印北返 · 回到青州风云',
         bridgeNote:
-          '自青州旧药庐得【无灵归尘印】与无灵医典，你对天门之外的破局之道已隐隐明悟。',
+          '自青州旧药庐得【藏息古印】与《青囊医典》，你对九州生息之道已隐隐明悟。',
         next: 'act3_hub',
       },
     ],
   },
 
-  // ==================== 暗线四：长明古战场寻木（苍溟线） ====================
+  // ==================== 暗线四：长明古星台寻木（苍溟线） ====================
   act3_arc_soul_1: {
     id: 'act3_arc_soul_1',
     act: 'act3',
-    title: '古战荒泽',
-    subtitle: '卷三 · 长明遗烬（上）',
-    location: '青州西北 · 长明古战场外泽',
+    title: '古星荒泽',
+    subtitle: '卷三 · 长明遗迹（上）',
+    location: '青州西北 · 长明古星台外泽',
     paragraphs: [
       (s) =>
         s.truthClues.includes('clue_changming_night')
-          ? '青州西北三百里的黑水荒泽，正是三千年前长明元年九位剑尊陨落的古战场。焦黑泥沼里斜插着数不清的熔断巨剑，天空终年压着一层铅灰瘴雾，连筑基修士的神识探出百丈都会如泥牛入海。'
-          : '青州西北三百里的黑水荒泽，传闻是三千年前长明旧纪一场惊天古战遗下的废墟。焦黑泥沼里斜插着数不清的熔断巨剑，天空终年压着一层铅灰瘴雾，连筑基修士的神识探出百丈都会如泥牛入海。',
-      '瘴雾退了。沼泽中央露出一座死柏孤岛，岛心焦黑枯柏裂缝间隐约透出墨玉似的【千年养魂木】，南岸三名太乙丹谷与外宗筑基修士早已抢先扎营，正催动阵旗试探沼中残存的古剑阵。',
-      '绕行北岸残碑时，你忽然在一块半沉石碑背面发现一道极新的剑痕，旁边卡着一枚沾泥的青铜残牌，正面刻着「斩天」二字古篆。近半年里，竟有自称「斩天会」的神秘人先来此地勘察过古阵走位。',
+          ? '青州西北三百里的黑水荒泽，正是三千年前长明元年诸位剑尊留守护阵、抵御星海罡风的古星台遗址。泽间焦石上斜插着数不清的旧剑，上空常年浮着一层迷蒙星雾，连筑基修士的神识探出百丈都会受阵纹折射。'
+          : '青州西北三百里的黑水荒泽，传闻是三千年前长明旧纪一座接引古星台崩塌后遗下的废墟。泽间焦石上斜插着数不清的古剑，上空常年浮着一层迷蒙星雾，连筑基修士的神识探出百丈都会受阵纹折射。',
+      '星雾退了。沼泽中央露出一座墨柏孤岛，岛心枯柏裂缝间隐约透出墨玉似的【千年养魂木】，南岸三名太乙丹谷与外宗筑基修士早已抢先扎营，正催动阵旗试探泽中残存的古护山剑阵。',
+      '绕行北岸残碑时，你忽然在一块半沉石碑背面发现一道极新的剑痕，旁边卡着一枚沾泥的青铜星牌，正面刻着「问星」二字古篆与三道星轨折线。近半年里，竟有自称「问星会」的神秘奇士先来此地测绘过古阵走位。',
       {
         when: (s) => s.companions.cang_ming.met && !isCangMingHostile(s),
-        text: '怀中【焦黑断玉】骤然发出清越低鸣。苍溟的虚影沉沉叹道：“三千年了，当年我那帮蠢同袍的剑意还没散干净……至于那块‘斩天’铜牌，哼，历代不肯认命的小辈总爱用这两个字。别急着跟南岸那群蠢货硬拼，暮雾要合拢了，待两月后满月大潮雾退，我带你走生门直取养魂木！”',
+        text: '怀中【焦黑断玉】骤然发出清越低鸣。苍溟的虚影沉沉叹道：“三千年了，当年我那帮师兄留下的护阵剑意还没散干净……至于那块‘问星’铜牌，哼，历代仰望星空、不肯甘心枯等的小辈总爱聚成这等隐会。别急着跟南岸那群人硬拼，暮雾要合拢了，待满月大潮雾退，我带你走生门直取养魂木！”',
       },
       {
         when: (s) => s.companions.cang_ming.met && isCangMingHostile(s),
-        text: '怀中【焦黑断玉】微震一瞬，传出一声淬冰似的嗤笑：“三千年旧冢，倒让个工于心计的小辈摸进来了。岛心养魂木就在那儿，本座倒要瞧瞧，离了我指路，你敢不敢往南岸剑煞坑里踩。”',
+        text: '怀中【焦黑断玉】微震一瞬，传出一声清冷嗤笑：“三千年旧星台，倒让你摸进来了。岛心养魂木就在那儿，本座倒要瞧瞧，离了我指路，你敢不敢往南岸剑阵坑里踩。”',
       },
       {
         when: (s) => !s.companions.cang_ming.met,
-        text: '你俯身拾起那块「斩天」铜牌，指腹抚过碑旁密密麻麻的阵位刻痕，隐约察觉碑底泥缝中还埋着一缕奇异剑息。天色骤暗，荒泽瘴雾重新翻涌合拢，南岸大宗修士也只能鸣金退回坡顶扎营，双方都须等两月后满月大潮雾退再决胜负。',
+        text: '你俯身拾起那块「问星」铜牌，指腹抚过碑旁密密麻麻的阵位刻痕，隐约察觉碑底泥缝中还埋着一缕奇异剑息。天色骤暗，荒泽星雾重新翻涌合拢，南岸大宗修士也只能鸣金退回坡顶扎营，双方都须等满月大潮雾退再决胜负。',
       },
     ],
     choices: [
       {
         id: 'soul1_follow_cangming',
-        label: '依苍溟指点的三千年前残阵生门记熟沼路，并拓下斩天会暗记',
+        label: '依苍溟指点的三千年前残阵生门记熟沼路，并拓下问星会星轨暗记',
         visible: (s) => s.companions.cang_ming.met && !isCangMingHostile(s),
-        insightTags: ['苍溟好感', '得斩天会线索', '决战先机'],
+        insightTags: ['苍溟好感', '得问星会线索', '决战先机'],
         effect: {
           might: 8,
           mind: 8,
@@ -2524,19 +2588,19 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
               markSeen: true,
               affectionDelta: 12,
               chronicle:
-                '共临长明古战场荒泽，他隔着三千年重见故友遗剑，指点你记熟残阵生门以夺养魂木。',
+                '共临长明古星台荒泽，他隔着三千年重见故友遗剑，指点你记熟残阵生门以夺养魂木。',
             },
           },
           logSummary:
-            '探查长明古战场荒泽，得苍溟指点摸清生门，并发现神秘组织「斩天会」遗留铜牌。',
+            '探查长明古星台荒泽，得苍溟指点摸清生门，并发现隐世测星组织「问星会」遗留铜牌。',
         },
         outcome: [
-          '暮雾漫过膝盖前，你照着苍溟口述的三千年前古阵方位，在羊皮纸上标出七处绝不可踏入的剑煞暗坑，顺手收起那枚刻着「斩天」二字的青铜残牌。',
-          '苍溟沉默良久，低声道：“拿到养魂木，等结成金丹便真有几分替我重塑肉身的希望。先退回青州养精蓄锐，两月后满月，本座陪你杀上孤岛。”',
+          '暮雾漫过膝盖前，你照着苍溟口述的三千年前古阵方位，在羊皮纸上标出七处绝不可踏入的剑阵暗坑，顺手收起那枚刻着「问星」二字的青铜星牌。',
+          '苍溟沉默良久，低声道：“拿到养魂木，等结成金丹便真有几分替我重塑肉身的希望。先退回青州养精蓄锐，待满月雾退，本座陪你登岛。”',
         ],
         outcomeContinueLabel: '收图退避暮雾 · 返回青州整备',
         bridgeNote:
-          '长明古战场生门与「斩天会」暗记皆已到手，只待两月后满月雾退便登岛夺取【千年养魂木】。',
+          '长明古星台生门与「问星会」暗记皆已到手，只待满月雾退便登岛夺取【千年养魂木】。',
         next: 'act3_hub',
       },
       {
@@ -2567,18 +2631,18 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
             '以筑基神识压制断玉残魂逼出古阵生门，与苍溟之间裂痕加深。',
         },
         outcome: [
-          '“你指哪步我便踩哪步，真把我当牵线傀儡？”你指腹并拢，筑基灵压化作寒针顺着断玉裂纹刺入，冷冷锁住那缕青衣残魂，逼他将七处杀阵死门与碑旁残记逐一印证。',
-          '苍溟闷哼一声，笑声冷得像荒泽黑水：“羽翼已丰，开始防着老祖宗了？好，死门我全报给你。两月后满月登岛，你自己掂量。”断玉青光骤暗，再不吐半字。',
+          '“你指哪步我便踩哪步，真把我当牵线傀儡？”你指腹并拢，筑基灵压化作寒针顺着断玉裂纹刺入，冷冷锁住那缕青衣残魂，逼他将七处阵门死位与碑旁残记逐一印证。',
+          '苍溟闷哼一声，笑声冷得像荒泽寒水：“羽翼已丰，开始防着老祖宗了？好，死门我全报给你。满月登岛，你自己掂量。”断玉青光骤暗，再不吐半字。',
         ],
         outcomeContinueLabel: '冷收断玉与铜牌 · 返回青州',
         bridgeNote:
-          '你强压断玉逼出古战场生门，却也在与苍溟之间埋下难以消弭的冷隙。',
+          '你强压断玉逼出古星台生门，却也在与苍溟之间埋下难以消弭的冷隙。',
         next: 'act3_hub',
       },
       {
         id: 'soul1_study_zhantian_mark',
-        label: '趁雾合前拓下残碑上斩天会留下的阵位图，先退回青州备齐护身符',
-        insightTags: ['心境大增', '得斩天会线索', '决战先机'],
+        label: '趁雾合前拓下残碑上问星会留下的阵位图，先退回青州备齐护身符',
+        insightTags: ['心境大增', '得问星会线索', '决战先机'],
         effect: {
           mind: 10,
           renown: 4,
@@ -2589,20 +2653,20 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
             act3_found_zhantian_lead: true,
           },
           logSummary:
-            '于长明古战场残碑拓下「斩天会」遗留古阵走位图，为夺取千年养魂木做好万全筹备。',
+            '于长明古星台残碑拓下「问星会」遗留古阵走位图，为夺取千年养魂木做好万全筹备。',
         },
         outcome: [
-          '那位先你一步来过的「斩天会」前辈极通阵道，碑背寥寥十几道剑痕，便把沼泽死门点得一清二楚。你迅速拓印入纸，收好青铜残牌，在黑雾彻底吞没沼面之前安然折返。',
+          '那位先你一步来过的「问星会」前辈极通星阵之道，碑背寥寥十几道剑痕，便把沼泽死门点得一清二楚。你迅速拓印入纸，收好青铜星牌，在迷雾彻底吞没沼面之前安然折返。',
         ],
         outcomeContinueLabel: '收好阵位拓图 · 返回青州',
         bridgeNote:
-          '你在古战场觅得「斩天会」留下的走位拓图，两月后满月登岛抢夺养魂木已占尽先机。',
+          '你在古星台觅得「问星会」留下的走位拓图，满月登岛抢夺养魂木已占尽先机。',
         next: 'act3_hub',
       },
       {
         id: 'soul1_probe_rivals',
         label: '趁南岸宗门修士收阵懈怠，突袭外围哨修逼退对手并抢下一袋灵砂',
-        insightTags: ['灵石90', '修为大增', '得斩天会线索'],
+        insightTags: ['灵石90', '修为大增', '得问星会线索'],
         effect: {
           might: 10,
           spiritStones: 90,
@@ -2613,15 +2677,15 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
             act3_found_zhantian_lead: true,
           },
           logSummary:
-            '于长明古战场外围突袭宗门哨修夺得九十灵石，并拾获「斩天会」青铜残牌。',
+            '于长明古星台外围突袭宗门哨修夺得九十灵石，并拾获「问星会」青铜星牌。',
         },
         outcome: [
-          '你藏身雾中连出两剑，轻松掀翻两名落在队尾的宗门哨修，顺手抄走他们腰间价值九十灵石的采矿灵砂与那枚碑旁「斩天」铜牌，不等对方主将赶来便借暮雾飘然远遁。',
-          '南岸营地顿时警钟大作。两月后满月再登孤岛，对方必然严阵以待，可你气势已压过他们一头。',
+          '你藏身雾中连出两剑，轻松掀翻两名落在队尾的宗门哨修，顺手抄走他们腰间价值九十灵石的采矿灵砂与那枚碑旁「问星」铜牌，不等对方主将赶来便借暮雾飘然远遁。',
+          '南岸营地顿时警钟大作。满月再登孤岛，对方必然严阵以待，可你气势已压过他们一头。',
         ],
         outcomeContinueLabel: '满载遁入暮雾 · 返回青州',
         bridgeNote:
-          '你在长明荒泽先声夺人斩获灵砂，并发现了「斩天会」行踪，两月后满月便要决战孤岛。',
+          '你在长明荒泽先声夺人斩获灵砂，并发现了「问星会」行踪，满月便要决战孤岛。',
         next: 'act3_hub',
       },
     ],
@@ -2631,24 +2695,24 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
     id: 'act3_arc_soul_2',
     act: 'act3',
     title: '千年养魂木',
-    subtitle: '卷三 · 长明遗烬（终章）',
-    location: '长明古战场 · 黑柏孤岛',
+    subtitle: '卷三 · 长明遗迹（终章）',
+    location: '长明古星台 · 黑柏孤岛',
     checkpoint: true,
-    checkpointLabel: '卷三 · 古战场争木',
+    checkpointLabel: '卷三 · 古星台争木',
     paragraphs: [
-      '满月悬于黑水荒泽上空，常年不散的铅灰瘴雾如潮水般向两侧分开。枯柏孤岛彻底显露在清冷月色下，岛心那截【千年养魂木】散发着柔和清冽的墨玉光华，吸一口便觉识海神清气爽。',
-      '南岸三名宗门筑基修士率先踏沼强冲，却误触泥下埋藏三千年的剑煞残阵！瞬间数道淡金劫火夹杂凄厉剑鸣冲天而起，将领头那名丹谷执事震得嘴角溢血，整座孤岛剑气乱窜、危如累卵。',
+      '满月悬于黑水荒泽上空，常年不散的星雾如潮水般向两侧分开。枯柏孤岛彻底显露在清冷月色下，岛心那截【千年养魂木】散发着柔和清冽的墨玉光华，吸一口便觉识海神清气爽。',
+      '南岸三名宗门筑基修士率先踏沼强冲，却误触泥下埋藏三千年的护台古剑阵！瞬间数道淡金剑辉夹杂清越剑鸣冲天而起，将领头那名丹谷执事震得嘴角溢血，整座孤岛剑气纵横。',
       {
         when: (s) => Boolean(s.flags.act3_soul_advantage),
-        text: '亏得你两月前早已记熟古阵七处生门死位，眼下立于北岸青石之上竟未受半缕剑煞波及，进退节奏尽在掌中。',
+        text: '亏得你早先记熟古阵七处生门死位，眼下立于北岸青石之上竟未受半缕剑气波及，进退节奏尽在掌中。',
       },
       {
         when: (s) => Boolean(s.flags.act3_soul_rivals_alert),
-        text: '南岸丹谷执事瞥见你现身，眼神登时如毒蛇般锁来。两月前那场外围夜袭令他们早早张开了护阵铜铃，却也在仓促变阵间漏出了坎位破绽。',
+        text: '南岸丹谷执事瞥见你现身，眼神登时冷厉锁来。先前那场外围夜袭令他们早早张开了护阵铜铃，却也在仓促变阵间漏出了坎位破绽。',
       },
       {
         when: (s) => s.companions.cang_ming.met && !isCangMingHostile(s),
-        text: '苍溟的声音在识海里骤然高昂：“就是现在！左踏坎位借我当年那道断剑余气镇压劫火，直接去劈枯柏木心！这群蠢货懂什么叫养魂木！”',
+        text: '苍溟的声音在识海里骤然高昂：“就是现在！左踏坎位借我当年那道断剑余气抚平剑阵，直接去劈枯柏木心！这群人懂什么叫养魂木！”',
       },
       {
         when: (s) => s.companions.cang_ming.met && isCangMingHostile(s),
@@ -2656,13 +2720,13 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
       },
       {
         when: (s) => !s.companions.cang_ming.met,
-        text: '就在剑煞冲天的一瞬，枯柏树根底下震出半枚雷击焦黑的古青玉，玉中骤然炸开一道孤傲沧桑的剑意传音：“好大的胆子，连三千年前的碎天阵眼都敢硬闯！小辈，若想拿这截养魂木，听本座苍溟一句话，往左三步借古剑煞势破局！”',
+        text: '就在剑阵冲天的一瞬，枯柏树根底下震出半枚雷击焦黑的古青玉，玉中骤然炸开一道孤傲沧桑的剑意传音：“好大的胆子，连三千年前的古星台阵眼都敢硬闯！小辈，若想拿这截养魂木，听本座苍溟一句话，往左三步借古剑阵势破局！”',
       },
     ],
     choices: [
       {
         id: 'soul2_seize_wood_sword',
-        label: '借苍溟指点与残阵走位引动古战场剑意震退群修，亲手斩取【千年养魂木】',
+        label: '借苍溟指点与残阵走位引动古星台剑意震退群修，亲手斩取【千年养魂木】',
         visible: (s) => !s.companions.cang_ming.met || !isCangMingHostile(s),
         insightTags: (s) => [
           s.relics.includes('soul_nourishing_wood') ? '多得养魂木易石三百二十' : '得【千年养魂木】',
@@ -2696,13 +2760,13 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
                 affectionDelta: 24,
                 setStage: 4,
                 chronicle: metBefore
-                  ? '满月之夜你借他指点破开古战场残阵，亲手斩下【千年养魂木】，替他重塑真身迈出最关键的一步。'
-                  : '长明古战场黑柏孤岛满月之夜自断玉中苏醒相逢，你顺手斩下【千年养魂木】并收起残玉，立下同行之约。',
+                  ? '满月之夜你借他指点破开古星台残阵，亲手斩下【千年养魂木】，替他重塑真身迈出最关键的一步。'
+                  : '长明古星台黑柏孤岛满月之夜自断玉中苏醒相逢，你顺手斩下【千年养魂木】并收起残玉，立下同行之约。',
               },
             },
             logSummary: hadWood
-              ? '月圆之夜登长明古战场震退大宗修士，将多斩下的养魂木暗兑三百二十灵石。'
-              : '月圆之夜登长明古战场孤岛，借古剑煞势震退大宗修士，成功夺得【千年养魂木】。',
+              ? '月圆之夜登长明古星台震退大宗修士，将多斩下的养魂木暗兑三百二十灵石。'
+              : '月圆之夜登长明古星台孤岛，借古剑星势震退大宗修士，成功夺得【千年养魂木】。',
           };
         },
         outcome: [
@@ -2818,7 +2882,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
               },
             },
             logSummary:
-              '在长明古战场以生门相助并折价二百灵石换得宗门退让，稳妥收入【千年养魂木】。',
+              '在长明古星台以生门相助并折价二百灵石换得宗门退让，稳妥收入【千年养魂木】。',
           };
         },
         outcome: [
@@ -2870,31 +2934,31 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
                 affectionDelta: s.companions.cang_ming.affection < 10 ? 0 : 10,
                 setStage: 4,
                 chronicle: metBefore
-                  ? '古战场孤岛上你出手果决清场夺木，他大笑称长明遗世本就不养心软之人。'
-                  : '长明古战场黑柏孤岛自断玉中苏醒相逢，你果决清场夺木并拾起旧玉，他冷笑赞你狠辣。',
+                  ? '古星台孤岛上你出手果决清场夺木，他大笑称长明遗世本就不养心软之人。'
+                  : '长明古星台黑柏孤岛自断玉中苏醒相逢，你果决清场夺木并拾起旧玉，他冷笑赞你狠辣。',
               },
             },
             logSummary: hadWood
-              ? '趁宗门修士折戟古战场残阵果断清场，多余养魂木暗兑易石，共掠五百四十灵石。'
-              : '趁宗门修士折戟古战场残阵之际果断清场，独吞【千年养魂木】与二百二十灵石。',
+              ? '趁宗门修士折戟古星台残阵果断清场，多余养魂木暗兑易石，共掠五百四十灵石。'
+              : '趁宗门修士折戟古星台残阵之际果断清场，独吞【千年养魂木】与二百二十灵石。',
           };
         },
         outcome: [
-          '你匿在雾影里耐心等了两息，直到古阵劫火彻底轰碎对手护身玉佩，才自暗影里暴起扑落！三招剑光闪过，重伤的宗门修士无力抵抗，丢下储物袋狼狈逃入黑水。',
+          '你匿在雾影里耐心等了两息，直到古阵剑气彻底震碎对手护身玉佩，才自暗影里暴起扑落！三招剑光闪过，重伤的宗门修士无力抵抗，丢下储物袋狼狈逃入黑水。',
           (s) => {
             const jadePickup = s.flags.soul2_had_jade_before
               ? ''
               : '顺手把树根旁那枚【焦黑断玉】一并揣入袖中。';
             return s.flags.soul2_wood_converted
-              ? `你卷走二百二十块灵石并劈下【千年养魂木】，${jadePickup}苍溟冷哼：“够狠，这末法世道，心慈手软的人早在筑基前就成灰了。”次日回城，你便将多出这截新木暗兑了三百二十灵石。`
-              : `你挥袖卷走二百二十块灵石，反手劈下墨玉生辉的【千年养魂木】，${jadePickup}苍溟在识海里冷哼一声：“够狠，这末法世道，心慈手软的人早在筑基前就成灰了。”`;
+              ? `你卷走二百二十块灵石并劈下【千年养魂木】，${jadePickup}苍溟冷哼：“够狠，这灵潮低谷世道，心慈手软的人早在筑基前就折翼了。”次日回城，你便将多出这截新木暗兑了三百二十灵石。`
+              : `你挥袖卷走二百二十块灵石，反手劈下墨玉生辉的【千年养魂木】，${jadePickup}苍溟在识海里冷哼一声：“够狠，这灵潮低谷世道，心慈手软的人早在筑基前就折翼了。”`;
           },
         ],
         outcomeContinueLabel: '满载而归 · 踏出荒泽',
         bridgeNote: (s) =>
           s.flags.soul2_wood_converted
             ? '你以铁血手腕清场荒泽并将多余养魂木暗兑，共收五百四十灵石，身家与杀伐气俱涨。'
-            : '你以铁血手腕自长明古战场夺回【千年养魂木】与二百二十灵石，身家与杀伐气俱涨。',
+            : '你以铁血手腕自长明古星台夺回【千年养魂木】与二百二十灵石，身家与杀伐气俱涨。',
         next: 'act3_hub',
       },
     ],
@@ -2910,12 +2974,12 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
     location: '云岭古道 · 残剑土地庙',
     paragraphs: [
       '你在云岭山道一座塌了半边顶的旧庙避雨，庙檐下坐着一名断了左袖的筑基散修，正对着火堆磨一柄无锋铁剑。见你气息凝练，他抬眼打量片刻，忽然把半截拓满剑图的枯竹简抛在火边。',
-      '“九州灵脉一天比一天薄，仙盟却只顾着往天上送‘候补’。”独臂散修嗓音沙哑，“我听闻北边荒泽有人重举三千年前‘斩天会’的旧旗。道友若有胆量，用五十灵石换这半卷破阵剑诀，或是陪我喝一壶冷酒聊几句实话？”',
+      '“九州灵潮低谷越来越长，仙盟保守派只顾着封矿避世。”独臂散修嗓音沙哑，“我听闻北边荒泽有人重举三千年前‘问星会’的旧旗，专收星灰拼测归航星图。道友若有胆量，用五十灵石换这半卷破阵剑诀，或是陪我喝一壶冷酒聊几句实话？”',
     ],
     choices: [
       {
         id: 'r3_1_buy_manual',
-        label: '付五十灵石买下残卷，并细问他所知「斩天会」的下落',
+        label: '付五十灵石买下残卷，并细问他所知「问星会」的下落',
         requirement: { minSpiritStones: 50, lockReason: '需灵石 50' },
         insightTags: (s) => [
           '耗灵石50',
@@ -2930,17 +2994,17 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
           setFlags: { act3_found_zhantian_lead: true },
         },
         outcome: [
-          '五十灵石落地，独臂散修爽快地将枯竹简推过来，顺手在地上划出几道古怪的暗号：“若你日后结成金丹、往绝渊走，见了这三道折剑印记，便知是斩天会余脉的联络处。”',
+          '五十灵石落地，独臂散修爽快地将枯竹简推过来，顺手在地上划出几道星轨暗号：“若你日后结成金丹、往绝渊走，见了这三道星轨折剑印记，便知是问星会前辈们的联络处。”',
           '雨歇风清，你在庙外试了试简上记载的破阵剑势，只觉胸中锋意顿利三分。收剑告别时，那独臂散修早已背着无锋铁剑没入山雾。',
         ],
         outcomeContinueLabel: '记熟暗号 · 返回青州风云',
         bridgeNote:
-          '云岭破庙中换得半卷破阵剑诀，也摸到了神秘「斩天会」的一缕联络暗号。',
+          '云岭破庙中换得半卷破阵剑诀，也摸到了隐世组织「问星会」的一缕联络暗号。',
         next: '__RETURN__',
       },
       {
         id: 'r3_1_drink_talk',
-        label: '解下酒囊与他对饮一壶，共论九州灵潮枯竭之怪',
+        label: '解下酒囊与他对饮一壶，共论九州灵潮低谷与星海旧闻',
         insightTags: ['零花费', '心境与声望'],
         effect: {
           mind: 8,
@@ -2948,12 +3012,12 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
           setFlags: { act3_found_zhantian_lead: true },
         },
         outcome: [
-          '两人就着山雨喝尽一壶烈酒。独臂散修讲起自己师父当年如何苦修百年、却在飞升前夜被仙盟密使带走后再无音讯的旧事，字字血泪。',
-          '雨停辞行，他抱拳祝你早日结丹，莫要做大宗案板上的鱼肉。你记下这份江湖凉热，御剑折返青州。',
+          '两人就着山雨喝尽一壶烈酒。独臂散修讲起自己师父当年如何苦修三百载、孤身登天门远赴星海后再无回信的旧事，唏嘘难平。',
+          '雨停辞行，他抱拳祝你早日结丹，若将来能查明星海彼岸音信，也算替师父了却一桩心愿。你记下这份江湖挂念，御剑折返青州。',
         ],
         outcomeContinueLabel: '挥手别过 · 返回青州风云',
         bridgeNote:
-          '破庙避雨与独臂散修对饮一场，愈发看清九州散修对仙盟的寒心。',
+          '破庙避雨与独臂散修对饮一场，愈发懂得九州修士对三千年归音的盼望。',
         next: '__RETURN__',
       },
     ],
@@ -2968,7 +3032,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
     location: '青州西郊 · 赤沙矿坑',
     paragraphs: [
       '行经西郊赤沙矿坑，正撞见几十名矿工慌乱撤出矿道。矿脉昨夜突发地陷，仙盟矿务司的封条下午便要贴上门。满面煤灰的小矿主急得团团转，抱着两匣刚洗出来的上品【金脉灵砂】，咬牙喊着一百八十灵石打包急售，只求换笔安家费给弟兄们遣散。',
-      '矿坑岩壁裂缝里，几丝微弱灵气正反常地笔直朝天空逸散，连塌陷都透着几分人为抽空的痕迹。',
+      '矿坑岩壁裂缝深处，赫然露出几条被暗商私凿的盗采暗渠——生生把原本还能再采数十年的小矿脉提前掏空了一半。',
     ],
     choices: [
       {
@@ -3013,18 +3077,18 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
       },
       {
         id: 'r3_2_inspect_fissure',
-        label: '只立在高坡静观地裂处向上逸散的灵气流向，记入行记',
+        label: '只立在高坡静观盗采暗渠与矿脉坍塌走向，记入行记',
         insightTags: ['零花费', '心境大增'],
         effect: {
           mind: 9,
           worldly: -4,
         },
         outcome: [
-          '你在高坡凝望良久，眼见赤沙矿最后那一缕地气并未散入山风，而是被云层之上的无形巨力笔直抽走。记下这处地脉方位后，你静静转身回城。',
+          '你在高坡凝望良久，眼见赤沙矿最后那一缕地气顺着暗商偷凿的暗渠流失殆尽。灵潮低谷本就艰辛，偏有贪徒火上浇油。记下这处暗渠标记后，你静静转身回城。',
         ],
         outcomeContinueLabel: '收起行记 · 返回青州风云',
         bridgeNote:
-          '亲见西郊赤沙矿残气被苍穹抽空，你对九州末法根源又多一分明悟。',
+          '亲见西郊赤沙矿遭暗商偷凿掏空，你对九州矿荒乱象又多一分明悟。',
         next: '__RETURN__',
       },
     ],
@@ -3162,6 +3226,10 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         when: (s) => Boolean(s.flags.studied_core_failure),
         text: '脑海中浮现出南岭焦黑石崖那两片青铜手记，前人爆脉的每一处险穴历历在目，令你的呼吸愈发沉稳。',
       },
+      {
+        when: (s) => Boolean(s.flags.cave_ningdan_ready),
+        text: '早前在洞府丹炉里炼化的【九窍凝丹散】药力尚在气海温润流转，把焦躁欲散的灵液细细收拢于丹田深处。',
+      },
       (s) => {
         const dh = s.flags.dao_heart;
         if (dh === 'seek_truth') return '凝丹不为飞升虚名，只为再往高处走一步，把旧天背后的账看个通透。';
@@ -3182,14 +3250,14 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
           minMind: 78,
           lockReason: '驾驭九纹丹火须心境定力 ≥ 78',
         },
-        insightTags: ['正统丹道 · 九纹无瑕金丹', '消耗【九纹凝丹丸】', '增越阶底蕴'],
+        insightTags: ['正统丹道 · 九纹无瑕金丹', '消耗【九纹凝丹丸】', '耗时十二载'],
         effect: {
-          timeMonths: 42,
+          timeMonths: 144,
           removeRelics: ['golden_core_elixir'],
           might: 22,
           mind: 14,
           renown: 12,
-          setRealm: 'golden_core',
+          setRealm: 'golden_core_early',
           setAct: 'act4',
           addTags: ['golden_core_dao'],
           setFlags: {
@@ -3197,13 +3265,13 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
             core_grade: 'flawless',
           },
           logSummary:
-            '吞服【九纹凝丹丸】闭死关三载半，丹成九纹无瑕，平安踏入【金丹期】！',
+            '吞服【九纹凝丹丸】闭死关十二载，丹成九纹无瑕，平安踏入【金丹初期】！',
         },
         outcome: [
-          '【九纹凝丹丸】入腹化作九道赤金丹环，将狂暴旋转的灵液漩涡牢牢束于中宫。三载零半年的静坐里，你听着石窟外风雨交替，神识却始终澄澈如明镜。',
-          '某日拂晓，丹田内忽传一声清越龙吟！万千灵液坍缩成一粒圆润无瑕的九纹赤金灵丹，磅礴神识轰然破窟而出，覆盖方圆百里山河！山间云气倒卷成涡，你长身而起，正式踏入五百载寿元的【金丹期】。',
+          '【九纹凝丹丸】入腹化作九道赤金丹环，将狂暴旋转的灵液漩涡牢牢束于中宫。十二载寒暑静坐之间，你听着石窟外风雨交替，神识却始终澄澈如明镜。',
+          '某日拂晓，丹田内忽传一声清越龙吟！万千灵液坍缩成一粒圆润无瑕的九纹赤金灵丹，磅礴神识轰然破窟而出，覆盖方圆百里山河！山间云气倒卷成涡，你长身而起，正式踏入五百载寿元的【金丹初期】。',
         ],
-        outcomeContinueLabel: '金丹初成 · 启卷四《劫波起》',
+        outcomeContinueLabel: '金丹初成 · 启卷四《沧海问星》',
         next: 'act4_opening',
       },
       {
@@ -3231,16 +3299,17 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         insightTags: (s) => [
           '商道/阵道专属 · 地脉金丹',
           s.relics.includes('spirit_vein_deed') ? '灵脉契+100灵石' : '耗420灵石',
+          '耗时十四载',
         ],
         effect: (s) => {
           const useDeed = s.relics.includes('spirit_vein_deed');
           return {
-            timeMonths: 48,
+            timeMonths: 168,
             spiritStones: useDeed ? -100 : -420,
             might: 20,
             mind: 12,
             renown: 14,
-            setRealm: 'golden_core',
+            setRealm: 'golden_core_early',
             setAct: 'act4',
             addTags: ['golden_core_dao'],
             setFlags: {
@@ -3251,21 +3320,21 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
               ? '催动【九州灵脉契】引来三矿地气，保留地契且安稳凝丹！'
               : '耗尽四百二十灵石铺成九宫聚灵大阵，灵潮贯体凝成金丹！',
             logSummary:
-              '借九宫灵脉大阵聚拢四方地气闭关四载，终成【金丹期】大道！',
+              '借九宫灵脉大阵聚拢四方地气闭关十四载，终成【金丹初期】大道！',
           };
         },
         outcome: [
-          '山腹醒了！九宫阵盘埋入青石地脉，滚滚灵雾沿阵线倒灌石窟，四载寒暑间灵石与矿气在阵眼化作漫天银辉，硬生生撑出一片宛如上古未枯的浓稠灵域。',
-          '第四年岁暮，灵雾尽敛。一粒沉重辉煌的金丹稳稳悬定气海，石窟穹顶绽开十丈青莲虚影，待你推开石门，九州大宗亦须尊称一声真人。五百载寿元入命，尘劫暂远。',
+          '山腹醒了！九宫阵盘埋入青石地脉，滚滚灵雾沿阵线倒灌石窟，十四载寒暑间灵石与矿气在阵眼化作漫天银辉，硬生生撑出一片宛如上古盛世的浓稠灵域。',
+          '第十四载岁暮，灵雾尽敛。一粒沉重辉煌的金丹稳稳悬定气海，石窟穹顶绽开十丈青莲虚影，待你推开石门，九州大宗亦须尊称一声真人。近五百载寿元入命，天地自此宽阔。',
         ],
-        outcomeContinueLabel: '出窟望九州 · 启卷四《劫波起》',
+        outcomeContinueLabel: '出窟望九州 · 启卷四《沧海问星》',
         next: 'act4_opening',
       },
       {
         id: 'core_cangming_soulwood',
         label: '请苍溟行三千年前剑丹古法，借【千年养魂木】温息护魂凝就太古剑丹',
         subtext:
-          '剑道/古魂专属途径：须持【千年养魂木】、与苍溟情谊≥45 且具剑道根基（剑意雏形/残魂之契/太古剑基）；不损耗养魂木且铸就极强越阶【太古剑丹】！',
+          '剑道/古魂专属途径：须持【千年养魂木】、与苍溟情谊≥45 且具剑道根基（剑意雏形/古剑之契/太古剑基）；不损耗养魂木且铸就极强越阶【太古剑丹】！',
         visible: (s) =>
           s.relics.includes('soul_nourishing_wood') &&
           s.companions.cang_ming.met &&
@@ -3284,18 +3353,18 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
               !s.tags.includes('cangming_pact') &&
               s.flags.foundation_grade !== 'sword_ancient'
             ) {
-              return { ok: false, reason: '须具剑道根基（剑意雏形/残魂之契/太古剑基）' };
+              return { ok: false, reason: '须具剑道根基（剑意雏形/古剑之契/太古剑基）' };
             }
             return { ok: true };
           },
         },
-        insightTags: ['剑道专属 · 太古剑丹', '不消耗养魂木', '极强越阶杀伐'],
+        insightTags: ['剑道专属 · 太古剑丹', '不消耗养魂木', '耗时十载'],
         effect: {
-          timeMonths: 36,
+          timeMonths: 120,
           might: 28,
           mind: 14,
           renown: 10,
-          setRealm: 'golden_core',
+          setRealm: 'golden_core_early',
           setAct: 'act4',
           addTags: ['golden_core_dao', 'sword_intent_seed'],
           setFlags: {
@@ -3311,26 +3380,26 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
             },
           },
           logSummary:
-            '得苍溟亲授上古剑丹之法，借【千年养魂木】温息护魂三载，一举凝就无上太古剑丹！',
+            '得苍溟亲授上古剑丹之法，借【千年养魂木】温息护魂十载，一举凝就无上太古剑丹！',
         },
         outcome: [
-          '你将【千年养魂木】横置于膝前，怀中焦黑断玉悬空绽出万道青芒。苍溟低喝如雷：“守住中宫，以灵液为铁，以剑意为锤，千锻成丹！”养魂木散出的温润墨玉清气丝丝缕缕缠住你的识海，将所有凝丹燥煞抚得服服帖帖，而木心本源丝毫无损。',
-          '三载锻磨，一朝破茧！丹成之刻，整座石窟石壁被无形剑气刻满细密剑纹，你的金丹之上隐现一道微不可察的青色剑环。苍溟长吁一口气，笑声畅快：“好一粒太古剑丹！走吧，有此丹在腹，元婴之下皆可一战！”',
+          '你将【千年养魂木】横置于膝前，怀中焦黑断玉悬空绽出万道青芒。苍溟低喝如雷：“守住中宫，以灵液为铁，以剑意为锤，千锻成丹！”养魂木散出的温润墨玉清气丝丝缕缕缠住你的识海，将所有凝丹燥意抚得服服帖帖，而木心本源丝毫无损。',
+          '十载锻磨，一朝破茧！丹成之刻，整座石窟石壁被无形剑气刻满细密剑纹，你的金丹之上隐现一道微不可察的青色剑环。苍溟长吁一口气，笑声畅快：“好一粒太古剑丹！走吧，有此丹在腹，元婴之下皆可一战！”',
         ],
-        outcomeContinueLabel: '携剑丹出关 · 启卷四《劫波起》',
+        outcomeContinueLabel: '携剑丹出关 · 启卷四《沧海问星》',
         next: 'act4_opening',
       },
       {
         id: 'core_blood_demon_shortcut',
-        label: '逆行吞煞古诀，强纳地底残煞与劫灰催熟魔道血丹',
+        label: '逆行玄渊霸诀，强纳地底猛烈灵脉火煞催熟玄渊霸丹',
         subtext: (s) =>
-          `【魔道专属】须已步入魔煞道途（正气≤-10或身负血丹染煞），若心境不足 105（当前 ${s.mind}）必遭煞火焚神；成丹则正道故人寒心。`,
+          `【霸道专属】须已步入孤峭道途（正气≤-10或身负残烬伤基），若心境不足 105（当前 ${s.mind}）必遭烈火反噬；成丹则正道故人忧心。`,
         visible: (s) =>
           s.alignment.righteous <= -10 || s.tags.includes('blood_pill_tainted'),
         insightTags: (s) => [
-          '魔道专属 · 吞煞魔丹',
+          '霸道专属 · 玄渊霸丹',
           `需心境≥105（当前 ${s.mind}）`,
-          '命格【吞煞魔尊】',
+          '命格【玄渊霸主】',
         ],
         effect: (s): ChoiceEffect => {
           const failed = s.mind < 105;
@@ -3340,15 +3409,15 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
               righteous: -25,
               setFlags: { core_blood_failed: true },
               logSummary:
-                '强纳地煞催熟金丹之际心境失守，惨遭劫煞焚心走火入魔。',
+                '强纳地底烈煞催熟金丹之际心境失守，惨遭丹火反噬走火入魔。',
             };
           }
           return {
-            timeMonths: 36,
+            timeMonths: 108,
             might: 30,
             righteous: -24,
             renown: 14,
-            setRealm: 'golden_core',
+            setRealm: 'golden_core_early',
             setAct: 'act4',
             addTags: ['golden_core_dao', 'demonic_sovereign'],
             setFlags: {
@@ -3365,19 +3434,19 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
                 : {}),
             },
             logSummary:
-              '以冷铁心境强吞地底残煞凝就魔道金丹，成就【吞煞魔尊】威名！',
+              '以冷铁心境强纳地底烈火凝就玄渊霸丹，成就【玄渊霸主】威名！',
           };
         },
         outcome: [
           (s) =>
             s.flags.core_blood_failed
-              ? '滚烫阴冷的地煞狂潮顺着经脉倒冲灵台，无数凄厉嘶嚎在你识海炸开！你的心境终究撑不住这股凶煞反噬，灵液失控炸散，石窟刹那被猩红劫火吞没，一身神智尽数化作血煞囚徒！'
-              : '黑潮倒灌经脉！百骸欲裂。生死一线，你以铁石心境反客为主，生生把漫天凶煞死死压进丹田炼作薪柴，三载后一粒赤黑霸道金丹轰然成型，震碎整座石窟山门！正道色变。九霄亦难折你半寸。',
+              ? '滚烫猛烈的地脉烈火顺着经脉倒冲灵台，你的心境终究撑不住这股霸道反噬，灵液失控炸散，石窟刹那被火浪吞没，一身道基尽毁！'
+              : '烈火倒灌经脉！百骸欲裂。生死一线，你以铁石心境反客为主，生生把漫天地火死死压进丹田炼作薪柴，九载后一粒赤金暗纹的霸道金丹轰然成型，震碎整座石窟山门！诸宗震动。',
         ],
         outcomeContinueLabel: (s) =>
           s.flags.core_blood_failed
-            ? '煞火焚神 · 展卷终局'
-            : '携魔丹踏世 · 启卷四《劫波起》',
+            ? '丹火反噬 · 展卷终局'
+            : '携霸丹踏世 · 启卷四《沧海问星》',
         next: (s) =>
           s.flags.core_blood_failed ? 'ending_blood_demon' : 'act4_opening',
       },
@@ -3385,21 +3454,36 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         id: 'core_bare_force',
         label: '不假丹药奇阵，唯凭一身深厚修为与心境孤注一掷硬凝金丹',
         subtext: (s) => {
-          const req = s.flags.studied_core_failure ? 195 : 210;
+          const req =
+            210 -
+            (s.flags.studied_core_failure ? 15 : 0) -
+            (s.flags.cave_ningdan_ready ? 15 : 0);
           return `零消耗硬冲：修为与心境满 300 稳渡，${req} 至 299 须带伤强凝，低于 ${req} 则丹碎身陨（当前 ${s.might + s.mind}）。`;
         },
         insightTags: (s) => {
-          const req = s.flags.studied_core_failure ? 195 : 210;
+          const req =
+            210 -
+            (s.flags.studied_core_failure ? 15 : 0) -
+            (s.flags.cave_ningdan_ready ? 15 : 0);
+          const discountLabel =
+            s.flags.studied_core_failure && s.flags.cave_ningdan_ready
+              ? '手记与凝丹散双重减免：'
+              : s.flags.studied_core_failure
+              ? '手记减免：'
+              : s.flags.cave_ningdan_ready
+              ? '九窍凝丹散减免：'
+              : '';
           return [
             '零消耗硬冲',
-            s.flags.studied_core_failure
-              ? `手记减免：稳渡≥300 / ${req}~299重伤（当前${s.might + s.mind}）`
-              : `稳渡≥300 / ${req}~299重伤（当前${s.might + s.mind}）`,
-            '极高风险',
+            `${discountLabel}稳渡≥300 / ${req}~299重伤（当前${s.might + s.mind}）`,
+            '耗时十五载',
           ];
         },
         effect: (s): ChoiceEffect => {
-          const req = s.flags.studied_core_failure ? 195 : 210;
+          const req =
+            210 -
+            (s.flags.studied_core_failure ? 15 : 0) -
+            (s.flags.cave_ningdan_ready ? 15 : 0);
           const total = s.might + s.mind;
           if (total < req) {
             return {
@@ -3411,11 +3495,11 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
           }
           const strong = total >= 300;
           return {
-            timeMonths: 54,
+            timeMonths: 180,
             might: strong ? 14 : -4,
             mind: strong ? 12 : 4,
             renown: strong ? 12 : 6,
-            setRealm: 'golden_core',
+            setRealm: 'golden_core_early',
             setAct: 'act4',
             addTags: ['golden_core_dao'],
             setFlags: {
@@ -3425,8 +3509,8 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
               core_bare_injured: !strong,
             },
             logSummary: strong
-              ? '无丹无阵苦熬四载半，凭一身雄厚底蕴强凝无垢金丹，踏入【金丹期】！'
-              : '无丹无阵硬凝金丹虽遭灵流反噬折损修为，仍咬牙成丹踏入【金丹期】。',
+              ? '无丹无阵苦熬十五载，凭一身雄厚底蕴强凝无垢金丹，踏入【金丹初期】！'
+              : '无丹无阵硬凝金丹虽遭灵流反噬折损修为，仍咬牙成丹踏入【金丹初期】。',
           };
         },
         outcome: [
@@ -3434,13 +3518,13 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
             s.flags.core_bare_failed
               ? '三年孤坐。稀薄灵气终究撑不起灵液坍缩的末步，金丹雏形将凝未凝之际气海轰然倒卷崩裂，你呕出逆血，耳畔唯余石壁落尘簌簌。差了半步。'
               : s.flags.core_bare_injured
-              ? '四载半枯坐，无丹无阵。坍缩灵液震裂数道经脉，你唇角溢血，凭着一股不肯松劲的狠意死死箍住丹核！虽落下一身暗伤折损几分修为，一粒赤金灵丹到底在气海稳住了。'
-              : '整整四载半，石窟内无丹香无大阵，唯有你日复一日压榨灵液。山穷水尽那夜，积攒数十年的修为与心境轰然共振，竟在末法死地里逼出一粒纤尘不染的纯粹金丹。睁开双目，山河尽在眼底。',
+              ? '十五载枯坐，无丹无阵。坍缩灵液震裂数道经脉，你唇角溢血，凭着一股不肯松劲的狠意死死箍住丹核！虽落下一身暗伤折损几分修为，一粒赤金灵丹到底在气海稳住了。'
+              : '整整十五载，石窟内无丹香无大阵，唯有你日复一日水磨压榨灵液。山穷水尽那夜，积攒数十年的修为与心境轰然共振，竟在灵潮低谷里逼出一粒纤尘不染的纯粹金丹。睁开双目，山河尽在眼底。',
         ],
         outcomeContinueLabel: (s) =>
           s.flags.core_bare_failed
             ? '丹碎人亡 · 展卷终局'
-            : '孤勇破关 · 启卷四《劫波起》',
+            : '孤勇破关 · 启卷四《沧海问星》',
         next: (s) =>
           s.flags.core_bare_failed ? 'ending_fallen_path' : 'act4_opening',
       },
@@ -3452,7 +3536,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
           maxUsesInAct: {
             key: 'core_slow_grind',
             max: 1,
-            reason: '灵脉急枯，此境闭死关至多一轮，再拖恐失结丹天时。',
+            reason: '石窟清气耗尽，此境闭死关至多一轮，再拖恐误结丹契机。',
           },
         },
         insightTags: ['耗寿三十载', '此境限1回', '零花费换底蕴'],

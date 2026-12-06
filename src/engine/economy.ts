@@ -24,19 +24,19 @@ export function recalculateMarketPulse(state: GameState): MarketState {
       artifact += 0.08;
       curio += 0.22;
       rumors.push(
-        '青州城外怪热流言渐起，清心草稳步看涨，而暗市廉价血丹暗流涌动，反令涉上界古物与护身符箓渐俏'
+        '青州城外山瘴药荒流言渐起，清心草稳步看涨，而暗市廉价残烬丹暗流涌动，反令前朝古物与护身符箓渐俏'
       );
     } else {
       if (state.flags.act1_rumor_plague) {
         elixir += 0.28;
         artifact += 0.14;
-        rumors.push('青州城外似有怪热流言，清心草与护身符箓隐隐看涨');
+        rumors.push('青州城外似有山瘴药荒流言，清心草与护身符箓隐隐看涨');
       }
       if (state.flags.act1_heard_blood_pill) {
         elixir -= 0.25;
         artifact -= 0.14;
         curio += 0.22;
-        rumors.push('暗市悄然流出低价血丹与走私符器，寻常灵草走俏不及往年');
+        rumors.push('暗市悄然流出低价残烬速成丹与走私符器，寻常灵草走俏不及往年');
       }
     }
   }
@@ -51,17 +51,17 @@ export function recalculateMarketPulse(state: GameState): MarketState {
       !state.completedThreads.includes('thread_qingzhou_plague')
     ) {
       elixir += 0.65;
-      rumors.push('青州怪疫蔓延，丹药与草药已被炒至高价，一药难求');
+      rumors.push('青州山瘴蔓延、丹毒漏散，正统丹药与清心草被炒至高价，一药难求');
     }
     if (state.flags.arc_blood_pill_active && !state.flags.blood_pill_exposed) {
       elixir -= 0.3;
       curio += 0.4;
-      rumors.push('黑市血丹暗流涌动，真丹反被冷落，涉上界古物身价渐涨');
+      rumors.push('黑市廉价残烬丹暗流涌动，真丹反被冷落，前朝古简与星象残片身价渐涨');
     }
     if (state.flags.blood_pill_exposed) {
       elixir += 0.55;
       artifact += 0.35;
-      rumors.push('仙盟查封血丹暗坊，正统灵丹顿时紧俏，护身符箓随之走高');
+      rumors.push('仙盟查封残烬丹暗坊，正统灵丹顿时紧俏，护身符箓随之走高');
     }
     if (
       state.flags.arc_sword_trial_active &&
@@ -74,7 +74,7 @@ export function recalculateMarketPulse(state: GameState): MarketState {
     if (state.flags.ancient_vein_disturbed) {
       curio += 0.6;
       artifact += 0.25;
-      rumors.push('青州古脉异动传开，古碑拓片与上界遗物遭隐世大户暗中扫货');
+      rumors.push('青州北麓古脉异动传开，古碑拓片与前朝遗物遭隐世大户暗中扫货');
     }
     if (state.flags.xie_market_tip && state.companions.xie_wujiu.met && !xieHostile) {
       rumors.push('百宝斋私信提示：筑基期临近的散修都在囤积破境丹药，趁贱囤货稳赚不赔');
@@ -85,22 +85,22 @@ export function recalculateMarketPulse(state: GameState): MarketState {
     }
   }
 
-  // 卷三至卷五：九州动荡与末法潮汐行情
+  // 卷三至卷五：九州灵潮低谷与商海风云行情
   if (state.act === 'act3') {
     elixir += 0.25;
     artifact += 0.2;
     curio += 0.1;
     if (state.flags.tianji_chamber_hostile || state.flags.blood_pill_exposed) {
       elixir += 0.45;
-      rumors.push('天机商行抽紧青州药路，凝丹灵材与丹药一路看涨');
+      rumors.push('天机商行抽紧青州药路，凝丹灵材与草药一路看涨');
     }
     if (state.flags.qingyun_elders_hostile || state.flags.act3_sect_conflict) {
       artifact += 0.45;
-      rumors.push('仙盟各宗剑拔弩张，金脉灵砂与护道法器一物难求');
+      rumors.push('仙盟守旧与拓荒两派争执不下，金脉灵砂与护道法器一物难求');
     }
     if (state.flags.act3_battlefield_open) {
       curio += 0.55;
-      rumors.push('长明古战场雾散一角，前朝遗物与养魂奇材身价陡升');
+      rumors.push('长明古星台雾散一角，前朝星图遗物与养魂奇材身价陡升');
     }
   }
 
@@ -112,11 +112,11 @@ export function recalculateMarketPulse(state: GameState): MarketState {
       elixir -= 0.35;
       curio += 0.65;
       artifact -= 0.25;
-      rumors.push('天机商行分号连环倾覆，囤积灵药与矿砂涌入散市回落，古阵秘宝反而水涨船高');
+      rumors.push('天机商行垄断瓦解，囤积灵药与矿砂涌入散市回落，上古星阵秘宝反而水涨船高');
     } else {
       artifact += 0.3;
       curio += 0.25;
-      rumors.push('九州灵脉大乱，各大宗门封山锁矿，高阶灵砂与琥珀有价无市');
+      rumors.push('灵潮低谷加深，各大商行囤矿居奇，高阶灵砂与琥珀有价无市');
     }
   }
 
@@ -124,7 +124,7 @@ export function recalculateMarketPulse(state: GameState): MarketState {
     elixir += 0.55;
     artifact += 0.7;
     curio += 0.9;
-    rumors.push('裂穹压顶、灵脉尽枯，灵石已难买命，唯护道重宝与上古阵印备受疯抢');
+    rumors.push('天门星潮大期将至，高阶护道重宝与上古星阵遗物皆成奇珍');
   }
 
   // 季节微调
@@ -215,7 +215,7 @@ export function getRelicOfferPrice(
   relicId?: string
 ): number {
   let mult = getCategoryMultiplier(state.market, category);
-  // 九转延寿露豁免怪疫与末法暴涨乘区，杏林旧识另享平价折扣
+  // 九转延寿露豁免山瘴与灵潮低谷暴涨乘区，杏林旧识另享平价折扣
   if (relicId === 'longevity_dew') {
     mult = Math.min(1.0, mult);
     if (
@@ -247,7 +247,7 @@ export function buyMarketGood(
     return {
       ok: false,
       state,
-      message: '行至末法终局，易物会仅收存货不再新售行市货品',
+      message: '星潮将启，易物会仅收存货不再新售行市货品',
     };
   }
   if (!Number.isInteger(qty) || qty <= 0) {

@@ -7,11 +7,20 @@ import {
   canTriggerMilestone1,
   isSanctuaryClosed,
 } from '../engine/sanctuary';
+import { hasCaveHighlight } from '../engine/cave';
 import { ACT_META } from '../engine/worldview';
 import { AppIcon } from './Icon';
 import { DesktopMenu, DesktopMenuGroup } from './DesktopMenu';
 
-export type DrawerTab = 'status' | 'world' | 'companions' | 'sanctuary' | 'saves' | 'meta' | null;
+export type DrawerTab =
+  | 'status'
+  | 'cave'
+  | 'world'
+  | 'companions'
+  | 'sanctuary'
+  | 'saves'
+  | 'meta'
+  | null;
 
 interface TopStatusBarProps {
   state: GameState;
@@ -81,6 +90,7 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
         canCommitBond(state, cid, 'dao_partner').ok ||
         canCommitBond(state, cid, 'sworn').ok
     );
+  const caveHighlight = hasCaveHighlight(state, registry);
 
   const toggleDrawer = (tab: Exclude<DrawerTab, null>) => {
     onOpenDrawer(activeDrawer === tab ? null : tab);
@@ -91,7 +101,7 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
       id: 'archives',
       label: '九州卷籍',
       icon: 'bookOpen',
-      dot: hasSanctuaryHighlight,
+      dot: hasSanctuaryHighlight || caveHighlight,
       items: [
         {
           id: 'status',
@@ -99,6 +109,14 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
           icon: 'user',
           active: activeDrawer === 'status',
           onSelect: () => toggleDrawer('status'),
+        },
+        {
+          id: 'cave',
+          label: '洞府静室',
+          icon: 'flame',
+          active: activeDrawer === 'cave',
+          dot: caveHighlight,
+          onSelect: () => toggleDrawer('cave'),
         },
         {
           id: 'world',
@@ -145,10 +163,10 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
       items: [
         {
           id: 'tianji',
-          label: '天机洞见',
+          label: '推演利弊',
           icon: prefs.tianjiInsight ? 'eye' : 'eyeOff',
           active: prefs.tianjiInsight,
-          meta: prefs.tianjiInsight ? '开' : '关',
+          meta: prefs.tianjiInsight ? '开' : '闭关',
           onSelect: onToggleTianji,
         },
         ...(onToggleInstantText
@@ -218,6 +236,18 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
           </button>
           <button
             type="button"
+            aria-expanded={activeDrawer === 'cave'}
+            className={`nav-btn desktop-only-control ${activeDrawer === 'cave' ? 'active' : ''}`}
+            onClick={() => toggleDrawer('cave')}
+          >
+            <AppIcon name="flame" />
+            <span>洞府</span>
+            {caveHighlight && (
+              <span className="nav-dot" aria-label="洞府可叩小阶关口" />
+            )}
+          </button>
+          <button
+            type="button"
             aria-expanded={activeDrawer === 'world'}
             className={`nav-btn desktop-only-control ${activeDrawer === 'world' ? 'active' : ''}`}
             onClick={() => toggleDrawer('world')}
@@ -242,7 +272,10 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
             <DesktopMenu
               groups={desktopMenuGroups}
               triggerLabel="卷册"
-              triggerDot={hasSanctuaryHighlight && activeDrawer !== 'sanctuary'}
+              triggerDot={
+                (hasSanctuaryHighlight && activeDrawer !== 'sanctuary') ||
+                (caveHighlight && activeDrawer !== 'cave')
+              }
             />
           </div>
 
@@ -253,7 +286,7 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
             onClick={onToggleTianji}
           >
             <AppIcon name={prefs.tianjiInsight ? 'eye' : 'eyeOff'} />
-            <span>天机:{prefs.tianjiInsight ? '开' : '关'}</span>
+            <span>{prefs.tianjiInsight ? '推演:开' : '闭关'}</span>
           </button>
           <button
             type="button"
@@ -287,21 +320,24 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
         </button>
         <button
           type="button"
+          aria-expanded={activeDrawer === 'cave'}
+          className={`mobile-tab-btn ${activeDrawer === 'cave' ? 'active' : ''}`}
+          onClick={() => toggleDrawer('cave')}
+        >
+          <AppIcon name="flame" />
+          <span>洞府</span>
+          {caveHighlight && (
+            <span className="nav-dot mobile-tab-dot" aria-label="洞府可叩小阶关口" />
+          )}
+        </button>
+        <button
+          type="button"
           aria-expanded={activeDrawer === 'world'}
           className={`mobile-tab-btn ${activeDrawer === 'world' ? 'active' : ''}`}
           onClick={() => toggleDrawer('world')}
         >
           <AppIcon name="globe" />
           <span>世局</span>
-        </button>
-        <button
-          type="button"
-          aria-expanded={activeDrawer === 'companions'}
-          className={`mobile-tab-btn ${activeDrawer === 'companions' ? 'active' : ''}`}
-          onClick={() => toggleDrawer('companions')}
-        >
-          <AppIcon name="users" />
-          <span>故人</span>
         </button>
         <button
           type="button"

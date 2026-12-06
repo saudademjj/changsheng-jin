@@ -6,7 +6,12 @@ import {
   ResolvedChoice,
   SceneDefinition,
 } from '../engine/types';
-import { resolveParagraphs, resolveTextValue } from '../engine/template';
+import {
+  formatLockReasonForMode,
+  formatNoticeForMode,
+  resolveParagraphs,
+  resolveTextValue,
+} from '../engine/template';
 import { getResolvedChoices } from '../engine/scheduler';
 import {
   ACT_ORDER,
@@ -39,6 +44,7 @@ interface ReaderViewProps {
   onCommitTransition: () => void;
   onUpdateState: (next: GameState) => void;
   onOpenWorld?: () => void;
+  onOpenCave?: () => void;
 }
 
 const CN_NUM = ['一', '二', '三', '四', '五', '六', '七', '八', '九'];
@@ -65,6 +71,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   onCommitTransition,
   onUpdateState,
   onOpenWorld,
+  onOpenCave,
 }) => {
   const pending = state.pendingTransition;
   const sceneTitleRef = useRef<HTMLHeadingElement | null>(null);
@@ -287,7 +294,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
       {!pending && state.recentNotices.length > 0 && (
         <div className="notice-strip" role="status" aria-live="polite">
           {state.recentNotices.map((n, i) => (
-            <div key={i}>{n}</div>
+            <div key={i}>{formatNoticeForMode(n, tianjiInsight)}</div>
           ))}
         </div>
       )}
@@ -386,7 +393,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                 </div>
                 {hubProgress.hasMajorSlotLimit && (
                   <div>
-                    <strong>本卷天时席位：</strong>
+                    <strong>本卷大局席位：</strong>
                     已深耕 {hubProgress.majorSlotsUsed} / {hubProgress.majorSlotsTotal} 席，余{' '}
                     {hubProgress.majorSlotsRemaining} 席
                   </div>
@@ -409,16 +416,28 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
 
               <div className="hub-progress-foot">
                 <span>九州灵脉：{worldClimate.veinLabel}</span>
-                {onOpenWorld && (
-                  <button
-                    type="button"
-                    className="mini-btn mini-btn-surface"
-                    onClick={onOpenWorld}
-                  >
-                    <span>九州世局</span>
-                    <AppIcon name="arrowRight" />
-                  </button>
-                )}
+                <div className="save-row-actions">
+                  {onOpenCave && state.realm !== 'mortal' && (
+                    <button
+                      type="button"
+                      className="mini-btn mini-btn-surface"
+                      onClick={onOpenCave}
+                    >
+                      <AppIcon name="flame" />
+                      <span>入洞府</span>
+                    </button>
+                  )}
+                  {onOpenWorld && (
+                    <button
+                      type="button"
+                      className="mini-btn mini-btn-surface"
+                      onClick={onOpenWorld}
+                    >
+                      <span>九州世局</span>
+                      <AppIcon name="arrowRight" />
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           )}
@@ -464,7 +483,9 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                         {choice.locked && choice.lockReason && (
                           <div className="choice-lock">
                             <AppIcon name="lock" />
-                            <span>{choice.lockReason}</span>
+                            <span>
+                              {formatLockReasonForMode(choice.lockReason, tianjiInsight)}
+                            </span>
                           </div>
                         )}
                         {tianjiInsight &&
@@ -546,7 +567,9 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                       {choice.locked && choice.lockReason && (
                         <div className="choice-lock">
                           <AppIcon name="lock" />
-                          <span>{choice.lockReason}</span>
+                          <span>
+                            {formatLockReasonForMode(choice.lockReason, tianjiInsight)}
+                          </span>
                         </div>
                       )}
                       {tianjiInsight &&
@@ -598,7 +621,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                   aria-live="polite"
                 >
                   {pending.notices.map((n, i) => (
-                    <div key={i}>{n}</div>
+                    <div key={i}>{formatNoticeForMode(n, tianjiInsight)}</div>
                   ))}
                 </div>
               )}

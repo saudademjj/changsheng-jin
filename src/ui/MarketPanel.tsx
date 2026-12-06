@@ -126,7 +126,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
       </div>
 
       <h3 className="market-subheading">
-        {isLiquidationOnly ? '末法出清' : '行市货品'}
+        {isLiquidationOnly ? '星潮出清' : '行市货品'}
       </h3>
       {isLiquidationOnly ? (
         heldGoodsForLiquidation.length === 0 ? (

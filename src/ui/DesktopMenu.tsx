@@ -257,7 +257,7 @@ export const DesktopMenu: React.FC<DesktopMenuProps> = ({
       >
         <AppIcon name="menu" />
         <span>{triggerLabel}</span>
-        {triggerDot && <span className="nav-dot" aria-label="有未启仙缘契机" />}
+        {triggerDot && <span className="nav-dot" aria-label="有新契机" />}
       </button>
 
       {menuOpen && (
@@ -283,7 +283,7 @@ export const DesktopMenu: React.FC<DesktopMenuProps> = ({
                 >
                   <AppIcon name={item.icon} />
                   <span className="desktop-menu-item-label">{item.label}</span>
-                  {item.dot && <span className="nav-dot" aria-label="有未启仙缘契机" />}
+                  {item.dot && <span className="nav-dot" aria-label="有新契机" />}
                   {item.meta && <span className="desktop-menu-item-meta">{item.meta}</span>}
                 </button>
               ))}
@@ -309,7 +309,7 @@ export const DesktopMenu: React.FC<DesktopMenuProps> = ({
                   <AppIcon name="chevronLeft" className="desktop-submenu-arrow" />
                   <AppIcon name={group.icon} />
                   <span className="desktop-menu-item-label">{group.label}</span>
-                  {group.dot && <span className="nav-dot" aria-label="有未启仙缘契机" />}
+                  {group.dot && <span className="nav-dot" aria-label="有新契机" />}
                 </button>
               );
             })}

@@ -37,6 +37,7 @@ import {
   MAX_IMPORT_SAVE_BYTES,
 } from '../engine/storage';
 import { DrawerTab } from './TopStatusBar';
+import { CavePanel } from './CavePanel';
 import { CompanionSanctuary } from './CompanionSanctuary';
 import { WorldStatusPanel } from './WorldStatusPanel';
 import { AppIcon } from './Icon';
@@ -52,6 +53,7 @@ interface DrawerPanelsProps {
   instantText: boolean;
   selectedSanctuaryId?: CompanionId | null;
   onOpenSanctuary?: (cid?: CompanionId) => void;
+  onOpenCompanions?: () => void;
   onUpdateState?: (next: GameState) => void;
   onToggleInstantText: () => void;
   onClose: () => void;
@@ -59,6 +61,33 @@ interface DrawerPanelsProps {
   onDeleteManualSave: (id: string) => void;
   onLoadSave: (record: SaveRecord) => void;
   onImportState: (imported: GameState) => void;
+}
+
+function getMightPhrase(might: number): string {
+  if (might >= 210) return '浩瀚通玄';
+  if (might >= 140) return '灵压沛然';
+  if (might >= 85) return '底蕴沉雄';
+  if (might >= 45) return '真元渐厚';
+  if (might >= 20) return '气息初凝';
+  return '初具根基';
+}
+
+function getMindPhrase(mind: number): string {
+  if (mind >= 210) return '物我两忘';
+  if (mind >= 140) return '渊停岳峙';
+  if (mind >= 85) return '澄澈无波';
+  if (mind >= 45) return '沉稳如松';
+  if (mind >= 20) return '心镜渐明';
+  return '尘心初静';
+}
+
+function getRenownPhrase(renown: number): string {
+  if (renown >= 190) return '威名赫赫';
+  if (renown >= 130) return '群修敬仰';
+  if (renown >= 80) return '声播九州';
+  if (renown >= 40) return '名动一城';
+  if (renown >= 15) return '略有所闻';
+  return '籍籍无名';
 }
 
 function getLivingAffectionPhrase(
@@ -103,38 +132,39 @@ export const FOG_ENDING_HINTS: Record<string, string> = {
 
 const ENDING_HINTS: Record<string, string> = {
   ending_lifespan: '卷二至四 · 寿尽未破天堑',
-  ending_silenced: '卷二/三 · 无底牌硬胁高阶惨遭灭口',
-  ending_blood_demon: '卷二至四 · 强纳血煞魔气反噬',
+  ending_silenced: '卷二/三 · 无底牌硬胁高阶惨遭反制',
+  ending_blood_demon: '卷二至四 · 滥服残烬险丹走火入魔',
   ending_fallen_path: '卷二至五 · 底蕴未足强冲大关',
   ending_qingzhou_hearth: '卷二/三 · 杏林深情止步红尘',
   ending_merchant_lord: '卷二 · 聚财六百五十石或商名厚资坐断青岚',
-  ending_sever_sky_bonded: '卷六 · 集六卷铁证并携道侣/生死挚交破门',
-  ending_sever_sky_solo: '卷六 · 集六卷铁证孤锋独断九霄',
-  ending_mortal_new_era: '卷六 · 承凡尘守灯之志，还人间归真',
-  ending_gilded_realm: '卷六 · 凭灵脉契或千金商网退仙使',
-  ending_demonic_devour: '卷六 · 负吞煞魔威逆吞天门金光',
-  ending_earth_immortal: '卷五/六 · 高心境或无灵印假死隐世',
-  ending_false_ascension: '卷六 · 收剑低眉步入接引金光',
+  ending_sever_sky_bonded: '卷六 · 集六卷实证并携道侣/挚交重铸归航星阵',
+  ending_sever_sky_solo: '卷六 · 集六卷实证孤舟独渡沧溟星海',
+  ending_mortal_new_era: '卷六 · 承杏林医道与古脉之理，重唤九州新灵潮',
+  ending_gilded_realm: '卷六 · 凭灵脉契或商盟公契筑两界通商星港',
+  ending_demonic_devour: '卷六 · 凭铁腕霸业执掌九州灵脉与天门独断权',
+  ending_earth_immortal: '卷五/六 · 高心境或持藏息古印自在逍遥红尘',
+  ending_false_ascension: '卷六 · 按古法独自踏入单向星门远赴沧溟星海',
 };
 
 export const RELIC_ORIGIN_HINTS: Record<string, string> = {
-  charred_jade_relic: '开局宿缘「拾得焦黑断玉」、卷二古脉或卷三古战场',
+  charred_jade_relic: '开局宿缘「拾得焦黑断玉」、卷二古脉或卷三古星台',
   qingzhou_silver_needle: '开局宿缘「青州杏林旧约」驻留相助',
-  baibao_token: '开局暗市密信、卷二血丹暗线或暗楼商途机缘',
+  baibao_token: '开局暗市密信、卷二残烬丹线或暗楼商途机缘',
   broken_gathering_array: '卷一/二青岚坊市秘藏',
   qingyun_sword_tally: '卷一终章投考青云剑宗外门',
   foundation_pill: '卷二坊市秘藏或暗潮重赏',
-  blood_foundation_pill: '卷一南市/茶肆或卷二血丹暗线',
+  blood_foundation_pill: '卷一南市/茶肆或卷二残烬丹暗线',
   longevity_dew: '卷二至四坊市秘藏',
+  star_qingnang_pill: '卷二至三洞府青铜丹炉配伍炼成（助苏知微启医道长生）',
   heaven_dust_shard: '卷二青州北麓古脉深处探查所得',
   ancient_stele_rubbing: '卷二青云剑宗禁地古碑探查所得',
-  soul_nourishing_wood: '卷三古战场荒泽或卷四黑市秘拍',
+  soul_nourishing_wood: '卷三古星台荒泽或卷四黑市秘拍',
   golden_core_elixir: '卷三奇珍楼或百宝总账堂公审线',
-  severing_sword_embryo: '卷三仙盟秘阁、卷四绝渊铁坛或卷五易物会',
+  severing_sword_embryo: '卷三仙盟秘阁、卷四绝渊古坛或卷五易物会',
   spirit_vein_deed: '卷三百宝总账堂或卷四赤阳停战',
   mortal_hearth_talisman: '卷三青州杏林或卷四槐阴古碑',
-  broken_sky_seal: '卷四绝渊铁坛、黑市或卷五群雄会',
-  ascension_ledger: '卷四赤阳烽火行营铁匣截获',
+  broken_sky_seal: '卷四绝渊问星遗窟、黑市或卷五群雄会',
+  ascension_ledger: '卷四赤阳行营铁匣截获',
   nascent_lotus: '卷四黑市秘拍、停战密约或卷五易物会',
 };
 
@@ -149,6 +179,7 @@ export const DrawerPanels: React.FC<DrawerPanelsProps> = ({
   instantText,
   selectedSanctuaryId,
   onOpenSanctuary,
+  onOpenCompanions,
   onUpdateState,
   onToggleInstantText,
   onClose,
@@ -253,6 +284,7 @@ export const DrawerPanels: React.FC<DrawerPanelsProps> = ({
 
   const titles: Record<Exclude<DrawerTab, null>, string> = {
     status: '行囊与命格',
+    cave: '洞府静室',
     world: '九州世局',
     companions: '故人志',
     sanctuary: '仙缘雅阁',
@@ -404,20 +436,26 @@ export const DrawerPanels: React.FC<DrawerPanelsProps> = ({
                   <div className="stat-grid">
                     <div className="stat-cell">
                       <div className="stat-cell-label">修为实力</div>
-                      <div className="stat-cell-val">{state.might}</div>
+                      <div className="stat-cell-val">
+                        {tianjiInsight ? state.might : getMightPhrase(state.might)}
+                      </div>
                     </div>
                     <div className="stat-cell">
                       <div className="stat-cell-label">心境定力</div>
-                      <div className="stat-cell-val">{state.mind}</div>
+                      <div className="stat-cell-val">
+                        {tianjiInsight ? state.mind : getMindPhrase(state.mind)}
+                      </div>
                     </div>
                     <div className="stat-cell">
                       <div className="stat-cell-label">声望人脉</div>
-                      <div className="stat-cell-val">{state.renown}</div>
+                      <div className="stat-cell-val">
+                        {tianjiInsight ? state.renown : getRenownPhrase(state.renown)}
+                      </div>
                     </div>
                   </div>
                   {actMajorThreads && (
                     <div className="overmatch-row">
-                      <strong>本卷天时大势：</strong>
+                      <strong>本卷九州大局：</strong>
                       已深耕 {committedArcs.length} / {MAX_MAJOR_ARCS_PER_ACT} 席
                       {committedArcs.length > 0
                         ? `（${committedArcs
@@ -434,14 +472,21 @@ export const DrawerPanels: React.FC<DrawerPanelsProps> = ({
                   <div className="card-block">
                     <div className="card-block-head">
                       <strong>{overmatch.rankLabel}</strong>
-                      <span className="stance-badge accent">
-                        越阶战力 {overmatch.crossRealmPower}
-                      </span>
+                      {tianjiInsight && (
+                        <span className="stance-badge accent">
+                          越阶战力 {overmatch.crossRealmPower}
+                        </span>
+                      )}
                     </div>
                     <div className="overmatch-row">
                       <strong>跨阶底蕴：</strong>
                       {overmatch.powerSources.length > 0
-                        ? overmatch.powerSources.join('、')
+                        ? (tianjiInsight
+                            ? overmatch.powerSources
+                            : overmatch.powerSources.map((src) =>
+                                src.replace(/\s*\([+-]\d+\)/g, '')
+                              )
+                          ).join('、')
                         : '暂无'}
                     </div>
                     <div className="overmatch-row">
@@ -461,7 +506,8 @@ export const DrawerPanels: React.FC<DrawerPanelsProps> = ({
 
                 <div className="drawer-section">
                   <h3>
-                    天机勘验录 · {invProgress.totalClues} /{' '}
+                    {invProgress.chainTier >= 3 ? '星海秘闻录' : '九州秘闻录'} ·{' '}
+                    {invProgress.totalClues} /{' '}
                     {Object.keys(registry.truthClues).length}
                   </h3>
                   <div className="evidence-verdict">{invProgress.verdictText}</div>
@@ -498,7 +544,18 @@ export const DrawerPanels: React.FC<DrawerPanelsProps> = ({
 
                 {metCompanions.length > 0 && (
                   <div className="drawer-section">
-                    <h3>故人命数</h3>
+                    <div className="drawer-section-head">
+                      <h3>故人命数</h3>
+                      {onOpenCompanions && (
+                        <button
+                          type="button"
+                          className="mini-btn mini-btn-surface"
+                          onClick={onOpenCompanions}
+                        >
+                          详览故人志
+                        </button>
+                      )}
+                    </div>
                     <div className="seal-tags">
                       {metCompanions.map((cid) => {
                         const badge = getCompanionStatusBadge(state, cid);
@@ -557,7 +614,7 @@ export const DrawerPanels: React.FC<DrawerPanelsProps> = ({
                 </div>
 
                 <div className="drawer-section">
-                  <h3>具名奇物 · 灵石 {state.spiritStones}</h3>
+                  <h3>随身奇物 · 灵石 {state.spiritStones}</h3>
                   {state.relics.length === 0 ? (
                     <div className="overmatch-row">行囊中暂未收得稀世奇物。</div>
                   ) : (
@@ -729,6 +786,15 @@ export const DrawerPanels: React.FC<DrawerPanelsProps> = ({
                 );
               })}
             </div>
+          )}
+
+          {activeTab === 'cave' && state && onUpdateState && (
+            <CavePanel
+              state={state}
+              registry={registry}
+              tianjiInsight={tianjiInsight}
+              onUpdateState={onUpdateState}
+            />
           )}
 
           {activeTab === 'world' && state && (
@@ -1003,7 +1069,7 @@ export const DrawerPanels: React.FC<DrawerPanelsProps> = ({
                     累计 <strong>{meta.totalRuns}</strong> 世
                   </span>
                   <span>
-                    天机{' '}
+                    秘闻{' '}
                     <strong>
                       {meta.unlockedTruthClues.length} / {Object.keys(registry.truthClues).length}
                     </strong>
@@ -1088,7 +1154,7 @@ export const DrawerPanels: React.FC<DrawerPanelsProps> = ({
               </div>
 
               <div className="drawer-section">
-                <h3>天机残卷</h3>
+                <h3>秘闻残卷</h3>
                 {Object.values(registry.truthClues).map((clue) => {
                   const unlocked = meta.unlockedTruthClues.includes(clue.id);
                   if (!unlocked) {
@@ -1098,8 +1164,8 @@ export const DrawerPanels: React.FC<DrawerPanelsProps> = ({
                         : clue.act === 'act3'
                         ? '卷三 · 九州暗流'
                         : clue.act === 'act4'
-                        ? '卷四 · 劫世旧痕'
-                        : '卷五 · 终局天机';
+                        ? '卷四 · 沧海旧痕'
+                        : '卷五 · 终局秘闻';
                     return (
                       <div className="card-block-compact" key={clue.id}>
                         <span>未明之谜</span>

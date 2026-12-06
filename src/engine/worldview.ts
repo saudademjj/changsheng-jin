@@ -34,52 +34,52 @@ export const ACT_META: Record<ActId, ActMetaInfo> = {
     title: '尘烟初启',
     realmGoal: '引气入体（炼气）',
     region: '青岚界域',
-    summary: '十六岁初入青岚烟火，立道心、识故人、攒灵石，踏出凡仙第一步。',
+    summary: '十六岁初入青岚烟火，立道心、识故人、攒灵石，踏出问道长生第一步。',
   },
   act2: {
     id: 'act2',
     order: 2,
     shortLabel: '卷二',
     title: '青岚暗潮',
-    realmGoal: '叩关筑基（寿240载）',
+    realmGoal: '叩关筑基（寿240~280载）',
     region: '青岚城 · 青州北麓',
-    summary: '炼气期暗流四起，择两处大势深耕并筹备筑基道基，初窥灵枯异象。',
+    summary: '炼气四小阶步步沉淀，择两处大局深耕、洞府炼丹筑基，初察星灰异闻。',
   },
   act3: {
     id: 'act3',
     order: 3,
     shortLabel: '卷三',
     title: '九州棋局',
-    realmGoal: '凝液结丹（寿500载）',
+    realmGoal: '凝液结丹（寿480~560载）',
     region: '云岭仙盟 · 青州府',
-    summary: '筑基之后踏入九州大势，直面仙盟贡约、百宝商变、二十载杏林与古战场。',
+    summary: '筑基数十载游历九州，周旋仙盟理念之争、百宝商变、杏林问医与古星台秘境。',
   },
   act4: {
     id: 'act4',
     order: 4,
     shortLabel: '卷四',
-    title: '劫世争锋',
-    realmGoal: '碎丹成婴（寿1000载）',
+    title: '沧海问星',
+    realmGoal: '碎丹成婴（寿950~1100载）',
     region: '中州赤阳 · 断魂绝渊',
-    summary: '九州灵脉剧枯、灵票崩潮，与斩天余脉、商海群雄同争元婴一线生机。',
+    summary: '金丹百载历经四阶打磨，破商行囤矿之局、访问星遗窟，寻三千年星图真迹。',
   },
   act5: {
     id: 'act5',
     order: 5,
     shortLabel: '卷五',
-    title: '裂穹大劫',
+    title: '星潮将起',
     realmGoal: '化神问道（寿2000载）',
     region: '天柱残峰 · 问道绝巅',
-    summary: '三千年期将满，于天柱残峰九州群雄会掀破迷雾、风雪立誓，叩响化神天劫。',
+    summary: '元婴百载终见三千年星灰残笺真相，群雄会聚势立誓，迎三百五十载后化神天劫。',
   },
   act6: {
     id: 'act6',
     order: 6,
     shortLabel: '卷六',
     title: '叩天门',
-    realmGoal: '定九州三千年命数',
+    realmGoal: '定九州与星海新纪',
     region: '九霄天门之下',
-    summary: '万丈白玉天门洞开、接引金光倾泻，以百年因果替九州落子终局。',
+    summary: '万丈白玉古天门星辉洞开，以数百年慢修因果替九州与沧溟星海落笔终局。',
   },
 };
 
@@ -134,10 +134,10 @@ export function getActProgressSnapshot(
       state.actBeat >= 3 || state.completedThreads.length >= 2 || state.might >= 38;
     breakthroughGoalLabel = '闭关筑基';
     breakthroughProgressText = breakthroughUnlocked
-      ? '筑基关口已启，备齐丹药、阵盘或底蕴后随时可拍板破关。'
+      ? '筑基关口已启，可先在洞府打磨至炼气圆满、备齐丹药阵盘后再拍板破关。'
       : tianjiInsight
-      ? `推进历练至 3 步（${Math.min(state.actBeat, 3)}/3）、了结 2 处大势（${act2Done}/2）或修为达 38（当前 ${state.might}）后开启筑基关口。`
-      : '在青岚历练渐深、了结两处世局大势或炼气火候圆满后，即可开启筑基关口。';
+      ? `推进历练至 3 步（${Math.min(state.actBeat, 3)}/3）、了结 2 处大局（${act2Done}/2）或修为达 38（当前 ${state.might}）后开启筑基关口。`
+      : '在青岚历练渐深、了结两处大局或于洞府打磨炼气火候圆满后，即可开启筑基关口。';
   } else if (state.act === 'act3') {
     const act3Done = state.completedThreads.filter((id) =>
       id.startsWith('thread_act3_')
@@ -145,10 +145,10 @@ export function getActProgressSnapshot(
     breakthroughUnlocked = state.actBeat >= 3 || act3Done >= 2 || state.might >= 65;
     breakthroughGoalLabel = '凝液结丹';
     breakthroughProgressText = breakthroughUnlocked
-      ? '结丹关口已启，备妥凝丹丸、灵脉契或厚资后即可择机闭死关。'
+      ? '结丹关口已启，可于洞府潜修至筑基圆满并炼丹备药，再择机闭关结丹。'
       : tianjiInsight
-      ? `推进历练至 3 步（${Math.min(state.actBeat, 3)}/3）、了结 2 处卷三大势（${act3Done}/2）或修为达 65（当前 ${state.might}）后开启结丹关口。`
-      : '历经九州风云、了结两处卷三大势或筑基真元蓄满后，即可开启结丹关口。';
+      ? `推进历练至 3 步（${Math.min(state.actBeat, 3)}/3）、了结 2 处卷三大局（${act3Done}/2）或修为达 65（当前 ${state.might}）后开启结丹关口。`
+      : '历经九州风云、了结两处卷三大局或筑基真元圆满后，即可开启结丹关口。';
   } else if (state.act === 'act4') {
     const act4Done = state.completedThreads.filter((id) =>
       id.startsWith('thread_act4_')
@@ -156,10 +156,10 @@ export function getActProgressSnapshot(
     breakthroughUnlocked = state.actBeat >= 3 || act4Done >= 2 || state.might >= 100;
     breakthroughGoalLabel = '碎丹成婴';
     breakthroughProgressText = breakthroughUnlocked
-      ? '雷台关口已启，备齐育婴莲、知己护法或阵材后即可登台渡劫。'
+      ? '雷台关口已启，可先在洞府温养奇物、磨至金丹圆满，再备齐育婴莲登台渡劫。'
       : tianjiInsight
-      ? `推进历练至 3 步（${Math.min(state.actBeat, 3)}/3）、了结 2 处卷四大势（${act4Done}/2）或修为达 100（当前 ${state.might}）后开启成婴关口。`
-      : '深入中州劫世、了结两处卷四大势或金丹火候圆满后，即可开启成婴关口。';
+      ? `推进历练至 3 步（${Math.min(state.actBeat, 3)}/3）、了结 2 处卷四大局（${act4Done}/2）或修为达 100（当前 ${state.might}）后开启成婴关口。`
+      : '深入中州风云、了结两处卷四大局或金丹火候圆满后，即可开启成婴关口。';
   } else if (state.act === 'act5') {
     const act5Done = state.completedThreads.some((id) =>
       id.startsWith('thread_act5_')
@@ -167,12 +167,12 @@ export function getActProgressSnapshot(
     breakthroughUnlocked = state.actBeat >= 2 || act5Done;
     breakthroughGoalLabel = '化神问道';
     breakthroughProgressText = breakthroughUnlocked
-      ? '化神关口已启；建议先历九州群雄会与风雪长谈定下终战道誓，再登绝巅。'
-      : '参与九州群雄会或风雪终战前夜，或完成数番战前筹备后即可开启化神关口。';
+      ? '化神关口已启；建议先历九州群雄会与星夜长谈立誓，于洞府修至元婴圆满再登绝巅。'
+      : '参与九州群雄会或星夜立誓，或完成数番筹备后即可开启化神关口。';
   } else {
     breakthroughUnlocked = true;
     breakthroughGoalLabel = '叩问天门';
-    breakthroughProgressText = '九霄天门已开，眼下即是定鼎九州三千年命数之刻。';
+    breakthroughProgressText = '九霄古天门星辉洞开，眼下即是定鼎九州与沧溟星海新纪之刻。';
   }
 
   let majorArcs: MajorArcStatusItem[] = [];
@@ -199,7 +199,7 @@ export function getActProgressSnapshot(
       },
       {
         threadId: 'thread_act5_eve',
-        label: '终战前夜立誓',
+        label: '星夜立誓',
         status: state.flags.act5_eve_done ? 'completed' : 'available',
       },
     ];
@@ -239,86 +239,86 @@ export interface WorldClimateSnapshot {
 export function getWorldClimateSnapshot(state: GameState): WorldClimateSnapshot {
   if (state.act === 'act1') {
     return {
-      veinPercent: 54,
-      veinLabel: '灵潮缓退（约余五成）',
-      skyStatus: '云海如常，唯古籍载「长明三千年飞升无归音」。',
+      veinPercent: 56,
+      veinLabel: '灵潮缓退（约余五成半）',
+      skyStatus: '云海澄明，唯古籍载「长明三千年飞升无归音」。',
       societyStatus: state.flags.act1_heard_blood_pill
-        ? '青岚暗市流出血丹风声，青州边界亦有怪热传闻。'
-        : '青岚坊市烟火鼎盛，宗门招考与商号往来照旧。',
+        ? '青岚暗市流出廉价残烬丹风声，青州北麓亦有山瘴药荒传闻。'
+        : '青岚坊市烟火鼎盛，宗门试剑与百宝商路一如往昔。',
       crisisTone: 'calm',
     };
   }
   if (state.act === 'act2') {
     const plaguePenalty = state.flags.missed_thread_qingzhou_plague ? 4 : 0;
-    const vein = 45 - plaguePenalty;
+    const vein = 48 - plaguePenalty;
     return {
       veinPercent: vein,
-      veinLabel: plaguePenalty > 0 ? '外域初枯（约余四成）' : '外域初枯（约余四成半）',
-      skyStatus: '青州北麓偶现夜半地鸣，高空灵流隐隐倒曳。',
+      veinLabel: plaguePenalty > 0 ? '灵潮低缓（约余四成半）' : '灵潮低缓（近五成）',
+      skyStatus: '青州北麓偶现星沙飘落，古脉石谷隐有清鸣。',
       societyStatus: state.flags.blood_pill_exposed
-        ? '暗市血丹案轰动青岚，正统丹价骤涨，各家商帮人心浮动。'
-        : '青云外门弟子失踪、暗市血丹与青州怪疫同时发酵，山雨欲来。',
+        ? '暗市劣质残烬丹案轰动青岚，正统灵丹紧俏，仙盟严查暗坊。'
+        : '青云试剑、暗市残烬丹与青州山瘴药荒交织，江湖暗流渐生。',
       crisisTone: 'uneasy',
     };
   }
   if (state.act === 'act3') {
-    const vein = state.flags.tianji_portal_destroyed ? 35 : 31;
+    const vein = state.flags.tianji_portal_destroyed ? 42 : 38;
     return {
       veinPercent: vein,
-      veinLabel: vein >= 35 ? '九州断脉（约余三成半）' : '九州断脉（仅余三成）',
-      skyStatus: '星象微暗，仙盟频催三宗遴选赴云岭秘境闭关的“百年飞升候补”。',
+      veinLabel: vein >= 42 ? '低谷中段（约余四成）' : '低谷中段（近四成）',
+      skyStatus: '夜穹偶见细碎银白余烬拂过云海，云岭仙盟正议封脉与拓荒之争。',
       societyStatus: state.flags.xie_reformed_merchant
-        ? '青州断脉引发药荒，百宝斋开仓平价勉力稳住底层散修生计。'
-        : '多座中阶灵矿断脉，药材丹粮飞涨，大宗与商行暗中争抢残矿。',
+        ? '青州药材趋紧，百宝斋开仓平价稳住散修与百姓生计。'
+        : '灵潮低谷期矿产缩减，天机商行趁势囤积灵矿，各方议论纷纷。',
       crisisTone: 'uneasy',
     };
   }
   if (state.act === 'act4') {
-    const vein = 18;
+    const vein = 32;
     const knowsVeinCurve =
       state.truthClues.includes('clue_zhantian_remnant') ||
       state.truthClues.includes('clue_mortal_bloodline');
     const societyStatus = state.flags.xie_new_order_founded
-      ? '天机商行血契霸权崩塌，通兑公契勉力维系九州七十二重镇民心。'
+      ? '九州通兑公契取代囤矿垄断，七十二重镇商路重归公允兴旺。'
       : state.flags.act4_war_warlord
-      ? '赤阳矿谷血战惨烈，残存灵矿尽落铁腕霸主之手，诸宗人人自危。'
+      ? '赤阳灵矿尽落铁腕霸主之手，九州诸宗既敬且畏。'
       : state.flags.act4_war_truce
-      ? '赤阳矿战暂以分矿密约停火，但中州灵票契信已摇摇欲坠。'
-      : '灵脉骤枯引发灵石旧制倾颓，天机商行趁乱强推“灵根质押血契”，中州烽火连天。';
+      ? '赤阳矿争暂以分矿盟约平息，各家正暗中筹措百年资粮。'
+      : '灵潮步入三千年最深低谷，天机商行大举囤矿抬价，中州商战一触即发。';
     return {
       veinPercent: vein,
-      veinLabel: '末法剧枯（尚余不足二成）',
+      veinLabel: '三千年低谷（约余三成）',
       skyStatus: knowsVeinCurve
-        ? '铅灰劫云终年盘踞中州，前两千五百载温养已过，九霄清棚急抽之兆日显。'
-        : '铅灰劫云终年盘踞中州，近数十载灵脉枯速陡增，偶有细微金纹自高穹一闪而逝。',
+        ? '夜空星辉渐亮，按问星会历代星图推算，三千年灵潮低谷已近转折回升之期。'
+        : '高穹星象流转异常，偶有闪着微光的灰白残笺自云海深处飘落九州。',
       societyStatus,
       crisisTone: 'tense',
     };
   }
   if (state.act === 'act5') {
-    const knowsHarvest =
+    const knowsStarTruth =
       state.truthClues.length >= 3 || state.relics.includes('ascension_ledger');
-    const summitExposed = knowsHarvest || state.flags.act5_summit_outcome === 'exposed';
+    const summitExposed = knowsStarTruth || state.flags.act5_summit_outcome === 'exposed';
     return {
-      veinPercent: 8,
-      veinLabel: '灵脉将竭（不足一成）',
-      skyStatus: knowsHarvest
-        ? '苍穹撕开万里金灰裂口，前温养而后清棚的三千年收割大期已近尾声，灰白长生烬随风暗落。'
-        : '苍穹撕开万里金灰裂口，三千年灵脉断绝大劫迫近，劫钟长鸣。',
+      veinPercent: 35,
+      veinLabel: '潮汐回涌前夜（约三成半）',
+      skyStatus: knowsStarTruth
+        ? '九霄云海渐显浩瀚星芒，三千年灵潮低谷将尽，飘落的星灰残笺正指引沧溟彼岸。'
+        : '九霄云海涌起璀璨星芒，三千年天门星潮大期迫近，九州钟鼓齐鸣。',
       societyStatus: state.flags.act5_summit_done
         ? summitExposed
-          ? '天柱峰群雄会落幕，伪天门唯锁杀合道化神，留世元婴亦困于残脉归零、终生绝道之局，诸修各自抉择迎战、敛息隐世或押注仙盟。'
-          : '天柱峰群雄会落幕，天门唯引化神而地脉将绝，诸宗元婴各自抉择破关问天、敛息避劫或依附仙盟。'
-        : '中小宗门成片封山散伙，各方残存老祖云集天柱残峰，等待最后答卷。',
-      crisisTone: 'critical',
+          ? '天柱峰群雄会落幕，沧溟星海与归书余烬之谜昭告天下，诸修齐议重铸归航古阵或唤醒九州新灵潮。'
+          : '天柱峰群雄会落幕，各方老祖聚议天门开启大计，静待绝巅问道者领路。'
+        : '九州各大宗门、商盟与问星奇士云集天柱残峰，共迎三千年难遇之天门盛会。',
+      crisisTone: 'tense',
     };
   }
   return {
-    veinPercent: 4,
-    veinLabel: '残脉枯竭（不足半成）',
-    skyStatus: '万丈白玉天门洞开九霄，惨白接引金光垂落九州群山，唯锁神魂合道之化神。',
-    societyStatus: '天地死寂，裂穹余波压境，九州群修屏息敛气，静待绝巅问道者给出最终回应。',
-    crisisTone: 'critical',
+    veinPercent: 40,
+    veinLabel: '星潮初涌（四成回升）',
+    skyStatus: '万丈白玉古天门于九霄洞开，门外沧溟星海浩瀚灿烂，正候问道者落下最后一笔。',
+    societyStatus: '山河静肃，灯火万里，九州修士与凡尘百姓皆仰望云巅，静候新纪开启。',
+    crisisTone: 'calm',
   };
 }
 
@@ -338,12 +338,13 @@ export function getFactionStandings(state: GameState): FactionStandingItem[] {
   const xieHostile = isCompanionHostile(state, 'xie_wujiu');
   const shenHostile = isCompanionHostile(state, 'shen_qingshuang');
   const suDeceased = isCompanionDeceased(state, 'su_zhiwei');
+  const suImmortal = Boolean(state.flags.su_zhiwei_immortal_dao);
 
-  // 1. 青云剑宗
+  // 1. 青云剑宗（清正温润名门）
   let qyStanding = '素无瓜葛';
   let qyTone: FactionStandingItem['standingTone'] = 'neutral';
   if (state.tags.includes('sect_rebel') || state.flags.qingyun_elders_hostile) {
-    qyStanding = '叛宗通缉';
+    qyStanding = '道议分歧';
     qyTone = 'danger';
   } else if (state.flags.betrayed_shen_at_stele) {
     qyStanding = '长老私赏';
@@ -358,38 +359,38 @@ export function getFactionStandings(state: GameState): FactionStandingItem[] {
 
   const qyPower =
     actOrder <= 2
-      ? '青岚第一剑门 · 暗隐飞升旧秘'
+      ? '青岚清正剑门 · 守望飞升古碑'
       : actOrder === 3
-      ? '云岭仙盟柱石 · 内部分歧渐显'
+      ? '云岭仙盟柱石 · 拓荒之声渐起'
       : actOrder === 4
-      ? '灵脉大枯 · 外门裁撤收缩'
-      : '护山大阵濒裂 · 老祖摇摆';
+      ? '节衣缩食护山门 · 薪火不绝'
+      : '群剑聚首天柱峰 · 共迎星潮';
 
   const qySummary =
     state.tags.includes('sect_rebel') || Boolean(state.flags.qingyun_elders_hostile)
-      ? '你与执法长老彻底翻脸，山门已将你列为剑宗大敌，唯少数年轻弟子暗自佩服。'
+      ? '你与宗门守旧执事理念相左而暂离山门，然剑宗诸多年轻弟子仍敬重你探寻星途的胆魄。'
       : state.tags.includes('qingyun_outer')
-      ? '青岚境正统剑宗，执掌三千年飞升古碑；你身佩外门名籍，受其庇护亦受其规矩所限。'
-      : '长明历来最负盛名的正道剑宗，明面曾出七位化神飞升大能，禁地古碑却暗藏断代疑云。';
+      ? '风气清正温润的名门剑宗，护佑青岚百姓数千年；你身着青云道袍，得剑诀传承与同门照拂。'
+      : '长明历来最负盛名的清正剑宗，曾出七位化神飞升先贤，禁地古碑记着三千年飞升无归的悬念。';
 
-  // 2. 九州仙盟
+  // 2. 九州仙盟（守旧控脉派 vs 拓荒寻归派）
   let alStanding = actOrder <= 2 ? '远观大势' : '平辈相交';
   let alTone: FactionStandingItem['standingTone'] = 'neutral';
   if (state.tags.includes('sect_rebel')) {
-    alStanding = '仙盟逆党';
+    alStanding = '拓荒异议';
     alTone = 'danger';
   } else if (state.tags.includes('alliance_envoy')) {
     alStanding = '仙盟客卿';
     alTone = 'accent';
   } else if (state.flags.act3_sect_compromise) {
-    alStanding = '暗约交易';
+    alStanding = '折中斡旋';
     alTone = 'warm';
   } else if (state.tags.includes('demonic_sovereign')) {
-    alStanding = '正道公敌';
+    alStanding = '霸道独行';
     alTone = 'danger';
   }
 
-  const knowsAllianceTribute =
+  const knowsAllianceDebate =
     state.truthClues.includes('clue_alliance_pact') ||
     Boolean(state.flags.act3_sect_step1) ||
     Boolean(state.flags.act3_sect_conflict) ||
@@ -398,38 +399,38 @@ export function getFactionStandings(state: GameState): FactionStandingItem[] {
 
   const alPower =
     actOrder <= 2
-      ? '统御九州宗门 · 威令四海'
+      ? '统御九州宗门 · 维系正道安宁'
       : actOrder === 3
-      ? knowsAllianceTribute
-        ? '力主「护界进贡」· 强征候补'
-        : '云岭议事频仍 · 暗调各宗名额'
+      ? knowsAllianceDebate
+        ? '守旧封脉与拓荒寻归两派激辩'
+        : '云岭议事频仍 · 统筹九州灵矿'
       : actOrder === 4
-      ? '赤阳矿战失血 · 号令衰微'
+      ? '调停赤阳商争 · 守护各州灵脉'
       : state.flags.act5_summit_done
-      ? '群雄会落幕 · 贡约公信崩解'
-      : '天柱峰召集残存诸老';
+      ? '群雄会共识初成 · 齐望星海'
+      : '天柱峰广邀九州群修共议天门';
 
   const alSummary = state.truthClues.includes('clue_alliance_pact')
-    ? '三大宗门结成的九州最高正道同盟，千年来以“保送秘境冲化神”为名，将百年候补暗送转运井折抵炉薪，自欺为“纳贡稳固界壁”。'
-    : '统领九州各大宗门的盟主机构，维护正道秩序、统筹灵矿分配与高阶飞升盛典。';
+    ? '三大宗门结成的九州正道盟府；玄霄长老一派忧心灵潮低谷主张谨慎封脉，沈清霜一派则力主查清古天门真相、重通星海归途。'
+    : '统领九州各大宗门的盟主机构，维护正道秩序、统筹灵矿分配与护持四方安宁。';
 
-  // 3. 天机商行
+  // 3. 天机商行（低谷囤矿 + 少数执事截留星灰炼劣丹）
   let tjStanding = '暗中观望';
   let tjTone: FactionStandingItem['standingTone'] = 'neutral';
   if (state.flags.act4_chamber_collapsed) {
-    tjStanding = '总号崩灭';
+    tjStanding = '垄断瓦解';
     tjTone = 'muted';
   } else if (
     state.tags.includes('tianji_nemesis') ||
     state.flags.tianji_chamber_hostile
   ) {
-    tjStanding = '必杀死敌';
+    tjStanding = '商路死敌';
     tjTone = 'danger';
   } else if (state.flags.act4_war_truce) {
-    tjStanding = '分矿暗协';
+    tjStanding = '分矿协定';
     tjTone = 'warm';
   } else if (state.flags.blood_pill_exposed) {
-    tjStanding = '暗市怀恨';
+    tjStanding = '暗坊受挫';
     tjTone = 'danger';
   }
 
@@ -448,34 +449,34 @@ export function getFactionStandings(state: GameState): FactionStandingItem[] {
     Boolean(state.flags.act4_war_step1);
 
   const tjPower = state.flags.act4_chamber_collapsed
-    ? '商脉霸权瓦解 · 残部遁逃'
+    ? '囤矿垄断瓦解 · 贪渎执事遭逐'
     : actOrder <= 2
     ? knowsTianjiDark
-      ? '暗布青岚血丹与矿账网络'
-      : '掌九州灵矿奇珍 · 暗流莫测'
+      ? '趁低谷囤矿 · 少数执事暗售残烬丹'
+      : '掌九州灵矿奇珍 · 财势雄厚'
     : actOrder === 3
     ? knowsTianjiPortal
-      ? '操控青州转运暗港 · 勾结内鬼'
+      ? '青州暗港高塔截留星灰残笺牟利'
       : knowsTianjiDark
-      ? '收紧青州药路 · 账目深藏玄机'
+      ? '收紧青州药路 · 矿账颇有蹊跷'
       : '纵横九州矿丹大行 · 动向莫测'
     : actOrder === 4
     ? Boolean(state.flags.act4_war_step1) || state.completedThreads.includes('thread_act4_war')
-      ? '趁灵票倾覆强推灵根质押血契'
-      : '灵脉骤枯之际大肆收拢灵矿财脉'
-    : '隐退幕后 · 静候天门开启';
+      ? '囤积灵矿哄抬丹价 · 与公盟商战'
+      : '灵潮低谷之际大肆收拢灵矿财脉'
+    : '整顿旧弊 · 随众修观望天门星潮';
 
   const tjSummary = state.flags.act4_chamber_collapsed
-    ? '实为上界历代扶植的敛财外柜几经易名改换门庭、近三百年整合而成的巨商，如今已在九州七十二重镇公契风暴中土崩瓦解，其代代移交续纂的《三千年收割总录》母本亦流落人间。'
+    ? '昔日趁三千年灵潮低谷垄断矿脉的跨州巨商，已在九州公契浪潮下瓦解霸权，贪渎执事私截星灰残笺炼丹的内幕亦公之于众。'
     : state.relics.includes('ascension_ledger')
-    ? '实为上界历代扶植的敛财外柜几经易名改换门庭、近三百年整合而成的跨州巨商，暗中染指血丹及转运井，并代代移交续纂《三千年收割总录》母本。'
+    ? '财雄势大的跨州巨商，其少数激进执事趁灵潮低谷囤积灵矿，并暗设高塔截留天门飘落的星灰残笺掺入速成丹牟利。'
     : knowsTianjiPortal
-    ? '近三百年整合崛起的跨州巨商，疑承袭前代神秘旧号，表面经营矿脉丹药，暗中染指血丹、转运井与上界密账。'
+    ? '财雄势大的跨州巨商，表面经营矿脉丹药，暗中竟有执事在青州暗港截留异灰私炼劣丹。'
     : knowsTianjiDark
-    ? '背景深不可测的跨州商行，表面经营矿脉与丹药，暗中却似与血丹黑市及异常矿账脱不开干系。'
-    : '背景深不可测的跨州商行，掌管九州诸多灵矿与珍丹行路，行事极密，坊间莫测其深浅。';
+    ? '财雄势大的跨州商行，表面经营矿脉与丹药，暗中似有执事与残烬速成丹及囤矿虚账脱不开干系。'
+    : '财雄势大的跨州商行，掌管九州诸多灵矿与珍丹行路，商网广布四海。';
 
-  // 4. 百宝斋
+  // 4. 百宝斋（立公契筹建双向星港）
   let bbStanding = '寻常过客';
   let bbTone: FactionStandingItem['standingTone'] = 'neutral';
   if (xieHostile) {
@@ -499,12 +500,12 @@ export function getFactionStandings(state: GameState): FactionStandingItem[] {
   }
 
   const bbPower = state.flags.xie_new_order_founded
-    ? '颁行九州通兑公契 · 众商归心'
+    ? '颁行九州通兑公契 · 筹建两界星港'
     : state.flags.xie_reformed_merchant
-    ? '清叛平荒 · 由暗商转为仁商'
+    ? '立仁商公账 · 稳住九州平价药路'
     : actOrder <= 2
-    ? '青岚暗市消息与货殖枢纽'
-    : '分号承压 · 与天机商行暗战';
+    ? '青岚坊市消息与货殖枢纽'
+    : '广结各地商帮 · 抗衡囤矿垄断';
 
   const knowsXieBrother =
     state.truthClues.includes('clue_blood_pill_dust') ||
@@ -514,59 +515,62 @@ export function getFactionStandings(state: GameState): FactionStandingItem[] {
     (state.companions.xie_wujiu.milestoneStage ?? 0) >= 1;
 
   const bbSummary = state.flags.xie_new_order_founded
-    ? '在谢无咎与你联手下放弃独霸旧章，改以九州通兑公契串联七十二城商帮，成为乱世民心所向。'
+    ? '在谢无咎与你联手下颁行九州通兑公契，串联七十二城商帮筹资筑港，志在让九州与星海商路互通。'
     : knowsXieBrother
-    ? '谢无咎执掌的暗市大商号，耳目遍布七十二城茶楼暗桩，既讲盈亏筹码，也藏兄长失踪旧恨。'
-    : '谢无咎执掌的暗市大商号，耳目遍布九州暗巷茶楼，重利守信，背后却似另有所图。';
+    ? '谢无咎执掌的精明商号，耳目遍布七十二城茶楼，既懂盈亏分寸，亦暗查兄长追索星灰秘档失踪之谜。'
+    : '谢无咎执掌的精明商号，耳目遍布九州茶楼坊市，重利守信，背后却似另有所图。';
 
-  // 5. 斩天会
-  const knowsZhantian =
+  // 5. 问星会（追寻星图与归航古阵）
+  const knowsWenxing =
     state.tags.includes('sky_slayer_ally') ||
     state.truthClues.includes('clue_zhantian_remnant') ||
     Boolean(state.flags.act4_zhantian_step1) ||
     state.completedThreads.includes('thread_act4_zhantian');
 
-  const knowsZhantianSeal =
+  const knowsWenxingSeal =
     state.relics.includes('broken_sky_seal') ||
     state.tags.includes('sky_slayer_ally') ||
     state.truthClues.includes('clue_zhantian_remnant');
 
-  let ztStanding = knowsZhantian ? '有所耳闻' : '秘辛未显';
-  let ztTone: FactionStandingItem['standingTone'] = knowsZhantian ? 'neutral' : 'muted';
+  let ztStanding = knowsWenxing ? '有所耳闻' : '秘辛未显';
+  let ztTone: FactionStandingItem['standingTone'] = knowsWenxing ? 'neutral' : 'muted';
   if (state.tags.includes('sky_slayer_ally')) {
-    ztStanding = '斩天同盟';
+    ztStanding = '问星同盟';
     ztTone = 'accent';
   } else if (state.flags.act4_zhantian_step1 && state.tags.includes('demonic_sovereign')) {
-    ztStanding = '各怀鬼胎';
+    ztStanding = '各怀筹算';
     ztTone = 'danger';
   } else if (state.truthClues.includes('clue_zhantian_remnant')) {
-    ztStanding = '承其遗录';
+    ztStanding = '承其星图';
     ztTone = 'warm';
   }
 
-  const ztPower = !knowsZhantian
-    ? '隐匿绝渊 · 坊间偶闻只言片语'
+  const ztPower = !knowsWenxing
+    ? '隐居绝渊观星 · 坊间偶闻其名'
     : state.tags.includes('sky_slayer_ally')
-    ? '四纪残火重聚 · 剑指九霄'
-    : '四度绝而复续 · 孤军测绘枯脉';
+    ? '四代星图合璧 · 共启归航古阵'
+    : '四代薪火观星 · 测绘沧溟航路';
 
-  const ztSummary = !knowsZhantian
-    ? '传闻三千年来曾有不甘俯首的修士暗结密会，历代皆遭仙盟剿灭，至今不知虚实。'
-    : knowsZhantianSeal
-    ? '长明三千年间四度绝而复续的大兴世系（四纪），凭师徒薪火代代相传，测绘出前温养后急抽的完整枯脉星图，并留有【残缺锁天印】线索。'
-    : '长明三千年间四度绝而复续的反抗世系，经师徒数辈薪火相传藏身断魂绝渊，正于乱世中测绘枯脉异象。';
+  const ztSummary = !knowsWenxing
+    ? '传闻九州隐居着一群痴迷星象与古天门遗迹的奇士，代代观星拾灰，行踪莫测。'
+    : knowsWenxingSeal
+    ? '长明三千年间四代观星奇士结成的同道，凭师徒薪火还原出沧溟星海航路与灵潮周期，并存有【天门星枢残印】线索。'
+    : '长明三千年间四代观星奇士结成的隐世同道，藏身断魂绝渊观星台，潜心测绘星海古图与灵潮规律。';
 
   // 6. 青州凡尘（杏林·槐阴）
   let mtStanding = '红尘行客';
   let mtTone: FactionStandingItem['standingTone'] = 'neutral';
-  if (state.tags.includes('mortal_keeper')) {
+  if (suImmortal) {
+    mtStanding = '青囊同道';
+    mtTone = 'partner';
+  } else if (state.tags.includes('mortal_keeper')) {
     mtStanding = '红尘守灯人';
     mtTone = 'accent';
   } else if (state.tags.includes('qingzhou_guardian')) {
     mtStanding = '青州恩人';
     mtTone = 'warm';
   } else if (state.tags.includes('demonic_sovereign')) {
-    mtStanding = '凡俗畏避';
+    mtStanding = '凡俗敬畏';
     mtTone = 'danger';
   } else if (state.flags.left_qingzhou_coldly) {
     mtStanding = '仙凡疏离';
@@ -576,36 +580,41 @@ export function getFactionStandings(state: GameState): FactionStandingItem[] {
   const knowsMortalDeep =
     actOrder >= 4 ||
     suDeceased ||
+    suImmortal ||
     Boolean(state.flags.su_zhiwei_passed) ||
     Boolean(state.flags.act4_mortal_truth_found);
 
-  const mtPower = suDeceased
-    ? getAgeYears(state.ageMonths) >= 120
-      ? '阿芸一脉承继杏林药庐 · 无灵灯火未熄'
-      : '阿芸承继杏林药庐 · 无灵灯火未熄'
+  const mtPower = suImmortal
+    ? '苏知微青囊证道 · 医道长生护佑杏林百载'
+    : suDeceased
+    ? getAgeYears(state.ageMonths) >= 130
+      ? '阿芸一脉承继青州杏林 · 医馆灯火三百载未熄'
+      : '阿芸承继青州杏林 · 药庐灯火未熄'
     : state.flags.su_zhiwei_saved_longlife
     ? knowsMortalDeep
       ? '苏知微安康传灯 · 杏林与槐阴相望'
       : '苏知微安康坐诊 · 杏林药炉灯火不熄'
     : actOrder === 1
-    ? '青州烟火寻常 · 唯边界偶传怪热风声'
+    ? '青州烟火安宁 · 唯北麓偶传山瘴风声'
     : actOrder === 2
     ? state.completedThreads.includes('thread_qingzhou_plague')
-      ? '青州怪疫渐息 · 杏林药庐重归安宁'
-      : '青州怪疫侵扰 · 凡人药庐苦撑'
-    : '杏林药庐守灯 · 静察凡尘灵潮异动';
+      ? '青州山瘴已清 · 杏林药庐重归安宁'
+      : '青州山瘴侵扰 · 凡人药庐奔忙救治'
+    : '杏林药庐守灯 · 以《青囊医典》济世惠民';
 
-  const mtSummary = state.truthClues.includes('clue_mortal_bloodline')
-    ? '太古无灵纪遗脉，彻头彻尾无灵根的凡人血脉反倒置身牧灵大网之外；杏林《无灵医典》与槐阴古碑共同守着人间最后火种，亦是日后无伤剥离灵根牧种的医理基石。'
+  const mtSummary = suImmortal
+    ? '苏知微凭《青囊医典》与【星海青囊丹】悟透草木生息养气之理，不靠传统灵根而踏上医道长生，百年间让青州杏林荫庇四方。'
+    : state.truthClues.includes('clue_mortal_bloodline')
+    ? '青州杏林《青囊医典》与槐阴太古灵潮碑遥相呼应，揭示凡尘百草生息正是温润地脉、重唤九州循环新灵潮的根基。'
     : actOrder === 1
-    ? '青州城外杏林医馆与散落村镇的凡俗百姓，远离仙门争锋，唯在岁末烟火里守着柴米与药香。'
-    : '青州城外杏林医馆与散落村镇的凡俗百姓，虽无灵根法力，却在灵潮怪疫中透出奇异规律。';
+    ? '青州城外杏林医馆与散落村镇的凡俗百姓，远离宗门纷争，在岁末烟火里守着柴米与药香。'
+    : '青州城外杏林医馆与凡俗百姓虽天生没有灵根，却以一卷医案与满院药香稳住了山脚下的万家灯火。';
 
   return [
     {
       id: 'qingyun',
       name: '青云剑宗',
-      category: '名门剑宗',
+      category: '清正名门',
       region: '青岚山麓',
       standingLabel: qyStanding,
       standingTone: qyTone,
@@ -615,7 +624,7 @@ export function getFactionStandings(state: GameState): FactionStandingItem[] {
     {
       id: 'alliance',
       name: '九州仙盟',
-      category: '正道盟主',
+      category: '正道盟府',
       region: '云岭 · 天柱峰',
       standingLabel: alStanding,
       standingTone: alTone,
@@ -625,8 +634,8 @@ export function getFactionStandings(state: GameState): FactionStandingItem[] {
     {
       id: 'tianji',
       name: '天机商行',
-      category: '神秘巨商',
-      region: '九州暗网 · 赤阳',
+      category: '跨州巨商',
+      region: '九州商网 · 赤阳',
       standingLabel: tjStanding,
       standingTone: tjTone,
       powerStatus: tjPower,
@@ -635,7 +644,7 @@ export function getFactionStandings(state: GameState): FactionStandingItem[] {
     {
       id: 'baibao',
       name: '百宝斋',
-      category: '暗市商帮',
+      category: '仁商盟号',
       region: '青岚 · 青州 · 中州',
       standingLabel: bbStanding,
       standingTone: bbTone,
@@ -644,8 +653,8 @@ export function getFactionStandings(state: GameState): FactionStandingItem[] {
     },
     {
       id: 'zhantian',
-      name: '斩天会',
-      category: '隐秘反抗者',
+      name: '问星会',
+      category: '观星隐士',
       region: '断魂绝渊',
       standingLabel: ztStanding,
       standingTone: ztTone,
@@ -691,7 +700,7 @@ export function getWorldRegions(state: GameState): WorldRegionItem[] {
     Boolean(state.flags.act4_mortal_truth_found) ||
     state.truthClues.includes('clue_mortal_bloodline');
   const knowsChangmingHistory = state.truthClues.includes('clue_changming_night');
-  const knowsZhantianAbyss =
+  const knowsWenxingAbyss =
     state.tags.includes('sky_slayer_ally') ||
     state.truthClues.includes('clue_zhantian_remnant') ||
     Boolean(state.flags.act4_zhantian_step1) ||
@@ -714,14 +723,14 @@ export function getWorldRegions(state: GameState): WorldRegionItem[] {
       status: qzStatus,
       desc:
         qzStatus === 'upcoming'
-          ? '青岚以南重镇，药市繁盛、凡俗安居，近来坊间偶传城外起了怪异风热。'
+          ? '青岚以南重镇，药市繁盛、凡俗安居，近来坊间偶传城外起了怪异山瘴。'
           : knowsVeinArray && knowsHuaiyinStele
-          ? '怪疫初起之地；城外杏林药庐、地底枯脉逆阵与槐阴无灵古碑皆藏于此域。'
+          ? '温润烟火之地；城外杏林药庐、北麓上古接引古阵与槐阴灵潮古碑皆藏于此域。'
           : knowsHuaiyinStele
-          ? '怪疫初起之地；城外杏林药庐与槐阴无灵古碑皆藏于此域，守着人间最后火种。'
+          ? '温润烟火之地；城外杏林药庐与槐阴灵潮古碑皆藏于此域，守着人间百草生机。'
           : knowsVeinArray
-          ? '怪疫初起之地；城外杏林药庐与北麓地底枯脉逆阵皆藏于此域，暗流涌动。'
-          : '怪疫初起之地；城外杏林药庐与北麓灵脉山谷皆属此域，山中似另藏隐秘。',
+          ? '药香四溢的青州重镇；城外杏林药庐与北麓上古接引古阵皆藏于此域。'
+          : '药香四溢的青州重镇；城外杏林药庐与北麓灵脉山谷皆属此域，山中似另藏古迹。',
     },
     {
       id: 'yunling',
@@ -731,23 +740,23 @@ export function getWorldRegions(state: GameState): WorldRegionItem[] {
       desc:
         ylStatus === 'upcoming'
           ? '高悬云州云海之上的正道总坛，三大宗门定期共议九州灵矿与仙途盛典。'
-          : '云州云海之上三大宗门共议九州大势与百年飞升名录之地，秘阁高悬绝顶。',
+          : '云州云海之上三大宗门共议灵潮低谷对策与星海拓荒之议的圣地，秘阁高悬绝顶。',
     },
     {
       id: 'battlefield',
-      name: knowsZhantianAbyss ? '玄州界 · 长明古战场与断魂绝渊' : '玄州界 · 长明古战场旧址',
+      name: knowsWenxingAbyss ? '玄州界 · 长明古星台与断魂绝渊' : '玄州界 · 长明古星台旧址',
       actRange: '卷三 ~ 卷四',
       status: bfStatus,
       desc:
         bfStatus === 'upcoming'
-          ? '三千年前旧史语焉不详的禁忌古地，灵潮紊乱，寻常低阶修士难窥其全貌。'
-          : knowsChangmingHistory && knowsZhantianAbyss
-          ? '三千年前九剑尊血战、旧世护界主脉一息抽空之所；荒泽孕育养魂古木，绝渊深处潜伏斩天四纪遗窟。'
+          ? '三千年前初代先贤启程远航留下的古地，星气氤氲，寻常低阶修士难窥其全貌。'
+          : knowsChangmingHistory && knowsWenxingAbyss
+          ? '三千年前初代真仙推开古天门远赴沧溟星海之所；荒泽孕育养魂古木，绝渊深处藏有问星会四代星图遗窟。'
           : knowsChangmingHistory
-          ? '三千年前九剑尊血战、旧世护界主脉一息抽空之所；焦土荒泽间灵潮紊乱，深处传说孕育养魂古木。'
-          : knowsZhantianAbyss
-          ? '三千年前旧战荒原与断魂绝渊所在，绝渊深处潜伏着四度绝而复续的斩天反抗者遗窟。'
-          : '三千年前旧史讳言的荒原古地，阴雾重重、残剑遍野，深处传说藏有养魂奇材与绝渊险地。',
+          ? '三千年前初代真仙推开古天门远赴沧溟星海之所；古台残碑遍野，深处传说孕育养魂古木。'
+          : knowsWenxingAbyss
+          ? '三千年前古星台旧址与断魂绝渊所在，绝渊深处隐居着四代观星测绘的问星会遗脉。'
+          : '三千年前古星台荒原，云雾缭绕、残碑林立，深处传说藏有养魂奇材与观星秘窟。',
     },
     {
       id: 'zhongzhou',
@@ -756,17 +765,15 @@ export function getWorldRegions(state: GameState): WorldRegionItem[] {
       status: zzStatus,
       desc:
         zzStatus === 'upcoming'
-          ? '九州腹地商旅与大宗灵矿荟萃之所，中州三十六大城辐射九州七十二重镇，财脉交错、风起云涌。'
-          : '九州腹地最后几条大矿与中州三十六大城财脉所在，辐射九州七十二重镇，乃灵票崩潮及商海决战的主战场。',
+          ? '九州腹地商旅与大宗灵矿荟萃之所，中州三十六大城辐射九州七十二重镇，财脉交错。'
+          : '九州腹地灵矿与中州三十六大城财脉所在，辐射九州七十二重镇，乃公契破垄断的主舞台。',
     },
     {
       id: 'jiuzhou_outer',
       name: '幽沧炎澜灵诸州 · 九州外域',
       actRange: '卷一 ~ 卷六',
       status: order >= 5 ? 'current' : order >= 3 ? 'visited' : 'upcoming',
-      desc: knowsHuaiyinStele
-        ? '北境幽州、东海沧州、南疆炎州及澜州水镇、西陲玄州与灵州药谷，合中、青、云三州共构九州七十二重镇；幽州荒原妖兽实为上古牧者同步投下的同源“牧犬”，借边患驱迫凡俗世代依附仙门。'
-        : '除中州、青州及云州外，北境幽州苦寒多妖兽边患，东临沧州瀚海，南接炎州火脉及澜州水镇，西连玄州荒原与灵州药谷，合构九州七十二重镇版图。',
+      desc: '除中州、青州及云州外，北境幽州雪原多山海灵兽，东临沧州瀚海，南接炎州火脉及澜州水镇，西连玄州古台与灵州药谷，合构九州七十二重镇山河版图。',
     },
     {
       id: 'tianzhu',
@@ -775,10 +782,10 @@ export function getWorldRegions(state: GameState): WorldRegionItem[] {
       status: tzStatus,
       desc:
         tzStatus === 'upcoming'
-          ? '传说中离九霄天幕最近的上古圣峰，历代化神大能皆往此地问道。'
+          ? '传说中离九霄古天门最近的上古圣峰，历代化神大能皆往此地问道启程。'
           : knowsGateWeakness
-          ? '直面九霄伪天门的绝顶圣地；九州九大主灵眼经金柱连通门框凝成“天地九枢”唯一界海星标，强行跨界之耗百倍于一纪产出，内破九枢即可令下界彻底脱离上界星图。'
-          : '直面苍穹金灰裂口的绝顶圣地，九州群雄会与叩问三千年天门的终极舞台。',
+          ? '直面九霄古天门的绝顶圣地；九州九座接引古阵与【天门星枢残印】合鸣，即可重启沉睡三千年的归航星阵、迎远行前辈归家。'
+          : '直面九霄星辉古天门的绝顶圣地，九州群雄会与叩问三千年星途的终极舞台。',
     },
   ];
 }
@@ -815,42 +822,42 @@ export function getRealmLadder(
     {
       id: 'qi',
       name: '炼气期（初→圆满）',
-      lifespanText: '寿 115~130 载',
+      lifespanText: '寿 115~135 载',
       minOrder: 1,
       maxOrder: 4,
-      desc: '初引清气入脉，立足坊市与外门。',
+      desc: '初引清气入脉，历经四阶打磨，立足坊市与宗门外门。',
     },
     {
       id: 'foundation',
-      name: '筑基期（初→后期）',
-      lifespanText: '寿 240~260 载',
+      name: '筑基期（初→圆满）',
+      lifespanText: '寿 240~280 载',
       minOrder: 5,
-      maxOrder: 7,
-      desc: '气化灵液，神识外放十里，御剑穿云，正式入九州棋局。',
+      maxOrder: 8,
+      desc: '气化灵液，神识外放十里，御剑游历九州数十载春秋。',
     },
     {
       id: 'golden_core',
-      name: '金丹大道',
-      lifespanText: '寿 500 载',
-      minOrder: 8,
-      maxOrder: 8,
-      desc: '灵液凝丹，神识覆及百里，足以左右一州宗门与商路风云。',
+      name: '金丹期（初→圆满）',
+      lifespanText: '寿 480~560 载',
+      minOrder: 9,
+      maxOrder: 12,
+      desc: '灵液凝丹，神识覆及百里，历经百年四阶沉淀，足镇一州风云。',
     },
     {
       id: 'nascent_soul',
-      name: '元婴老祖',
-      lifespanText: '寿 1000 载',
-      minOrder: 9,
-      maxOrder: 9,
-      desc: '碎丹成婴，神识笼罩五百里，立于下界之巅，直面三千年天裂大劫。',
+      name: '元婴期（初→圆满）',
+      lifespanText: '寿 950~1100 载',
+      minOrder: 13,
+      maxOrder: 16,
+      desc: '碎丹成婴，神识笼罩五百里，纵览数百年山河潮汐，堪当一脉老祖。',
     },
     {
       id: 'deity_transform',
       name: '化神问道',
       lifespanText: '寿 2000 载',
-      minOrder: 10,
-      maxOrder: 10,
-      desc: '神魂合道，神识横绝千里，接引金光落顶，直面三千年无归音之九霄天门。',
+      minOrder: 17,
+      maxOrder: 17,
+      desc: '神魂合道，神识横绝千里，历经三百五十载以上修行终临九霄古天门。',
     },
   ];
 
@@ -905,15 +912,15 @@ export function getActTransitionEcho(
 
   if (sceneId.startsWith('act2_opening_')) {
     const pathText = state.tags.includes('qingyun_outer')
-      ? '你拜入【青云剑宗】外门，得宗门剑令与名门庇护，亦踏进了飞升古碑疑局。'
+      ? '你拜入【青云剑宗】外门，得宗门剑令与名门照拂，也初闻飞升古碑三千年无归的旧事。'
       : state.tags.includes('dark_market_broker')
-      ? '你以【暗市客卿】身份扎根青岚暗巷，借百宝斋耳目直面天机商行血丹暗流。'
-      : '你择【红尘散修】之路独行南下，不受宗门樊笼，亲探青州怪疫与北麓古脉。';
+      ? '你以【暗市客卿】身份扎根青岚暗巷，借百宝斋耳目追查暗市残烬速成丹的来路。'
+      : '你择【红尘散修】之路自在南行，不受宗门拘束，亲探青州山瘴与北麓古脉。';
     bullets.push(pathText);
-    bullets.push('本卷核心目标：在天时所限的 2 席大势内深耕线索与底蕴，跨越【筑基】大关。');
+    bullets.push('本卷目标：可随时在「洞府」潜修打磨炼气四阶、开炉炼丹，并于两席大局间筹备筑基。');
     return {
       actBanner: '卷二启幕 · 前尘落定',
-      title: '炼气初成，青岚暗流已动',
+      title: '炼气初成，青岚新途已开',
       bullets,
     };
   }
@@ -921,29 +928,33 @@ export function getActTransitionEcho(
   if (sceneId === 'act3_opening') {
     const gradeLabel =
       state.flags.foundation_grade === 'sword_ancient'
-        ? '铸就【太古剑基】，身负越阶杀伐之锋。'
+        ? '铸就【太古剑基】，身负越阶剑道锋芒。'
         : state.flags.foundation_grade === 'flawless'
         ? '铸就【无瑕正统道基】，根基浑厚稳健。'
         : state.flags.foundation_grade === 'merchant_vein'
         ? '以阵道财脉铸就【地脉道基】，气海绵长。'
         : state.flags.foundation_grade === 'blood_demon'
-        ? '强铸【煞血道基】，战力悍厉而正道故人渐生戒心。'
-        : '历经生死熬成筑基道种，正式踏入九州棋局。';
+        ? '借残烬险丹强铸【霸道道基】，战力悍厉却须留意温养心境。'
+        : '历经磨砺铸成筑基道种，正式游历九州数十载春秋。';
     bullets.push(`破境底蕴：${gradeLabel}`);
 
     if (state.companions.su_zhiwei.met && isCompanionDeceased(state, 'su_zhiwei')) {
-      bullets.push('青州余波：凡尘岁月无情，青州杏林故人已安然辞世，唯有旧药庐与医案尚存。');
+      bullets.push('青州余波：凡尘岁月无情，青州杏林故人已安然辞世，唯有旧药庐与《青囊医典》尚存。');
     } else if (state.flags.su_zhiwei_saved_longlife && !isCompanionDeceased(state, 'su_zhiwei')) {
-      bullets.push('青州余波：你曾以【九转延寿露】救下苏知微，这数载杏林药庐灯火安康，正陆续誊录凡人医案。');
+      bullets.push(
+        state.relics.includes('star_qingnang_pill')
+          ? '青州余波：你曾以【九转延寿露】护住苏知微生机，如今杏林灯火安康；囊中已备【星海青囊丹】，重返青州杏林即可助她另辟医道长生。'
+          : '青州余波：你曾以【九转延寿露】护住苏知微生机，如今杏林灯火安康；若于洞府炼得【星海青囊丹】，更可助她另辟医道长生之机。'
+      );
     } else if (state.companions.su_zhiwei.met) {
       bullets.push(
-        getAgeYears(state.ageMonths) >= 45
-          ? '青州余波：凡尘岁月如刀，未曾延寿的杏林故人已渐入暮年。'
-          : '青州余波：仙凡寿数殊途，筑基二百载光阴已悄然拉开了你与杏林故人的岁月距离。'
+        getAgeYears(state.ageMonths) >= 50
+          ? '青州余波：凡尘岁月悠悠，未曾延寿的杏林故人已渐生华发。'
+          : '青州余波：筑基两百余载寿数已悄然拉开仙凡步调，青州药庐的桂花茶仍替你温着。'
       );
     }
     if (state.flags.blood_pill_exposed) {
-      bullets.push('坊市余波：青岚血丹黑幕曾被你当众掀开，天机商行已把你记入必杀暗册。');
+      bullets.push('坊市余波：青岚劣质残烬丹黑幕被你当众掀开，天机商行激进执事已将你视作眼中钉。');
     }
     const missedAct2 = (ACT_MAJOR_THREADS.act2 ?? []).filter((t) =>
       Boolean(state.flags[`missed_${t}`])
@@ -957,7 +968,7 @@ export function getActTransitionEcho(
     }
     return {
       actBanner: '卷三启幕 · 筑基前尘余波',
-      title: '筑基入九州，六方势力渐明',
+      title: '筑基游九州，六方风云渐起',
       bullets,
     };
   }
@@ -971,20 +982,22 @@ export function getActTransitionEcho(
         : state.flags.core_grade === 'vein_core'
         ? '借九州灵脉凝成【地脉金丹】，底气充盈。'
         : state.flags.core_grade === 'blood_demon'
-        ? '强炼【吞煞魔丹】，凶名震动九州正魔两道。'
-        : '熬破金丹天堑，从此寿逾五百载。';
+        ? '强炼【玄渊霸丹】，威名震动九州。'
+        : '熬破金丹天堑，从此坐拥近五百载春秋。';
     bullets.push(`金丹道果：${coreLabel}`);
 
     if (state.tags.includes('sect_rebel')) {
-      bullets.push('仙盟局势：云岭大议公开反目后你已背负【仙盟叛逆】之名，各大正道宗门严阵戒备。');
+      bullets.push('仙盟局势：云岭大议公开力主拓荒星海后，你与守旧长老分道扬镳，却深得年轻剑修钦佩。');
     } else if (state.tags.includes('alliance_envoy')) {
-      bullets.push('仙盟局势：你身佩【仙盟客卿】印通行各宗，却也卷入正道高层的利益牵制。');
+      bullets.push('仙盟局势：你身佩【仙盟客卿】印通行各宗，居中调停守旧与拓荒两派之争。');
     }
     if (state.flags.xie_reformed_merchant) {
-      bullets.push('商海局势：百宝总账堂公审后，谢无咎焚毁高利契改立仁商，与天机商行势同水火。');
+      bullets.push('商海局势：百宝总账堂公审后，谢无咎焚毁旧苛契改立仁商，与天机囤矿势力正面交锋。');
     }
-    if (isCompanionDeceased(state, 'su_zhiwei') && state.companions.su_zhiwei.met) {
-      bullets.push('故人追思：苏知微已安然辞世，徒弟阿芸接过青州药庐与无灵医典。');
+    if (state.flags.su_zhiwei_immortal_dao) {
+      bullets.push('青囊同行：苏知微已借【星海青囊丹】悟透草木生息之理，踏上独一无二的医道长生，百年间与你共赏山河。');
+    } else if (isCompanionDeceased(state, 'su_zhiwei') && state.companions.su_zhiwei.met) {
+      bullets.push('故人追思：苏知微已安然辞世，徒弟阿芸接过青州药庐与《青囊医典》，杏林暖灯薪火相传。');
     }
     const missedAct3 = (ACT_MAJOR_THREADS.act3 ?? []).filter((t) =>
       Boolean(state.flags[`missed_${t}`])
@@ -993,49 +1006,51 @@ export function getActTransitionEcho(
       bullets.push(
         `未及插手：卷三错过的【${missedAct3
           .map((t) => MAJOR_THREAD_LABELS[t] ?? t)
-          .join('、')}】余波正汇入中州劫世风云。`
+          .join('、')}】余波正汇入中州百年风云。`
       );
     }
     return {
-      actBanner: '卷四启幕 · 劫世因果回响',
-      title: '金丹问中州，灵脉骤枯血契起',
+      actBanner: '卷四启幕 · 百载金丹回响',
+      title: '金丹问中州，寻星图破囤矿',
       bullets,
     };
   }
 
   if (sceneId === 'act5_opening') {
     const inv = getInvestigationProgress(state, registry);
-    bullets.push(`天机勘验：已集得 ${inv.totalClues} / 12 卷实证（${inv.tierLabel}）。`);
+    bullets.push(`九州秘闻：已集得 ${inv.totalClues} / 12 卷实证（${inv.tierLabel}）。`);
     if (state.tags.includes('sky_slayer_ally')) {
-      bullets.push('绝渊同盟：你已重聚斩天会四纪残火，成为反抗三千年收割大局的核心旗手。');
+      bullets.push('绝渊同盟：你已承继问星会四代星图遗志，成为重铸归航古阵、迎远行前辈归家的领路人。');
     }
     if (state.flags.xie_new_order_founded) {
-      bullets.push('商道新序：九州通兑公契击溃了天机商行商脉霸权，九州七十二重镇民心皆向公盟。');
+      bullets.push('商道新序：九州通兑公契击溃了囤矿垄断，七十二重镇民心所向，正筹建两界通商星港。');
     } else if (state.flags.act4_war_warlord) {
-      bullets.push('铁血霸权：赤阳灵矿尽归你掌中，九州诸宗对你既敬且惧。');
+      bullets.push('铁腕定局：赤阳灵矿尽归你掌中，九州诸宗对你既敬且畏。');
     }
     if (state.tags.includes('cangming_reborn')) {
       bullets.push(
         isCompanionHostile(state, 'cang_ming')
-          ? '太古故敌：苍溟虽已于寒渊雷夜重塑真身，昔年积怨却已决裂，天门之下恐有恶战。'
-          : '太古故友：苍溟已于寒渊雷夜重塑真身，三千年前的碎天剑尊再度行走人间。'
+          ? '太古故敌：苍溟虽已于寒渊雷夜重塑真身，昔年心结却已决裂，天门之下恐难同舟。'
+          : '太古故友：苍溟已于寒渊雷夜重塑真身，摩拳擦掌等着打通星路去寻三千年前的老友叙旧。'
       );
     } else if (isCompanionSealed(state, 'cang_ming')) {
-      bullets.push('断玉归寂：焦黑断玉已永沉荒泽，再无古魂低语。');
+      bullets.push('断玉归寂：焦黑断玉已永沉荒泽，再无古剑低语。');
     }
     const suAutoPassedInAct5 =
-      getAgeYears(state.ageMonths) >= 75 &&
+      !state.flags.su_zhiwei_immortal_dao &&
+      getAgeYears(state.ageMonths) >= 95 &&
       Boolean(state.flags.su_zhiwei_saved_longlife) &&
       !state.flags.act4_mortal_truth_found;
     if (
       state.companions.su_zhiwei.met &&
+      !state.flags.su_zhiwei_immortal_dao &&
       state.daoPartnerId !== 'su_zhiwei' &&
       (Boolean(state.flags.su_auto_passed_act5_opening) ||
         (suAutoPassedInAct5 &&
           !state.flags.su_zhiwei_passed &&
           !state.companions.su_zhiwei.deceased))
     ) {
-      bullets.push('故人追思：闭关岁月漫长，苏知微已于槐阴药庐安然辞世，医典交由阿芸一脉传灯。');
+      bullets.push('故人追思：闭关岁月漫长，苏知微已于槐阴药庐安然辞世，《青囊医典》由阿芸一脉传灯三百年。');
     }
     if (
       state.daoPartnerId &&
@@ -1050,26 +1065,28 @@ export function getActTransitionEcho(
       bullets.push(
         isPartnerDead
           ? `此生道侣：故去道侣【${pName}】的遗灯长明心底。`
+          : state.daoPartnerId === 'su_zhiwei' && state.flags.su_zhiwei_immortal_dao
+          ? `此生道侣：医道长生道侣【${pName}】历数百年仍容颜温润，陪你共赴天柱绝巅。`
           : state.daoPartnerId === 'su_zhiwei'
           ? `此生道侣：凡尘道侣【${pName}】仍守青州药庐一灯，与你遥隔山河、心念相系。`
-          : `此生道侣：你与【${pName}】已定唯一道侣之契，共迎三千年裂穹大劫。`
+          : `此生道侣：你与【${pName}】已定唯一道侣之契，共迎三千年天门星潮。`
       );
     }
     return {
-      actBanner: '卷五启幕 · 元婴见天地',
-      title: '三千年期将满，终战棋局落定',
+      actBanner: '卷五启幕 · 元婴见星海',
+      title: '数百年修行将圆，星潮大期将至',
       bullets,
     };
   }
 
   // act6_sky_gate
   const inv = getInvestigationProgress(state, registry);
-  bullets.push(`此世天机：共集 ${inv.totalClues} / 12 卷证据（${inv.tierLabel}）。`);
+  bullets.push(`此世秘闻：共集 ${inv.totalClues} / 12 卷实证（${inv.tierLabel}）。`);
   const vowMap: Record<string, string> = {
-    bonded: '终战前夜立下【与挚友同生共死破天门】之誓。',
-    solo: '终战前夜立下【孤身一剑独断九霄】之誓。',
-    mortal: '终战前夜立下【红尘守灯 · 无灵归真】之愿。',
-    severed: '风雪之中断尽旧缘，唯余孤锋问天。',
+    bonded: '星夜立下【与挚友同心重启归航星阵】之誓。',
+    solo: '星夜立下【孤舟独渡沧溟星海】之誓。',
+    mortal: '星夜立下【重唤九州循环灵潮 · 守万家灯火】之愿。',
+    severed: '孤峰之上断尽牵挂，唯余孤剑问道星海。',
   };
   if (typeof state.flags.act5_final_vow === 'string' && vowMap[state.flags.act5_final_vow]) {
     bullets.push(vowMap[state.flags.act5_final_vow]);
@@ -1082,17 +1099,19 @@ export function getActTransitionEcho(
     const pName = registry.companions[state.daoPartnerId].name;
     bullets.push(
       isCompanionDeceased(state, state.daoPartnerId)
-        ? `道侣印记：怀揣故去道侣【${pName}】留下的灯火，直面九霄金柱。`
+        ? `道侣印记：怀揣故去道侣【${pName}】留下的杏林灯火，直面九霄星辉。`
+        : state.daoPartnerId === 'su_zhiwei' && state.flags.su_zhiwei_immortal_dao
+        ? `道侣同行：医道长生道侣【${pName}】挽着你的手并肩立于云巅，共赏三千年古天门星辉。`
         : state.daoPartnerId === 'su_zhiwei'
-        ? `道侣寄望：怀揣青州道侣【${pName}】留下的无灵灯火与温茶嘱托，孤峰迎向九霄金柱。`
+        ? `道侣寄望：怀揣青州道侣【${pName}】留下的药庐暖灯与温茶嘱托，孤峰迎向九霄星辉。`
         : state.daoPartnerId === 'cang_ming' && !state.tags.includes('cangming_reborn')
-        ? `道侣同行：此生唯一道侣【${pName}】以断玉剑魂随侍剑侧，共迎九霄天门。`
-        : `道侣同行：此生唯一道侣【${pName}】已与你并肩迎向天门。`
+        ? `道侣同行：此生唯一道侣【${pName}】以断玉剑识随侍剑侧，共迎九霄天门。`
+        : `道侣同行：此生唯一道侣【${pName}】已与你并肩迎向古天门星海。`
     );
   }
   return {
-    actBanner: '卷六终幕 · 百年因果汇流',
-    title: '化神问道已成，天门就在眼前',
+    actBanner: '卷六终幕 · 数百年因果汇流',
+    title: '化神问道已成，古天门就在眼前',
     bullets,
   };
 }

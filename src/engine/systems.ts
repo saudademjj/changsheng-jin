@@ -3,9 +3,104 @@ import {
   CompanionId,
   ContentRegistry,
   GameState,
+  RealmId,
   TruthClueStage,
 } from './types';
 import { getAgeYears } from './time';
+
+export const REALM_ORDER_LIST: RealmId[] = [
+  'mortal',
+  'qi_early',
+  'qi_mid',
+  'qi_late',
+  'qi_peak',
+  'foundation_early',
+  'foundation_mid',
+  'foundation_late',
+  'foundation_peak',
+  'golden_core_early',
+  'golden_core_mid',
+  'golden_core_late',
+  'golden_core_peak',
+  'nascent_soul_early',
+  'nascent_soul_mid',
+  'nascent_soul_late',
+  'nascent_soul_peak',
+  'deity_transform',
+];
+
+export type MajorRealmGroup =
+  | 'mortal'
+  | 'qi'
+  | 'foundation'
+  | 'golden_core'
+  | 'nascent_soul'
+  | 'deity_transform';
+
+export function isQiRealm(realm: RealmId): boolean {
+  return realm.startsWith('qi_');
+}
+
+export function isFoundationRealm(realm: RealmId): boolean {
+  return realm.startsWith('foundation_');
+}
+
+export function isGoldenCoreRealm(realm: RealmId): boolean {
+  return realm.startsWith('golden_core_');
+}
+
+export function isNascentSoulRealm(realm: RealmId): boolean {
+  return realm.startsWith('nascent_soul_');
+}
+
+export function getMajorRealmGroup(realm: RealmId): MajorRealmGroup {
+  if (realm === 'mortal') return 'mortal';
+  if (realm.startsWith('qi_')) return 'qi';
+  if (realm.startsWith('foundation_')) return 'foundation';
+  if (realm.startsWith('golden_core_')) return 'golden_core';
+  if (realm.startsWith('nascent_soul_')) return 'nascent_soul';
+  return 'deity_transform';
+}
+
+export function getNextMinorRealm(realm: RealmId): RealmId | null {
+  switch (realm) {
+    case 'qi_early':
+      return 'qi_mid';
+    case 'qi_mid':
+      return 'qi_late';
+    case 'qi_late':
+      return 'qi_peak';
+    case 'foundation_early':
+      return 'foundation_mid';
+    case 'foundation_mid':
+      return 'foundation_late';
+    case 'foundation_late':
+      return 'foundation_peak';
+    case 'golden_core_early':
+      return 'golden_core_mid';
+    case 'golden_core_mid':
+      return 'golden_core_late';
+    case 'golden_core_late':
+      return 'golden_core_peak';
+    case 'nascent_soul_early':
+      return 'nascent_soul_mid';
+    case 'nascent_soul_mid':
+      return 'nascent_soul_late';
+    case 'nascent_soul_late':
+      return 'nascent_soul_peak';
+    default:
+      return null;
+  }
+}
+
+export function isAtMajorRealmPeak(realm: RealmId): boolean {
+  return (
+    realm === 'qi_peak' ||
+    realm === 'foundation_peak' ||
+    realm === 'golden_core_peak' ||
+    realm === 'nascent_soul_peak'
+  );
+}
 
 export const MAX_MAJOR_ARCS_PER_ACT = 2;
 
@@ -31,16 +126,16 @@ export const ACT_MAJOR_THREADS: Partial<Record<ActId, string[]>> = {
 
 export const MAJOR_THREAD_LABELS: Record<string, string> = {
   thread_sword_trial: '青云试剑案',
-  thread_blood_pill: '青岚血丹局',
-  thread_qingzhou_plague: '青州怪疫',
+  thread_blood_pill: '青岚残烬丹案',
+  thread_qingzhou_plague: '青州山瘴药荒',
   thread_ancient_vein: '青州北麓古脉',
   thread_act3_sect: '云岭仙盟大议',
   thread_act3_chamber: '青州百宝商变',
-  thread_act3_hearth: '青州二十载杏林',
-  thread_act3_soul: '长明古战场寻木',
-  thread_act4_zhantian: '断魂绝渊斩天遗窟',
+  thread_act3_hearth: '青州杏林长歌',
+  thread_act3_soul: '长明古星台寻木',
+  thread_act4_zhantian: '断魂绝渊问星遗窟',
   thread_act4_war: '中州赤阳灵脉商战',
-  thread_act4_mortal: '青州槐阴无灵古碑',
+  thread_act4_mortal: '青州槐阴古碑',
 };
 
 export function getCommittedMajorArcs(state: GameState, act: ActId): string[] {
@@ -87,14 +182,17 @@ export function isSuZhiweiDeceased(state: GameState): boolean {
   if (state.companions.su_zhiwei.deceased || state.flags.su_zhiwei_passed) {
     return true;
   }
+  if (state.flags.su_zhiwei_immortal_dao) {
+    return false;
+  }
   const age = getAgeYears(state.ageMonths);
   if (state.flags.su_zhiwei_saved_longlife) {
-    return age > 95;
+    return age > 105;
   }
   if (state.flags.su_zhiwei_fading) {
-    return age > 32;
+    return age > 42;
   }
-  return age > 68;
+  return age > 78;
 }
 
 export function isCompanionDeceased(state: GameState, cid: CompanionId): boolean {
@@ -193,8 +291,9 @@ export function getCompanionStatusBadge(
       (comp.milestoneStage ?? 0) >= 1 &&
       !(
         cid === 'su_zhiwei' &&
+        !state.flags.su_zhiwei_immortal_dao &&
         (state.act === 'act4' || state.act === 'act5') &&
-        getAgeYears(state.ageMonths) >= 75
+        getAgeYears(state.ageMonths) >= 88
       );
     return {
       label: '心意相许',
@@ -241,7 +340,7 @@ export function getOvermatchProfile(state: GameState): OvermatchProfile {
     powerSources.push('地脉阵道道基');
   } else if (state.flags.foundation_grade === 'blood_demon') {
     score += 18;
-    powerSources.push('煞血霸道道基');
+    powerSources.push('残烬霸道道基');
   }
   if (state.flags.core_grade === 'sword_core') {
     score += 26;
@@ -254,23 +353,32 @@ export function getOvermatchProfile(state: GameState): OvermatchProfile {
     powerSources.push('九州地脉金丹');
   } else if (state.flags.core_grade === 'blood_demon') {
     score += 22;
-    powerSources.push('吞煞魔道金丹');
+    powerSources.push('玄渊霸丹');
   }
   if (state.tags.includes('demonic_sovereign')) {
     score += 15;
-    powerSources.push('吞煞魔威');
+    powerSources.push('玄渊霸威');
   }
   if (state.relics.includes('severing_sword_embryo')) {
     score += 18;
-    powerSources.push('斩天剑胚');
+    powerSources.push('长明古剑胚');
   }
   if (state.relics.includes('broken_sky_seal')) {
     score += 16;
-    powerSources.push('残缺锁天印');
+    powerSources.push('天门星枢残印');
   }
   if (state.relics.includes('spirit_vein_deed')) {
     score += 10;
     powerSources.push('九州灵脉契阵势');
+  }
+  const totalNurtureLevels = Object.entries(state.cave?.relicNurtures ?? {}).reduce(
+    (sum, [rid, lv]) => sum + (state.relics.includes(rid) ? Math.max(0, lv) : 0),
+    0
+  );
+  if (totalNurtureLevels > 0) {
+    const nurtureBonus = Math.min(24, totalNurtureLevels * 4);
+    score += nurtureBonus;
+    powerSources.push(`洞府温养灵韵 (+${nurtureBonus})`);
   }
   if (
     state.companions.cang_ming.met &&
@@ -304,12 +412,12 @@ export function getOvermatchProfile(state: GameState): OvermatchProfile {
     state.realm === 'mortal'
       ? 18
       : state.realm.startsWith('qi_')
-      ? 34
+      ? 36
       : state.realm.startsWith('foundation_')
-      ? 72
-      : state.realm === 'golden_core'
-      ? 145
-      : 230;
+      ? 78
+      : state.realm.startsWith('golden_core_')
+      ? 155
+      : 245;
   if (state.might > baseline) {
     const bonus = Math.min(30, Math.floor((state.might - baseline) * 0.7));
     if (bonus >= 5) {
@@ -346,7 +454,7 @@ export function getOvermatchProfile(state: GameState): OvermatchProfile {
     lifesavers.push('聚灵阵盘护脉');
   }
   if (state.relics.includes('mortal_hearth_talisman')) {
-    lifesavers.push('无灵归尘印蔽息遁走');
+    lifesavers.push('藏息古印蔽息遁走');
   }
   if (
     state.companions.cang_ming.met &&
@@ -489,33 +597,33 @@ const STAGE_META: Array<{
 }> = [
   {
     stage: 'anomaly',
-    title: '一 · 表象疑云',
-    desc: '灵脉骤减、飞升无归音、无灵者独免于疫与血丹异尘，处处透着无法自圆其说的违和。',
+    title: '一 · 灵潮疑云',
+    desc: '飞升三千年无归音、青州山瘴独扰修士却不伤寻常凡人、暗市速成丹内藏星灰余韵，处处透着未解之谜。',
     clueIds: ['clue_stele_gap', 'clue_mortal_blindspot', 'clue_blood_pill_dust'],
   },
   {
     stage: 'verification',
     title: '二 · 实物勘验',
-    desc: '比对三百年账目赤字、地底逆汲阵纹与暗港转运灵灰，彻底驳倒“自然枯竭”之说。',
+    desc: '核对三百年灵矿总账、青州地底接引古阵与暗港失窃秘录，查清灵潮低谷背后的囤矿私利与星灰来历。',
     clueIds: ['clue_vein_drain', 'clue_ancient_vein_sigil', 'clue_tianji_portal'],
   },
   {
     stage: 'testimony',
-    title: '三 · 辩护与拆穿',
-    desc: '直面仙盟“贡约护界”的诡辩，对照长明元年锁阵旧忆与四纪斩天遗录，拆穿牧灵骗局。',
+    title: '三 · 故人证言',
+    desc: '对照仙盟守旧与拓荒之争、苍溟三千年前送友入星海的旧忆与问星会四代星图，拼出天门真相。',
     clueIds: ['clue_alliance_pact', 'clue_changming_night', 'clue_zhantian_remnant'],
   },
   {
     stage: 'synthesis',
-    title: '四 · 收割铁证',
-    desc: '洞悉三段史纲与灵根牧种之源、化神开炉大期及天地九枢唯一星标破绽，拼合破天诸般实证。',
+    title: '四 · 星海合证',
+    desc: '贯通太古灵潮盛衰律、沧溟星海来信实证与天门归航古阵坐标，迎回三千年未归的前辈与九州新纪。',
     clueIds: ['clue_mortal_bloodline', 'clue_furnace_cycle', 'clue_gate_weakness'],
   },
 ];
 
 const STAGE_FOG_META: Record<TruthClueStage, { title: string; desc: string }> = {
   anomaly: {
-    title: '一 · 表象疑云',
+    title: '一 · 灵潮疑云',
     desc: '长明三千年飞升无归音，各地偶传灵潮微弱与坊市奇闻，真假虚实仍待亲眼查验。',
   },
   verification: {
@@ -523,31 +631,31 @@ const STAGE_FOG_META: Record<TruthClueStage, { title: string; desc: string }> = 
     desc: '表象之下是否另有账目、古阵或物证可验？须待踏入世局深处方能勘查。',
   },
   testimony: {
-    title: '三 · 辩护与拆穿',
+    title: '三 · 故人证言',
     desc: '正道宗门与往昔亲历者各有说辞，眼下尚未触及核心证言。',
   },
   synthesis: {
     title: '四 · 终局合证',
-    desc: '诸般线索尚未合流，九霄终局之谜仍掩于重雾之后。',
+    desc: '诸般线索尚未合流，九霄天门彼岸之谜仍掩于云雾之后。',
   },
 };
 
 const STAGE_PARTIAL_META: Record<TruthClueStage, { title: string; desc: string }> = {
   anomaly: {
-    title: '一 · 表象疑云',
-    desc: '已从亲历异象中察得端倪，灵脉衰微与飞升旧闻间处处透着违和，余下表象仍待逐一印证。',
+    title: '一 · 灵潮疑云',
+    desc: '已从亲历异象中察得端倪，灵潮起落与飞升旧闻间处处透着玄机，余下表象仍待逐一印证。',
   },
   verification: {
     title: '二 · 实物勘验',
-    desc: '已握有部分账目或实地物证，足以动摇“自然枯竭”之说，仍须继续查验其余实证。',
+    desc: '已握有部分账目或实地物证，看清了商行私利与古阵残留的端倪，仍须继续查验其余实证。',
   },
   testimony: {
-    title: '三 · 辩护与拆穿',
-    desc: '已触及宗门辩辞或亲历者旧忆一角，各方说法各执一词，尚须更多证言彼此对质。',
+    title: '三 · 故人证言',
+    desc: '已触及仙盟争执或亲历者旧忆一角，各方所见尚须更多证言彼此印证。',
   },
   synthesis: {
     title: '四 · 终局合证',
-    desc: '已窥见九霄大局深处的一角关键实证，诸般终局之谜正待进一步合流拼合。',
+    desc: '已窥见九霄天门彼岸的一角关键实证，诸般秘闻正待进一步合流拼合。',
   },
 };
 
@@ -590,9 +698,9 @@ export function getInvestigationProgress(
       stages,
       totalClues: count,
       chainTier: 3,
-      tierLabel: '铁证闭合 · 洞穿牧灵大局',
+      tierLabel: '星图合流 · 洞明沧溟彼岸',
       verdictText:
-        '物证、账目、古阵、口供与无灵盲区环环相扣：上界并无真长生，所谓飞升实乃三千年一熟的熬药仙炉，排落余灰即「长生烬」，仙盟「护界进贡论」亦已被彻底戳穿。',
+        '星灰残笺、矿账、古阵与故人旧忆环环相印：古天门本是通往浩瀚沧溟星海的单向远行之门，历代飞升前辈皆在彼岸安然问道，唯因九州步入三千年灵潮低谷而无力逆航归来；飘落人间的灰白余烬，正是前辈跨海寄回却在天风中燃尽的星灰残笺。',
     };
   }
   if (count >= 4 && coveredStages >= 2) {
@@ -600,9 +708,9 @@ export function getInvestigationProgress(
       stages,
       totalClues: count,
       chainTier: 2,
-      tierLabel: '伪象渐破 · 疑凶直指九霄',
+      tierLabel: '云雾渐开 · 彼岸讯息初现',
       verdictText:
-        '多处异象均指向灵气与高阶修士被倒抽往上界，仙盟与商行显然隐瞒了要命真相，但尚缺几环核心实证才能令九州群修信服。',
+        '多处物证均指向天门彼岸并非绝地，高空落下的灰白星灰亦藏着前人留书的残韵，唯少数暗商借机截留牟利；尚缺几卷核心古图与阵印，方能向九州群修证清归航之路。',
     };
   }
   if (count >= 1) {
@@ -612,7 +720,7 @@ export function getInvestigationProgress(
       chainTier: 1,
       tierLabel: '疑窦初生 · 尚在摸索',
       verdictText:
-        '你已察觉坊市血丹、枯脉或飞升碑存在诸多反常，然而眼下零星线索不足以定论——究竟是宗门贪腐、天灾劫数，还是另有幕后黑手，仍须亲手查证。',
+        '你已察觉坊市残烬速成丹、青州山瘴或飞升古碑间暗藏奇异关联，然而眼下零星线索不足以定论——三千年飞升无归音背后究竟藏着怎样的远方，仍须亲手查证。',
     };
   }
   return {
@@ -621,6 +729,6 @@ export function getInvestigationProgress(
     chainTier: 0,
     tierLabel: '雾里看花 · 未窥端倪',
     verdictText:
-      '坊间虽常传三千年飞升无归音，你尚无半分实证，眼下只须先稳住修为，留心世间蛛丝马迹。',
+      '坊间虽常传三千年飞升无归音，你尚无半分实证，眼下只须先潜心打磨修为，留心九州山河间的蛛丝马迹。',
   };
 }

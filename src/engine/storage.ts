@@ -1,5 +1,6 @@
 import {
   ActId,
+  CaveState,
   CompanionId,
   CompanionRuntimeState,
   CompanionStance,
@@ -49,10 +50,21 @@ const VALID_REALMS = new Set<RealmId>([
   'foundation_early',
   'foundation_mid',
   'foundation_late',
-  'golden_core',
-  'nascent_soul',
+  'foundation_peak',
+  'golden_core_early',
+  'golden_core_mid',
+  'golden_core_late',
+  'golden_core_peak',
+  'nascent_soul_early',
+  'nascent_soul_mid',
+  'nascent_soul_late',
+  'nascent_soul_peak',
   'deity_transform',
 ]);
+const LEGACY_REALM_MAP: Record<string, RealmId> = {
+  golden_core: 'golden_core_early',
+  nascent_soul: 'nascent_soul_early',
+};
 const VALID_STANCES = new Set<CompanionStance>([
   'unmet',
   'stranger',
@@ -310,7 +322,11 @@ export function validateAndNormalizeState(
   if (typeof raw.act !== 'string' || !VALID_ACTS.has(raw.act as ActId)) {
     return null;
   }
-  if (typeof raw.realm !== 'string' || !VALID_REALMS.has(raw.realm as RealmId)) {
+  const migratedRealm =
+    typeof raw.realm === 'string' && hasOwnKey(LEGACY_REALM_MAP, raw.realm)
+      ? LEGACY_REALM_MAP[raw.realm]
+      : raw.realm;
+  if (typeof migratedRealm !== 'string' || !VALID_REALMS.has(migratedRealm as RealmId)) {
     return null;
   }
   if (typeof raw.currentSceneId !== 'string' || raw.currentSceneId.trim().length === 0) {
@@ -318,7 +334,7 @@ export function validateAndNormalizeState(
   }
 
   const act = raw.act as ActId;
-  const realm = raw.realm as RealmId;
+  const realm = migratedRealm as RealmId;
 
   const alignmentRaw = isPlainObject(raw.alignment) ? raw.alignment : {};
   const flagsRaw = isPlainObject(raw.flags) ? raw.flags : {};
@@ -368,6 +384,31 @@ export function validateAndNormalizeState(
     }
   }
 
+  const caveRaw = isPlainObject(raw.cave) ? raw.cave : {};
+  const relicNurtures: Record<string, number> = {};
+  if (isPlainObject(caveRaw.relicNurtures)) {
+    for (const [rid, lv] of Object.entries(caveRaw.relicNurtures)) {
+      if (FORBIDDEN_KEYS.has(rid)) continue;
+      if (registry && !hasOwnKey(registry.relics, rid)) continue;
+      if (isFiniteNum(lv)) {
+        const clamped = clampInt(lv, 0, 3);
+        if (clamped > 0) relicNurtures[rid] = clamped;
+      }
+    }
+  }
+  const cave: CaveState = {
+    retreatCount: isFiniteNum(caveRaw.retreatCount)
+      ? clampInt(caveRaw.retreatCount, 0, 10000)
+      : 0,
+    totalRetreatMonths: isFiniteNum(caveRaw.totalRetreatMonths)
+      ? clampInt(caveRaw.totalRetreatMonths, 0, 120000)
+      : 0,
+    alchemyCount: isFiniteNum(caveRaw.alchemyCount)
+      ? clampInt(caveRaw.alchemyCount, 0, 10000)
+      : 0,
+    relicNurtures,
+  };
+
   const companionsRaw = isPlainObject(raw.companions) ? raw.companions : {};
   const companions = {} as Record<CompanionId, CompanionRuntimeState>;
   for (const cid of COMPANION_IDS) {
@@ -375,7 +416,11 @@ export function validateAndNormalizeState(
       hasOwnKey(companionsRaw, cid) ? companionsRaw[cid] : undefined
     );
   }
-  if (flags.su_zhiwei_passed && !companions.su_zhiwei.deceased) {
+  if (
+    flags.su_zhiwei_passed &&
+    !flags.su_zhiwei_immortal_dao &&
+    !companions.su_zhiwei.deceased
+  ) {
     companions.su_zhiwei.deceased = true;
   }
 
@@ -560,6 +605,7 @@ export function validateAndNormalizeState(
           ? marketRaw.rumorText.slice(0, 300)
           : '',
     },
+    cave,
     companions,
     daoPartnerId,
     actMajorArcs,

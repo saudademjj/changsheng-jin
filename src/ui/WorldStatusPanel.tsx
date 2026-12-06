@@ -142,7 +142,7 @@ export const WorldStatusPanel: React.FC<WorldStatusPanelProps> = ({
             <div className="overmatch-row">{progress.breakthroughProgressText}</div>
             {progress.hasMajorSlotLimit && (
               <div className="overmatch-row">
-                <strong>天时大势席位：</strong>
+                <strong>本卷大局席位：</strong>
                 已深耕 {progress.majorSlotsUsed} / {progress.majorSlotsTotal} 席（余{' '}
                 {progress.majorSlotsRemaining} 席）
               </div>

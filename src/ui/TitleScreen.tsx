@@ -89,7 +89,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       <div className="title-meta-foot">
         <span>轮回 {meta.totalRuns} 世</span>
         <span>
-          天机 {meta.unlockedTruthClues.length}/{totalTruthClues}
+          秘闻 {meta.unlockedTruthClues.length}/{totalTruthClues}
         </span>
         <span>
           终局 {meta.unlockedEndings.length}/{totalEndings}

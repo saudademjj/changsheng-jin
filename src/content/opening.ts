@@ -8,8 +8,8 @@ export const ORIGINS: OriginDefinition[] = [
   {
     id: 'herbalist',
     name: '寒门采药人',
-    epithet: '山雾沾衣，微命如草',
-    desc: '生于青州北麓山村，自幼背篓攀崖采药养家。你不懂世家算计，却最知一株灵草如何救命、一冬风雪如何杀人。',
+    epithet: '山雾沾衣，青囊辨草',
+    desc: '生于青州北麓山村，自幼背篓攀崖采药养家。你不懂世家繁礼，却最知一株灵草如何救命、山间四季如何轮转。',
     startSceneId: 'act1_start_herbalist',
     initialStones: 45,
     initialMight: 10,
@@ -23,8 +23,8 @@ export const ORIGINS: OriginDefinition[] = [
   {
     id: 'fallen_clan',
     name: '落魄世家子弟',
-    epithet: '旧燕归巢，朱门已朽',
-    desc: '祖上曾出过一位金丹真人，如今灵脉枯竭、族中老祖坐化，只剩半座漏雨祠堂与几卷发黄的引气旧注。',
+    epithet: '旧燕归巢，遗风犹存',
+    desc: '祖上曾出过一位金丹真人，因三千年灵潮缓退、族中老祖坐化，如今只剩半座老祠堂与几卷发黄的引气旧注。',
     startSceneId: 'act1_start_fallen_clan',
     initialStones: 95,
     initialMight: 12,
@@ -39,7 +39,7 @@ export const ORIGINS: OriginDefinition[] = [
     id: 'orphan',
     name: '青岚坊市孤儿',
     epithet: '檐下听雨，市中窥心',
-    desc: '在青岚南市鱼龙混杂的屋檐下长大，替丹铺跑过腿，给暗巷散修望过风，十年摸爬滚打才从刀口牙缝里攒下八十块下品灵石的入道本钱。你很早便明白，这世上比丹药还难买的是真话。',
+    desc: '在青岚南市热闹屋檐下长大，替丹铺跑过腿，帮茶楼散修递过口信，十年攒下八十块下品灵石的入道本钱。你很早便明白，市井烟火里藏着最鲜活的人心。',
     startSceneId: 'act1_start_orphan',
     initialStones: 80,
     initialMight: 8,
@@ -53,8 +53,8 @@ export const ORIGINS: OriginDefinition[] = [
   {
     id: 'scout',
     name: '边关退役斥候',
-    epithet: '铁甲犹寒，刀口余生',
-    desc: '幼年流落北境军营充当传令马童，随斥候队出生入死两载，半年前妖兽夜袭后全营独活。见识过修士弹指焚城的冷漠，你决定自己走上那条路。',
+    epithet: '铁甲犹寒，长空初望',
+    desc: '幼年流落北境军营充当传令马童，随斥候队驻守风雪两载。半年前山海凶兽夜袭边寨，多亏云海剑修破空相援方才脱险。见识过御剑凌空的浩瀚气象，你决意自己走上长生路。',
     startSceneId: 'act1_start_scout',
     initialStones: 60,
     initialMight: 16,
@@ -71,8 +71,8 @@ export const OPENING_EVENTS: OpeningEventDefinition[] = [
   {
     id: 'ev_charred_jade',
     name: '拾得焦黑断玉',
-    tagline: '雷雨夜枯井边，半枚不化残玉似在低语',
-    desc: '你在雨夜古井旁拾得一块雷击焦黑的残玉。每逢午夜，玉身便隐隐发烫，仿佛有人隔着三千年光阴唤你的名字。',
+    tagline: '雷雨夜枯井边，半枚不化残玉隐有剑鸣',
+    desc: '你在雨夜古井旁拾得一块雷击焦黑的残玉。每逢星夜，玉身便隐隐温热，仿佛有一缕隔着三千年光阴的剑意在轻声呼唤。',
     effect: {
       addTags: ['charred_jade'],
       addRelics: ['charred_jade_relic'],
@@ -94,9 +94,9 @@ export const OPENING_EVENTS: OpeningEventDefinition[] = [
   },
   {
     id: 'ev_blood_letter',
-    name: '染血暗市密信',
-    tagline: '濒死信使塞来一封蜡封残函，署着百宝斋暗记',
-    desc: '一个浑身箭伤的散修倒在你门前，临终将一封染血密信塞进你怀中，哑声道：“交给青岚暗市的谢少东家，他会给你一笔买命钱。”',
+    name: '暗市急信',
+    tagline: '负伤信使塞来一封蜡封残函，署着百宝斋暗记',
+    desc: '一名被暗商截杀的负伤信使倒在你门前，临昏迷前将一封蜡封密信塞进你怀中，低声道：“交给青岚百宝斋的谢少东家，他必以重礼相谢。”',
     effect: {
       addTags: ['blood_letter'],
       spiritStones: 40,
@@ -108,7 +108,7 @@ export const OPENING_EVENTS: OpeningEventDefinition[] = [
     id: 'ev_broken_sword_note',
     name: '断剑残帖',
     tagline: '旧书摊底翻出半页带剑气的青云残笺',
-    desc: '你在废纸堆中淘出半张墨迹淋漓的剑诀残帖，纸角隐有霜寒剑意，落款似乎牵连着青云剑宗某桩被抹去的旧事。',
+    desc: '你在废纸堆中淘出半张墨迹淋漓的剑诀残帖，纸角隐有霜寒剑意，落款似乎牵连着青云剑宗三百年前一桩飞升旧事。',
     effect: {
       addTags: ['broken_sword_note'],
       might: 5,
@@ -119,8 +119,8 @@ export const OPENING_EVENTS: OpeningEventDefinition[] = [
   {
     id: 'ev_broken_engagement',
     name: '退婚庚帖',
-    tagline: '青岚小族一纸退书，断尽旧日体面',
-    desc: '曾定下口头婚约的修仙小族嫌你微末落魄，派管事甩来一纸退婚庚帖与三十块灵石作为打发。这口气，你咽不下。',
+    tagline: '青岚小族一纸退书，点燃少年意气',
+    desc: '曾定下口头婚约的修仙小族嫌你出身寒微、灵资平平，派管事送来一纸退婚庚帖与三十块灵石了断旧约。这口气，你暗暗记在心里。',
     effect: {
       addTags: ['broken_engagement'],
       spiritStones: 30,
@@ -133,7 +133,7 @@ export const OPENING_EVENTS: OpeningEventDefinition[] = [
     id: 'ev_merchant_manual',
     name: '半卷货殖商经',
     tagline: '坊市老账房临终所赠，详记灵市涨跌之机',
-    desc: '书页密密记着百年丹药符箓随大势起伏的脉络。扉页留着一句朱批：“争长生，先争灵石。灵石动处，便是天机。”',
+    desc: '书页密密记着百年丹药符箓随世局起伏的脉络。扉页留着一句朱批：“求长生，先备资粮。灵石动处，便是九州时势。”',
     effect: {
       addTags: ['merchant_manual'],
       spiritStones: 55,
@@ -144,8 +144,8 @@ export const OPENING_EVENTS: OpeningEventDefinition[] = [
   {
     id: 'ev_spirit_eyes',
     name: '天生异瞳',
-    tagline: '暮色时分，你偶尔能看见灵气往高天倒流',
-    desc: '自记事起，每逢夕阳沉落，你总能瞥见天地间如游丝般的淡青雾气缓缓升向九霄，一去不返。旁人长辈都当你在说胡话。',
+    tagline: '星夜暮色里，你能望见天地灵潮的微光流向',
+    desc: '自记事起，每逢夕阳沉落、星斗初升，你总能瞥见山川间如游丝般的灵气流转，偶尔还能望见细碎的银白余烬自高空缓缓飘落。',
     effect: {
       addTags: ['spirit_eyes'],
       mind: 7,
@@ -155,9 +155,9 @@ export const OPENING_EVENTS: OpeningEventDefinition[] = [
   },
   {
     id: 'ev_old_daoist_talisman',
-    name: '荒庙疯道赠符',
-    tagline: '雨夜破庙里，疯癫老道盯着你笑说“莫登天门”',
-    desc: '避雨那夜，一个衣衫褴褛的老道塞给你一道暗红护心符，临走时指着乌云密布的天穹大笑：“记住，天门开了也莫要上去！”',
+    name: '荒庙游道赠符',
+    tagline: '雨夜古庙里，洒脱老道笑着赠你护心旧符',
+    desc: '避雨那夜，一名云游四海的醉老道塞给你一道暗红护心符，临走时指着星云大笑：“三千年有去无回，若没找到归路星图，可别急着推开那扇门！”',
     effect: {
       addTags: ['old_daoist_talisman'],
       mind: 5,
@@ -171,8 +171,8 @@ export const DAO_HEARTS: DaoHeartDefinition[] = [
   {
     id: 'seek_longevity',
     name: '求长生',
-    motto: '世事皆尘，唯我身久存。',
-    desc: '你不愿如草木般百年枯荣。哪怕道途寂寞，也要一步步踏破寿元大限。',
+    motto: '岁月悠悠，愿与山河星海同寿。',
+    desc: '你不愿如草木般匆匆百载。愿以数百年光阴潜心问道，一步步踏破寿元大限，看遍世间奇观。',
     effect: {
       mind: 5,
       worldly: -10,
@@ -183,7 +183,7 @@ export const DAO_HEARTS: DaoHeartDefinition[] = [
     id: 'seek_truth',
     name: '求真相',
     motto: '三千年天门无归音，我偏要看个明白。',
-    desc: '灵潮为何枯竭？飞升者去了何处？这方看似安稳的天地，处处透着令你在意的违和。',
+    desc: '灵潮为何缓退？历代飞升前辈究竟去了何方？天际飘落的灰白微尘又是什么？你决意亲手揭开这桩三千年奇谜。',
     effect: {
       mind: 7,
       renown: 2,
@@ -193,8 +193,8 @@ export const DAO_HEARTS: DaoHeartDefinition[] = [
   {
     id: 'seek_fortune',
     name: '求逍遥富贵',
-    motto: '清苦修仙太累，不如掌财借势、快意人间。',
-    desc: '仙途险恶，灵石才是最大的护身符。先攒足灵石站稳脚跟，再谈什么问鼎大道。',
+    motto: '清苦修仙太累，不如掌财结缘、快意人间。',
+    desc: '修仙岂能委屈自己？先攒足灵石、广结商朋、筑一方洞府逍遥自在，再谈什么问鼎九霄。',
     effect: {
       spiritStones: 50,
       renown: 5,
@@ -205,8 +205,8 @@ export const DAO_HEARTS: DaoHeartDefinition[] = [
   {
     id: 'protect_one',
     name: '护一人周全',
-    motto: '纵使大道无情，人间总该留一盏灯。',
-    desc: '你握紧手中微薄之力，只求岁月汹涌时护得住身侧值得守护的人，纵然踏入仙途也不肯忘情绝义。',
+    motto: '纵使大道高远，人间总该留一盏灯。',
+    desc: '你握紧手中微薄之力，只求漫长岁月里护得住身侧珍重之人，纵然踏入长生仙途也不忘人间温情。',
     effect: {
       righteous: 10,
       worldly: 12,

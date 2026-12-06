@@ -360,6 +360,7 @@ export const App: React.FC = () => {
                 onCommitTransition={handleCommitTransition}
                 onUpdateState={handleDirectStateUpdate}
                 onOpenWorld={() => setActiveDrawer('world')}
+                onOpenCave={() => setActiveDrawer('cave')}
               />
             )}
           </>
@@ -409,6 +410,7 @@ export const App: React.FC = () => {
           if (cid) setSelectedSanctuaryId(cid);
           setActiveDrawer('sanctuary');
         }}
+        onOpenCompanions={() => setActiveDrawer('companions')}
         onUpdateState={handleDirectStateUpdate}
         onToggleInstantText={toggleInstantText}
         onClose={handleCloseDrawer}
