@@ -205,6 +205,14 @@ export function getRelicPriceReasons(
   } else if (!xieHostile && state.companions.xie_wujiu.affection >= 25) {
     reasons.push('百宝旧交折');
   }
+  const activeMethod =
+    state.cultivation?.methodId ?? state.profile.cultivationMethodId;
+  if (activeMethod === 'baibao_vein') {
+    reasons.push('衍脉商折');
+  }
+  if (state.profile.pastLifeEmberId === 'ember_merchant_ledger') {
+    reasons.push('前世旧账折');
+  }
   return reasons;
 }
 
@@ -234,6 +242,14 @@ export function getRelicOfferPrice(
     mult *= 0.85;
   } else if (!xieHostile && state.companions.xie_wujiu.affection >= 25) {
     mult *= 0.9;
+  }
+  const activeMethod =
+    state.cultivation?.methodId ?? state.profile.cultivationMethodId;
+  if (activeMethod === 'baibao_vein') {
+    mult *= 0.94;
+  }
+  if (state.profile.pastLifeEmberId === 'ember_merchant_ledger') {
+    mult *= 0.95;
   }
   return Math.max(20, Math.round(basePrice * mult));
 }
@@ -298,8 +314,26 @@ export function sellMarketGood(
   }
 
   const unitPrice = getGoodPrice(good, state.market);
-  const revenue = unitPrice * qty;
-  const exactProfit = (unitPrice - prev.avgCost) * qty;
+  const baseRevenue = unitPrice * qty;
+  const rawProfit = (unitPrice - prev.avgCost) * qty;
+  let profitBonus = 0;
+  if (rawProfit > 0) {
+    let bonusRate = 0;
+    const activeMethod =
+      state.cultivation?.methodId ?? state.profile.cultivationMethodId;
+    if (activeMethod === 'baibao_vein') {
+      const stage = Math.max(1, Math.min(4, state.cultivation?.stage ?? 1));
+      bonusRate += stage * 0.06;
+    }
+    if (state.profile.pastLifeEmberId === 'ember_merchant_ledger') {
+      bonusRate += 0.05;
+    }
+    if (bonusRate > 0) {
+      profitBonus = Math.round(rawProfit * bonusRate);
+    }
+  }
+  const revenue = baseRevenue + profitBonus;
+  const exactProfit = rawProfit + profitBonus;
   const displayProfit = Math.round(exactProfit);
   const remaining = prev.qty - qty;
 

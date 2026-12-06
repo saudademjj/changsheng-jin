@@ -1,6 +1,12 @@
-import React, { useEffect, useRef } from 'react';
-import { CompanionId, ContentRegistry, GameState } from '../engine/types';
-import { getAgeYears } from '../engine/time';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  CompanionId,
+  ContentRegistry,
+  GameState,
+  TribulationGateId,
+  TribulationGrade,
+} from '../engine/types';
+import { getAgeYears, toChineseYearNumber } from '../engine/time';
 import {
   isActiveDaoPartner,
   isCompanionDeceased,
@@ -8,6 +14,14 @@ import {
   isCompanionSealed,
   isDaoPartner,
 } from '../engine/systems';
+import {
+  buildChronicleTimeline,
+  formatChroniclePlainText,
+  getCultivationMethodDef,
+  getMethodStage,
+  TRIBULATION_GATE_NAMES,
+  TRIBULATION_GRADE_LABELS,
+} from '../engine/cultivation';
 import { AppIcon } from './Icon';
 
 interface EndingViewProps {
@@ -33,8 +47,19 @@ export const EndingView: React.FC<EndingViewProps> = ({
 }) => {
   const ending = state.endingId ? registry.endings[state.endingId] : undefined;
   const titleRef = useRef<HTMLHeadingElement | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+  const [copiedChronicle, setCopiedChronicle] = useState(false);
 
   useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    setCopiedChronicle(false);
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
@@ -54,6 +79,14 @@ export const EndingView: React.FC<EndingViewProps> = ({
   const ageYears = getAgeYears(state.ageMonths);
   const totalClues = Object.keys(registry.truthClues).length;
   const isDeceasedEnding = ending.tier === '陨落';
+  const methodDef = getCultivationMethodDef(state);
+  const methodStage = getMethodStage(state);
+  const stageCn = ['一', '二', '三', '四'][Math.max(0, methodStage - 1)] ?? '一';
+  const timeline = buildChronicleTimeline(state, registry);
+  const gradeEntries = Object.entries(state.breakthroughGrades ?? {}) as Array<
+    [TribulationGateId, TribulationGrade]
+  >;
+
   const closeCompanions = (Object.keys(state.companions) as CompanionId[])
     .filter((cid) => {
       const c = state.companions[cid];
@@ -80,6 +113,45 @@ export const EndingView: React.FC<EndingViewProps> = ({
       if (state.companions[cid].bondType === 'sworn') return `${baseName}（挚交）`;
       return baseName;
     });
+
+  const handleCopyChronicle = () => {
+    const text = formatChroniclePlainText(state, registry);
+    const markCopied = () => {
+      setCopiedChronicle(true);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedChronicle(false);
+        copyTimerRef.current = null;
+      }, 2600);
+    };
+    const fallbackCopy = () => {
+      if (typeof document === 'undefined') return;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', 'true');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        if (document.execCommand('copy')) {
+          markCopied();
+        }
+      } finally {
+        document.body.removeChild(ta);
+      }
+    };
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      navigator.clipboard
+        .writeText(text)
+        .then(markCopied)
+        .catch(fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+  };
 
   return (
     <main className="ending-container">
@@ -123,6 +195,61 @@ export const EndingView: React.FC<EndingViewProps> = ({
           </div>
         </div>
       </section>
+
+      {timeline.length > 0 && (
+        <section className="ending-chronicle" aria-label="此生编年轴">
+          <div className="ending-chronicle-head">
+            <h2 className="ending-chronicle-title">此生编年轴</h2>
+            <button
+              type="button"
+              className="mini-btn mini-btn-surface"
+              onClick={handleCopyChronicle}
+            >
+              <AppIcon name={copiedChronicle ? 'check' : 'copy'} />
+              <span>{copiedChronicle ? '已复制长生志' : '复制长生志'}</span>
+            </button>
+          </div>
+
+          {(methodDef || gradeEntries.length > 0) && (
+            <div className="ending-chronicle-badges">
+              {methodDef && (
+                <span className="stance-badge warm">
+                  《{methodDef.name}》第{stageCn}重
+                </span>
+              )}
+              {gradeEntries.map(([gate, grade]) => (
+                <span
+                  key={gate}
+                  className={`stance-badge ${grade === 'flawless' ? 'accent' : 'muted'}`}
+                >
+                  {TRIBULATION_GATE_NAMES[gate]} · {TRIBULATION_GRADE_LABELS[grade]}
+                </span>
+              ))}
+            </div>
+          )}
+
+          <ol className="ending-chronicle-list">
+            {timeline.map((item) => (
+              <li
+                key={item.id}
+                className={`ending-chronicle-row ${item.highlight ? 'highlight' : ''}`}
+              >
+                <div className="ending-chronicle-date">
+                  <span>长明{toChineseYearNumber(item.year)}年 · {item.season}</span>
+                  <span>{item.ageYears}岁</span>
+                </div>
+                <div className="ending-chronicle-body">
+                  <div className="ending-chronicle-row-head">
+                    <strong>{item.title}</strong>
+                    <span className="stance-badge muted">{item.tag}</span>
+                  </div>
+                  <div className="overmatch-row">{item.summary}</div>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       <div className="ending-actions">
         <button type="button" className="primary-btn" onClick={onRewindSaves}>

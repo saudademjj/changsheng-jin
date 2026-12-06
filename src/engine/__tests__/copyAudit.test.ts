@@ -1834,8 +1834,8 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
       act: 'act5',
       realm: 'nascent_soul_early',
       lifespanYears: 950,
-      ageMonths: 92 * 12,
-      year: 2996 + 92,
+      ageMonths: 100 * 12,
+      year: 2996 + 100,
       flags: { su_zhiwei_saved_longlife: true },
       companions: {
         ...base.companions,
@@ -1852,14 +1852,14 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
     expect(canCommitBond(act5SeniorSu, 'su_zhiwei', 'dao_partner').ok).toBe(false);
     expect(getSanctuaryActivities(act5SeniorSu, 'su_zhiwei').length).toBeGreaterThan(0);
 
-    // 6. 卷四高龄苏知微（88..105 岁）：未赴槐阴时为 farewell 态，已结案或错过槐阴后切为 senior 态（不引导不可达场景）
+    // 6. 卷四高龄苏知微（95..135 岁）：未赴槐阴时为 farewell 态，已结案或错过槐阴后切为 senior 态（不引导不可达场景）
     const act4SuFarewell: GameState = {
       ...base,
       act: 'act4',
       realm: 'golden_core_early',
       lifespanYears: 480,
-      ageMonths: 92 * 12,
-      year: 2996 + 92,
+      ageMonths: 100 * 12,
+      year: 2996 + 100,
       flags: { su_zhiwei_saved_longlife: true },
       activeThreads: ['thread_act4_mortal'],
       companions: {
@@ -2216,11 +2216,11 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
     expect(blindTopBarText).not.toContain('天机:');
     expect(blindTopBarText).not.toContain('天机洞见');
 
-    // 4. 卷四苏垂暮（道侣，88..105 岁）：顶部横幅不写「专属雅叙已启」，不出现「可定结契」
+    // 4. 卷四苏垂暮（道侣，95..135 岁）：顶部横幅不写「专属雅叙已启」，不出现「可定结契」
     const act4SuPartnerFarewell: GameState = {
       ...stateForScene(base, 'act4', 'act4_hub'),
-      ageMonths: 92 * 12,
-      year: 2996 + 92,
+      ageMonths: 100 * 12,
+      year: 2996 + 100,
       daoPartnerId: 'su_zhiwei',
       flags: { su_zhiwei_saved_longlife: true },
       activeThreads: ['thread_act4_mortal'],

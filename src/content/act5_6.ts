@@ -1,4 +1,5 @@
 import {
+  ChoiceEffect,
   CompanionId,
   GameState,
   RandomEventDefinition,
@@ -14,6 +15,12 @@ import {
   isNascentSoulRealm,
   isSuZhiweiDeceased,
 } from '../engine/systems';
+import {
+  evaluateTribulationResult,
+  getCultivationMethodDef,
+  getMaxNurturedRelicLevel,
+  getMethodTribulationBonus,
+} from '../engine/cultivation';
 
 const BASE_COMPANION_IDS: CompanionId[] = [
   'shen_qingshuang',
@@ -90,7 +97,7 @@ function isSuZhiweiAliveInAct5(state: GameState): boolean {
 function shouldAutoPassSuInAct5(state: GameState): boolean {
   if (state.flags.su_zhiwei_immortal_dao) return false;
   return Boolean(
-    getAgeYears(state.ageMonths) >= 95 &&
+    getAgeYears(state.ageMonths) >= 135 &&
       state.flags.su_zhiwei_saved_longlife &&
       !state.flags.act4_mortal_truth_found &&
       !state.flags.su_zhiwei_passed &&
@@ -2101,7 +2108,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
     ],
   },
 
-  // ==================== 卷五终关：化神问道（破境 / 逍遥隐世分岔） ====================
+  // ==================== 卷五终关：化神问道（三阶互动渡劫 / 逍遥隐世分岔） ====================
   act5_deity_breakthrough: {
     id: 'act5_deity_breakthrough',
     act: 'act5',
@@ -2110,6 +2117,12 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
     location: '星河正下 · 问道绝巅',
     checkpoint: true,
     checkpointLabel: '卷五 · 化神问道关口',
+    tribulationStage: {
+      gate: 'deity_transform',
+      step: 1,
+      totalSteps: 3,
+      stageLabel: '一阶 · 引动星潮',
+    },
     paragraphs: [
       '问道绝巅云海翻涌，九霄星辉如瀑倾泻在青石岩壁上。你盘膝落座，紫府内的元婴已丰满至极，只差一步便可神游太虚，令神魂与山河星辰相合，踏入寿逾两千载的【化神问道】之境。',
       '踏入化神之后，你的神识便能直抵古天门星阵，成为三千年间唯一足以点亮归航星路或决定九州去向之人。此关雷火极烈，须经数十载稳境方成大道。',
@@ -2134,51 +2147,62 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
     choices: [
       {
         id: 'deity_with_lotus',
-        label: '服下【太阴育婴莲】，护持元婴安稳合道踏入【化神问道】',
-        subtext: '正统丹宝途径：消耗【太阴育婴莲】且须心境 ≥ 180，闭关三十载无损踏入化神问道。',
+        label: '服下【太阴育婴莲】，护持元婴引动星潮起势渡化神大劫',
+        subtext: '正统丹宝途径：消耗【太阴育婴莲】且须心境 ≥ 180，稳健开启三阶化神大劫。',
         visible: (s) => s.relics.includes('nascent_lotus'),
         requirement: {
           minMind: 180,
           lockReason: '借霜莲合道化神须心境 ≥ 180',
         },
-        insightTags: ['正统丹宝', '消耗【太阴育婴莲】', '直入叩天门'],
+        insightTags: ['正统丹宝', '消耗【太阴育婴莲】', '启三阶化神大劫'],
         effect: {
-          timeMonths: 360,
+          timeMonths: 0,
           removeRelics: ['nascent_lotus'],
-          might: 20,
-          mind: 18,
-          setRealm: 'deity_transform',
-          setAct: 'act6',
-          addTags: ['deity_dao'],
-          logSummary: '服太阴育婴莲稳渡化神天劫，闭关三十载合道大成，寿逾两千载，静候古天门洞开。',
+          might: 8,
+          mind: 8,
+          setFlags: {
+            deity_method: 'lotus',
+            deity_guardian_ready: false,
+            deity_pure_injured: false,
+            deity_retreat_months: 360,
+          },
+          tribulationUpdate: {
+            start: {
+              gate: 'deity_transform',
+              totalSteps: 3,
+              initialStability: 60,
+              approach: 'lotus',
+              note: '太阴霜莲护住紫府元婴引动星潮',
+            },
+          },
+          logSummary: '服太阴育婴莲引动九霄星潮起势，步入化神大劫九霄罡雷之关。',
         },
         outcome: [
-          '霜莲入口即化。清冽太阴真气裹住紫府元婴，九道紫金天雷接连劈落绝巅，全被寒华稳稳卸入山岩！三十载光阴流转。神魂透体而出，千里山河草木与九霄星辉尽收灵觉。',
-          '星河轻颤。九霄古天门感应到下界新生的化神气息，缓缓奏响三千年来第一声清越钟鸣！你缓缓睁眼，两千载寿元的化神威压直冲云海，从容接下了古天门的遥远呼唤。',
+          '霜莲入口即化，清冽太阴真气裹住紫府元婴。九霄星辉骤然垂落绝巅，云海深处紫金罡雷应声汇聚——第二重九霄罡雷大劫正轰然压顶！',
         ],
-        outcomeContinueLabel: '化神圆满 · 启卷六《叩天门》',
-        next: 'act6_sky_gate',
+        outcomeContinueLabel: '寒华护魂 · 迎九霄罡雷',
+        next: 'act5_deity_trib_2',
       },
       {
         id: 'deity_with_companion',
-        label: '邀结契道侣或生死挚交护法共抗化神雷劫，稳步踏入【化神问道】',
-        subtext: '唯有结契道侣、生死挚交或情谊≥70的至交，方愿冒化神雷劫之险替你护法（历时三十载）。',
+        label: '邀结契道侣或生死挚交护法共抗化神雷劫，稳步引动星潮合道',
+        subtext: '唯有结契道侣、生死挚交或情谊≥70的至交，方愿冒化神雷劫之险替你护法。',
         visible: (s) =>
           getAllActiveCompanionIds(s).some(
             (id) =>
               isLoyalCompanion(s, id) &&
               (hasDeepBond(s, id) || s.companions[id].affection >= 70)
           ),
-        insightTags: ['道侣/挚交护法', '踏入化神问道', '直入叩天门'],
-        effect: (s) => {
-          const updates: NonNullable<
-            import('../engine/types').ChoiceEffect['companionUpdates']
-          > = {};
+        insightTags: ['道侣/挚交护法', '大幅增稳度', '启三阶化神大劫'],
+        effect: (s): ChoiceEffect => {
+          const updates: NonNullable<ChoiceEffect['companionUpdates']> = {};
+          let guardCount = 0;
           for (const id of getAllActiveCompanionIds(s)) {
             if (
               isLoyalCompanion(s, id) &&
               (hasDeepBond(s, id) || s.companions[id].affection >= 70)
             ) {
+              guardCount += 1;
               updates[id] = {
                 affectionDelta: 6,
                 markSeen: true,
@@ -2187,14 +2211,26 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
             }
           }
           return {
-            timeMonths: 360,
-            might: 18,
-            mind: 18,
-            setRealm: 'deity_transform',
-            setAct: 'act6',
-            addTags: ['deity_dao'],
+            timeMonths: 0,
+            might: 8,
+            mind: 8,
+            setFlags: {
+              deity_method: 'companion',
+              deity_guardian_ready: true,
+              deity_pure_injured: false,
+              deity_retreat_months: 360,
+            },
+            tribulationUpdate: {
+              start: {
+                gate: 'deity_transform',
+                totalSteps: 3,
+                initialStability: 58 + Math.min(8, guardCount * 3),
+                approach: 'companion',
+                note: '道侣挚交分镇绝巅护法引星潮',
+              },
+            },
             companionUpdates: updates,
-            logSummary: '得道侣挚交护法渡过化神天劫，历三十载稳境踏入【化神问道】，共迎天门终局。',
+            logSummary: '得道侣挚交护法于问道绝巅引动星潮，迎向九霄罡雷之劫。',
           };
         },
         outcome: [
@@ -2216,7 +2252,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
               (hasDeepBond(s, 'cang_ming') || s.companions.cang_ming.affection >= 70);
 
             if (physical.length === 0 && hasJadeCangMing) {
-              return '劫云压顶之际，焦黑断玉自行悬于你头顶三尺，苍溟燃起三千年积蓄的青色剑意，硬生生替你引偏了最狂烈的三道紫金天雷。';
+              return '劫云压顶之际，焦黑断玉自行悬于你头顶三尺，苍溟燃起三千年积蓄的青色剑意，硬生生替你引偏了最狂烈的初重紫金天雷。';
             }
             if (physical.length === 0) {
               return '劫云压顶之际，挚友早先留下的护道灵光与阵盘应劫而起，替你削去了第一重最狂烈的天雷余波。';
@@ -2244,23 +2280,15 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
               ? `${base}你头顶三尺处，焦黑断玉亦绽出澄澈青光，苍溟以三千年剑识替你护住灵台。`
               : base;
           },
-          '你趁势散去元婴桎梏，神魂与山河星辰合而为一。三十载静修稳境过后，长啸声响彻孤峰，你正式踏入化神问道之境。头顶星河应声奏响宏阔钟鸣，三千年一开的古天门，终于要在你眼前现出全貌。',
+          '初潮既引，九霄云海深处更浩瀚的紫金罡雷轰鸣滚落——化神第二劫已至！',
         ],
-        outcomeContinueLabel: (s) => {
-          const hasPhysical = getAllActiveCompanionIds(s).some(
-            (id) =>
-              isLoyalCompanion(s, id) &&
-              (hasDeepBond(s, id) || s.companions[id].affection >= 70) &&
-              (id !== 'cang_ming' || isCangMingReborn(s))
-          );
-          return hasPhysical ? '起身并肩 · 启卷六《叩天门》' : '收玉起身 · 启卷六《叩天门》';
-        },
-        next: 'act6_sky_gate',
+        outcomeContinueLabel: '并肩定心 · 迎九霄罡雷',
+        next: 'act5_deity_trib_2',
       },
       {
         id: 'deity_with_stones_array',
         label: '凭商道阵理豪掷五百二十灵石布设九霄引雷大阵，硬卸化神紫雷',
-        subtext: '商道/阵道专属：须持【九州灵脉契】或具青岚商名/心境≥200 阵理且备足 520 灵石（历时三十五载）。',
+        subtext: '商道/阵道专属：须持【九州灵脉契】或具青岚商名/心境≥200 阵理且备足 520 灵石。',
         visible: (s) =>
           s.relics.includes('spirit_vein_deed') ||
           s.tags.includes('merchant_fame') ||
@@ -2269,57 +2297,78 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
           minSpiritStones: 520,
           lockReason: '布设九霄引雷大阵须灵石 520',
         },
-        insightTags: ['商道/阵道专属', '耗灵石 520', '稳入化神问道'],
+        insightTags: ['商道/阵道专属', '耗灵石 520', '启三阶化神大劫'],
         effect: {
-          timeMonths: 420,
+          timeMonths: 0,
           spiritStones: -520,
-          might: 18,
-          mind: 16,
-          setRealm: 'deity_transform',
-          setAct: 'act6',
-          addTags: ['deity_dao'],
-          logSummary: '于问道绝巅豪掷五百二十灵石布下九霄引雷大阵，历三十五载安稳渡劫踏入【化神问道】。',
+          might: 8,
+          mind: 6,
+          setFlags: {
+            deity_method: 'stones_array',
+            deity_guardian_ready: false,
+            deity_pure_injured: false,
+            deity_retreat_months: 396,
+          },
+          tribulationUpdate: {
+            start: {
+              gate: 'deity_transform',
+              totalSteps: 3,
+              initialStability: 56,
+              approach: 'stones_array',
+              note: '九霄引雷大阵导去初重紫雷',
+            },
+          },
+          logSummary: '于问道绝巅布下九霄引雷大阵引动星潮，迎向九霄罡雷之劫。',
         },
         outcome: [
-          '折合五百二十灵石的上品灵晶嵌入问道台九座雷柱，瞬间在绝巅撑起一重金碧交辉的引雷大阵。九道紫金雷柱接连劈落，七成雷威被阵网导入山腹岩层消解殆尽，余下雷火恰好替你锻尽元婴最后几丝浊气。',
-          '三十五载稳境过后阵柱化作焦灰，你却从容踏出阵心，步入寿逾两千载的【化神问道】之境。高天星河轰然外张，白玉古天门已现轮廓。',
+          '折合五百二十灵石的上品灵晶嵌入问道台九座雷柱，撑起一重金碧交辉的引雷大阵。初重紫雷七成雷威被导入山腹消解，阵心之上第二重紫金罡雷旋即轰鸣降临！',
         ],
-        outcomeContinueLabel: '散阵仰天 · 启卷六《叩天门》',
-        next: 'act6_sky_gate',
+        outcomeContinueLabel: '催动阵柱 · 迎九霄罡雷',
+        next: 'act5_deity_trib_2',
       },
       {
         id: 'deity_pure_will',
         label: (s) => `不借外物丹药，凭${journeySpanZai(s)}磨砺出的修为与道心硬渡化神天劫`,
         subtext: (s) =>
-          `无丹无阵孤身迎雷：修为+心境≥620 稳渡，320 至 619 且心境≥110 重伤强渡，不足则雷劫道消（当前修为+心境 ${s.might + s.mind}，心境 ${s.mind}，历时四十载）。`,
+          `无丹无阵孤身迎雷：修为+心境≥620 稳健起势，320 至 619 且心境≥110 带伤强起，不足则雷劫道消（当前修为+心境 ${s.might + s.mind}，心境 ${s.mind}）。`,
         insightTags: (s) => [
           '孤身强渡',
-          `稳渡≥620 / 320~619且心境≥110重伤（当前${s.might + s.mind}，心境${s.mind}）`,
+          `稳势≥620 / 320~619且心境≥110险起（当前${s.might + s.mind}，心境${s.mind}）`,
         ],
-        effect: (s) => {
+        effect: (s): ChoiceEffect => {
           const strong = s.might + s.mind >= 620;
           const collapse = !strong && (s.might + s.mind < 320 || s.mind < 110);
           if (collapse) {
             return {
               timeMonths: 0,
               setFlags: { deity_pure_failed: true, deity_pure_injured: false },
+              tribulationUpdate: null,
               logSummary: '无宝无阵强扛化神紫金雷劫，底蕴与心境双双失守，魂散道消于绝巅。',
             };
           }
           return {
-            timeMonths: 480,
-            might: strong ? 18 : -8,
-            mind: strong ? 16 : -6,
-            setRealm: 'deity_transform',
-            setAct: 'act6',
-            addTags: ['deity_dao'],
+            timeMonths: 0,
+            might: strong ? 8 : -4,
+            mind: strong ? 8 : -2,
             setFlags: {
+              deity_method: strong ? 'pure_will' : 'pure_will_injured',
               deity_pure_failed: false,
               deity_pure_injured: !strong,
+              deity_guardian_ready: false,
+              deity_retreat_months: 432,
+            },
+            tribulationUpdate: {
+              start: {
+                gate: 'deity_transform',
+                totalSteps: 3,
+                initialStability: strong ? 52 : 34,
+                approach: strong ? 'pure_will' : 'pure_will_injured',
+                note: strong ? '孤身硬撼星潮起势' : '带伤硬撼初雷，灵光微颤',
+              },
             },
             logSummary: strong
-              ? '于问道绝巅孤身硬扛紫金雷劫，历四十载闭关终成【化神问道】之身，直面九霄古天门。'
-              : '孤身硬扛化神紫雷虽受重创折损几分元气，仍咬牙撑进【化神问道】之境。',
+              ? '于问道绝巅孤身硬接星潮初雷，昂首迎向九霄罡雷大劫。'
+              : '孤身硬扛初重化神紫雷虽受震荡，仍死守灵台步入第二重罡雷。',
           };
         },
         outcome: [
@@ -2327,18 +2376,14 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
             s.flags.deity_pure_failed
               ? '无丹无阵之下，九道紫金雷柱如天河倾泻砸碎你的护体灵光。心境防线在雷音轰鸣里崩解，未及合道的元婴瞬间被天火吞没，只余一缕余灰飘向星河。'
               : !s.flags.deity_pure_injured
-              ? `四十载苦修与淬魂，九道紫金雷柱接连灌顶。你连眉头都没皱一下，凭着${journeySpanZai(s)}修出的深厚底蕴将狂暴雷火生生炼成淬魂之火，元婴一跃合道，衣袍焦黑却脊背笔直。`
-              : `九道紫金雷柱砸落绝巅！护体灵光寸寸崩裂，经脉焦灼，血沫漫出唇角。你没退半步。生死一线，咬碎牙关以${journeySpanZai(s)}不屈孤勇硬扛末道天火，虽损元气，终踏化神！`,
-          (s) =>
-            s.flags.deity_pure_failed
-              ? '问道绝巅风声呜咽，这一世漫漫仙途终究折戟在天门之前。'
-              : '神魂合道那一瞬，高天星河缓缓向两侧铺开。你拭去唇边血迹，抬眼望向云端缓缓现形的白玉古天门。',
+              ? `初重紫金雷柱接连灌顶，你凭着${journeySpanZai(s)}修出的深厚底蕴屹立不退，昂首望向云海深处更为炽烈的第二重九霄罡雷！`
+              : `初重紫金雷柱震裂护体灵光，血沫漫出唇角！你咬碎牙关寸步未退，顶着焦烟迎向第二重九霄罡雷！`,
         ],
         outcomeContinueLabel: (s) =>
           s.flags.deity_pure_failed
             ? '雷劫道消 · 展卷终局'
-            : '踏入化神 · 启卷六《叩天门》',
-        next: (s) => (s.flags.deity_pure_failed ? 'ending_fallen_path' : 'act6_sky_gate'),
+            : '孤勇仰天 · 迎九霄罡雷',
+        next: (s) => (s.flags.deity_pure_failed ? 'ending_fallen_path' : 'act5_deity_trib_2'),
       },
       {
         id: 'deity_seal_earth_immortal',
@@ -2376,6 +2421,342 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
       {
         id: 'deity_back',
         label: '暂缓破境，先退回观星台再作筹备',
+        next: 'act5_hub',
+      },
+    ],
+  },
+
+  act5_deity_trib_2: {
+    id: 'act5_deity_trib_2',
+    act: 'act5',
+    title: '九霄罡雷',
+    subtitle: '卷五 · 化神第二劫',
+    location: '星河正下 · 紫金雷海',
+    tribulationStage: {
+      gate: 'deity_transform',
+      step: 2,
+      totalSteps: 3,
+      stageLabel: '二阶 · 九霄罡雷',
+    },
+    paragraphs: [
+      '星河倒垂，九道裹挟域外罡风的紫金罡雷在绝巅之上合为一股，威压令千里山岳同时低鸣。这是九州三千年间寥寥数人方能直面的化神罡雷——元婴唯有扛过此劫，方能神魂出窍与天地星辉共鸣。',
+    ],
+    choices: [
+      {
+        id: 'deity_trib2_method',
+        label: (s) => {
+          const def = getCultivationMethodDef(s);
+          return def
+            ? `施展终身主修《${def.name}》至境解招【${def.tribulationMoveName}】，正面迎击九霄罡雷`
+            : '催动平生修为迎击九霄罡雷';
+        },
+        subtext: (s) => {
+          const def = getCultivationMethodDef(s);
+          return def
+            ? `本命功法极致解招：${def.tribulationMoveDesc}大幅提升化神大劫稳度。`
+            : '稳步抵御罡雷。';
+        },
+        visible: (s) => Boolean(getCultivationMethodDef(s)),
+        insightTags: ['本命功法至境破劫', '大幅增稳度'],
+        effect: (s): ChoiceEffect => {
+          const gain = 22 + getMethodTribulationBonus(s);
+          const def = getCultivationMethodDef(s);
+          return {
+            mind: 6,
+            tribulationUpdate: {
+              advanceStep: 3,
+              stabilityDelta: gain,
+              note: def ? `以至境【${def.tribulationMoveName}】破散九霄罡雷` : '稳接九霄罡雷',
+            },
+          };
+        },
+        outcome: [
+          (s) => {
+            const def = getCultivationMethodDef(s);
+            return def
+              ? `数百载参悟尽数倾注这一瞬！《${def.name}》化作璀璨道光冲霄而起，一式【${def.tribulationMoveName}】生生把紫金罡雷撕成漫天流萤星雨！`
+              : '你全力迎击九霄罡雷，将漫天雷威化作流萤星雨！';
+          },
+          '罡风渐静，星海宏钟已在云端隐隐作响，只剩最后一重问道长明之劫！',
+        ],
+        outcomeContinueLabel: '星雨披身 · 迎问道长明',
+        next: 'act5_deity_trib_3',
+      },
+      {
+        id: 'deity_trib2_relic',
+        label: '祭起洞府百年温养的随身重宝镇压绝巅，以满韵器灵分泄罡雷',
+        subtext: '洞府温养灵韵专属：温养阶次愈高，镇压紫金罡雷愈稳。',
+        visible: (s) => getMaxNurturedRelicLevel(s).level >= 1,
+        insightTags: ['温养重宝镇劫', '稳度大增'],
+        effect: (s): ChoiceEffect => {
+          const { level } = getMaxNurturedRelicLevel(s);
+          return {
+            mind: 4,
+            tribulationUpdate: {
+              advanceStep: 3,
+              stabilityDelta: 18 + level * 5,
+              note: '百年温养奇物镇压九霄罡雷',
+            },
+          };
+        },
+        outcome: [
+          '经年温养的奇物发出龙吟般清啸，悬于绝巅丈许高处织出层层光环，硬生生接下紫金罡雷九成余威！雷势既衰，最后一道问道长明之关已在眼前。',
+        ],
+        outcomeContinueLabel: '收宝定神 · 迎问道长明',
+        next: 'act5_deity_trib_3',
+      },
+      {
+        id: 'deity_trib2_allies',
+        label: '引动绝巅外围护法道侣与挚友灵阵呼应，合众力将罡雷引归星海',
+        subtext: '护法故人在场专属：同心协力分泄紫金罡雷，气海安稳如初。',
+        visible: (s) => Boolean(s.flags.deity_guardian_ready),
+        insightTags: ['道侣挚友协防', '大幅增稳度'],
+        effect: {
+          mind: 5,
+          tribulationUpdate: {
+            advanceStep: 3,
+            stabilityDelta: 22,
+            note: '与护道故人同心泄雷入海',
+          },
+        },
+        outcome: [
+          '绝巅外缘剑光、阵旗与清辉齐齐升腾，数道真元与你遥相呼应，将最凶悍的紫金罡雷斜斜引向东海云端！星云缓缓散开，化神终劫已至。',
+        ],
+        outcomeContinueLabel: '灵犀相合 · 迎问道长明',
+        next: 'act5_deity_trib_3',
+      },
+      {
+        id: 'deity_trib2_endure',
+        label: '屏息凝神独抗九霄罡雷，以数百载磨出的肉身与神魂硬淬化神道果',
+        subtext: '零消耗硬抗罡雷，心境与修为愈厚则稳度愈高。',
+        insightTags: ['孤身淬神', '依底蕴定稳度'],
+        effect: (s): ChoiceEffect => ({
+          tribulationUpdate: {
+            advanceStep: 3,
+            stabilityDelta: 14 + Math.min(12, Math.floor(s.mind / 20)),
+            note: '孤身以肉身神魂硬淬九霄罡雷',
+          },
+        }),
+        outcome: [
+          '紫金罡雷贯顶而下，烧裂焦岩十丈！你稳坐雷海正中寸步未摇，任由天火把元婴最后一丝尘浊炼作虚无，迎向化神末劫！',
+        ],
+        outcomeContinueLabel: '浴雷起身 · 迎问道长明',
+        next: 'act5_deity_trib_3',
+      },
+    ],
+  },
+
+  act5_deity_trib_3: {
+    id: 'act5_deity_trib_3',
+    act: 'act5',
+    title: '问道长明',
+    subtitle: '卷五 · 化神末劫',
+    location: '星河正下 · 合道绝巅',
+    tribulationStage: {
+      gate: 'deity_transform',
+      step: 3,
+      totalSteps: 3,
+      stageLabel: '三阶 · 问道长明',
+    },
+    paragraphs: [
+      '紫金罡雷散尽，万里星空澄澈如洗。你的神魂缓缓透出紫府，与山川灵脉、九霄星辉同时震颤——这一步踏出，便是寿逾两千载的【化神问道】之境，三千年一开的古天门亦将为你洞开。',
+    ],
+    choices: [
+      {
+        id: 'deity_trib3_star_bridge',
+        label: '以所证三千年星海秘闻合道九霄，澄明洞彻踏入【化神问道】',
+        subtext: '收集至少七卷秘闻残卷方可启用；稳度大增，极易证就【上品无瑕】化神大道。',
+        visible: (s) => s.truthClues.length >= 7,
+        insightTags: ['三千年秘闻合道', '易成上品无瑕', '启卷六《叩天门》'],
+        effect: (s): ChoiceEffect => {
+          const finalStab = (s.tribulation?.stability ?? 68) + 20;
+          const res = evaluateTribulationResult(finalStab, {
+            flawlessAt: 86,
+            steadyAt: 62,
+            scarredAt: 44,
+            fatalFloor: 18,
+          });
+          if (res === 'fatal') {
+            return {
+              timeMonths: 24,
+              setFlags: { deity_trib_outcome: 'fatal' },
+              tribulationUpdate: null,
+              logSummary: '化神合道末关神魂溃散，终陨问道绝巅。',
+            };
+          }
+          if (res === 'retreated') {
+            return {
+              timeMonths: 96,
+              might: -10,
+              mind: 5,
+              setFlags: { deity_trib_outcome: 'retreated' },
+              tribulationUpdate: {
+                recordGrade: { gate: 'deity_transform', grade: 'retreated' },
+                clearAfterRecord: true,
+              },
+              logSummary: '化神末劫神魂微震，果断收魂带伤退关，蛰伏八载再备合道。',
+            };
+          }
+          return {
+            timeMonths: Number(s.flags.deity_retreat_months ?? 360),
+            might: res === 'flawless' ? 18 : res === 'steady' ? 12 : -4,
+            mind: res === 'flawless' ? 18 : res === 'steady' ? 10 : -2,
+            setRealm: 'deity_transform',
+            setAct: 'act6',
+            addTags: ['deity_dao'],
+            setFlags: {
+              deity_trib_outcome: res,
+              deity_pure_injured: res === 'scarred' || Boolean(s.flags.deity_pure_injured),
+            },
+            tribulationUpdate: {
+              recordGrade: { gate: 'deity_transform', grade: res },
+              clearAfterRecord: true,
+            },
+            logSummary:
+              res === 'flawless'
+                ? '以三千年秘闻印证大道，上品无瑕渡过化神大劫踏入【化神问道】！'
+                : '历三阶化神大劫合道成功，寿逾两千载，静迎古天门洞开！',
+          };
+        },
+        outcome: [
+          (s) => {
+            const out = s.flags.deity_trib_outcome;
+            if (out === 'fatal') {
+              return '合道刹那神魂失衡，元婴被九霄星潮震散，只余一缕余灰飘入夜空。';
+            }
+            if (out === 'retreated') {
+              return '察觉神魂与星潮契合尚差一线，你毅然敛回元婴退下问道台。八载静修疗伤后性命无虞，蓄足底气便可再度登巅。';
+            }
+            if (out === 'flawless') {
+              return '九州九脉与沧溟星图在神识深处豁然贯通！神魂无瑕合道，千里山河草木齐齐生辉，九霄云端应声奏响三千年来第一声宏阔天门钟鸣！数十载静修稳境过后，你以无瑕之姿步入寿逾两千载的【化神问道】之境。';
+            }
+            return '神魂与星河安稳相合，数十载稳境过后长啸震动孤峰！你正式踏入【化神问道】之境，头顶古天门轮廓已缓缓浮现云海。';
+          },
+        ],
+        outcomeContinueLabel: (s) => {
+          const out = s.flags.deity_trib_outcome;
+          if (out === 'fatal') return '雷劫道消 · 展卷终局';
+          if (out === 'retreated') return '带伤退关 · 返回观星台重整';
+          return '化神圆满 · 启卷六《叩天门》';
+        },
+        next: (s) => {
+          const out = s.flags.deity_trib_outcome;
+          if (out === 'fatal') return 'ending_fallen_path';
+          if (out === 'retreated') return 'act5_hub';
+          return 'act6_sky_gate';
+        },
+      },
+      {
+        id: 'deity_trib3_hearth',
+        label: '心怀数百载山河灯火与平生道念，从容散去元婴桎梏合道化神',
+        subtext: '以平生心境与道念收束化神大劫，按三阶累计稳度评定品阶（稳度不足自动留一线生机退关）。',
+        insightTags: ['道念合道', '按稳度评定化神品阶', '启卷六《叩天门》'],
+        effect: (s): ChoiceEffect => {
+          const finalStab =
+            (s.tribulation?.stability ?? 66) + 14 + Math.min(12, Math.floor(s.mind / 22));
+          const res = evaluateTribulationResult(finalStab, {
+            flawlessAt: 86,
+            steadyAt: 62,
+            scarredAt: 44,
+            fatalFloor: 18,
+          });
+          if (res === 'fatal') {
+            return {
+              timeMonths: 24,
+              setFlags: { deity_trib_outcome: 'fatal' },
+              tribulationUpdate: null,
+              logSummary: '化神合道末关底蕴溃散，惜陨问道绝巅。',
+            };
+          }
+          if (res === 'retreated') {
+            return {
+              timeMonths: 96,
+              might: -10,
+              mind: 5,
+              setFlags: { deity_trib_outcome: 'retreated' },
+              tribulationUpdate: {
+                recordGrade: { gate: 'deity_transform', grade: 'retreated' },
+                clearAfterRecord: true,
+              },
+              logSummary: '化神末劫见稳度尚欠，主动敛魂带伤退关，蛰伏八载再图合道。',
+            };
+          }
+          return {
+            timeMonths: Number(s.flags.deity_retreat_months ?? 360),
+            might: res === 'flawless' ? 16 : res === 'steady' ? 10 : -4,
+            mind: res === 'flawless' ? 16 : res === 'steady' ? 10 : -2,
+            setRealm: 'deity_transform',
+            setAct: 'act6',
+            addTags: ['deity_dao'],
+            setFlags: {
+              deity_trib_outcome: res,
+              deity_pure_injured: res === 'scarred' || Boolean(s.flags.deity_pure_injured),
+            },
+            tribulationUpdate: {
+              recordGrade: { gate: 'deity_transform', grade: res },
+              clearAfterRecord: true,
+            },
+            logSummary:
+              res === 'flawless'
+                ? '心怀山河道念上品无瑕渡过化神大劫，寿逾两千载步入【化神问道】！'
+                : res === 'scarred'
+                ? '带伤险渡化神大劫，虽损几分元气终证【化神问道】。'
+                : '平稳渡过化神大劫，合道大成步入【化神问道】，静候古天门洞开！',
+          };
+        },
+        outcome: [
+          (s) => {
+            const out = s.flags.deity_trib_outcome;
+            if (out === 'fatal') {
+              return '合道一瞬星潮倒卷，元婴未稳便被天火吞没，这一世仙途终究折戟绝巅。';
+            }
+            if (out === 'retreated') {
+              return '察觉神魂震荡过剧，你果断撤去合道之势退下绝巅。八载静养后经脉安稳，待再淬火候便可重登问道台。';
+            }
+            if (out === 'flawless') {
+              return '山河万里皆在心湖映照！元婴桎梏无声消融，神魂无瑕合道天地。星河奏响宏阔钟鸣，数十载静修稳境过后，你以寿逾两千载的【化神问道】之身，从容望向云端古天门！';
+            }
+            if (out === 'scarred') {
+              return '末道余火灼伤紫府经脉，你拭去唇边血渍寸步不退，硬生生定住合道神魂！数十载调息后踏入【化神问道】，抬眼望向缓缓现形的古天门。';
+            }
+            return '神魂与山河星辉缓缓融为一体。数十载静修稳境过后，长啸声穿云破雾，你已成寿逾两千载的【化神问道】大能，三千年一开的古天门正徐徐显现。';
+          },
+        ],
+        outcomeContinueLabel: (s) => {
+          const out = s.flags.deity_trib_outcome;
+          if (out === 'fatal') return '雷劫道消 · 展卷终局';
+          if (out === 'retreated') return '带伤退关 · 返回观星台重整';
+          return '踏入化神 · 启卷六《叩天门》';
+        },
+        next: (s) => {
+          const out = s.flags.deity_trib_outcome;
+          if (out === 'fatal') return 'ending_fallen_path';
+          if (out === 'retreated') return 'act5_hub';
+          return 'act6_sky_gate';
+        },
+      },
+      {
+        id: 'deity_trib3_retreat',
+        label: '察觉星潮威压难驯，主动敛魂带伤退关、蛰伏再备化神合道',
+        subtext: '【留一线生机】耗八载疗伤并略折修为，安稳退回观星台重整筹备。',
+        visible: (s) => Boolean(s.tribulation && s.tribulation.stability < 50),
+        insightTags: ['带伤退关 · 留一线生机', '耗时八载疗伤', '返回观星台重整'],
+        effect: {
+          timeMonths: 96,
+          might: -10,
+          mind: 5,
+          setFlags: { deity_trib_outcome: 'retreated' },
+          tribulationUpdate: {
+            recordGrade: { gate: 'deity_transform', grade: 'retreated' },
+            clearAfterRecord: true,
+          },
+          logSummary: '化神末劫察觉势微，主动敛魂带伤退关，静养八载返归观星台。',
+        },
+        outcome: [
+          '纵距化神只差半步，你仍保有一份清醒从容。逆收元婴退下问道台，八载静养平复暗伤后，对九霄罡雷的脉动反倒胸有成竹。',
+        ],
+        outcomeContinueLabel: '敛伤下巅 · 返回观星台重整',
+        bridgeNote: '化神大劫未竞而带伤退关，八载调息后元婴渐复，待补足丹宝或心法便可再登绝巅。',
         next: 'act5_hub',
       },
     ],

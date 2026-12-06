@@ -7,13 +7,21 @@ import {
   getCaveClosedReason,
   getCaveRelicNurtureStatuses,
   getCaveRetreatOptions,
+  getMethodAdvancementPlan,
   getMinorBreakthroughPlan,
   isCaveClosed,
+  performCaveAdvanceMethod,
   performCaveAlchemy,
   performCaveMinorBreakthrough,
   performCaveNurtureRelic,
+  performCavePickLegacyMethod,
   performCaveRetreat,
 } from '../engine/cave';
+import {
+  CULTIVATION_METHOD_LIST,
+  getCultivationMethodDef,
+  getMethodStage,
+} from '../engine/cultivation';
 import { isAtMajorRealmPeak } from '../engine/systems';
 import { formatLockReasonForMode } from '../engine/template';
 import { AppIcon } from './Icon';
@@ -39,6 +47,15 @@ export const CavePanel: React.FC<CavePanelProps> = ({
   const closed = isCaveClosed(state);
   const realmDef = registry.realms[state.realm];
   const minorPlan = getMinorBreakthroughPlan(state, registry);
+  const methodDef = getCultivationMethodDef(state);
+  const methodStage = getMethodStage(state);
+  const methodPlan = getMethodAdvancementPlan(state, registry);
+  const needsLegacyMethodPick = Boolean(
+    state.cultivation?.legacyPendingPick &&
+      !state.cultivation?.methodId &&
+      !state.profile.cultivationMethodId
+  );
+  const stageCn = ['一', '二', '三', '四'][Math.max(0, methodStage - 1)] ?? '一';
   const retreatOptions = getCaveRetreatOptions(state);
   const alchemyList = getCaveAlchemyStatuses(state, registry).filter((item) => item.visible);
   const nurtureList = getCaveRelicNurtureStatuses(state, registry);
@@ -150,6 +167,81 @@ export const CavePanel: React.FC<CavePanelProps> = ({
 
       {subTab === 'meditate' && (
         <div className="world-section-list">
+          {needsLegacyMethodPick && (
+            <div className="card-block">
+              <div className="card-block-head">
+                <strong>择定本命功法</strong>
+                <span className="stance-badge accent">旧档补选 · 终身定立</span>
+              </div>
+              <div className="overmatch-row">
+                旧版命盘尚未定立终身主修功法，可于此补择一部，选定后伴随全世参悟。
+              </div>
+              <div className="pill-group">
+                {CULTIVATION_METHOD_LIST.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    className="mini-btn"
+                    disabled={closed}
+                    onClick={() =>
+                      handleResult(performCavePickLegacyMethod(state, m.id, registry))
+                    }
+                  >
+                    <span>
+                      《{m.name}》· {m.shortTitle}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {methodDef && (
+            <div className="card-block">
+              <div className="card-block-head">
+                <strong>本命功法 · 《{methodDef.name}》</strong>
+                <span className="stance-badge warm">
+                  第{stageCn}重 · {methodDef.stageTitles[methodStage - 1]}
+                </span>
+              </div>
+              <div className="overmatch-row">
+                {tianjiInsight ? methodDef.effectSummary : methodDef.summary}
+              </div>
+              {methodPlan && (
+                <>
+                  <div className="overmatch-row">
+                    {tianjiInsight
+                      ? `参悟第${['一', '二', '三', '四'][methodPlan.nextStage - 1]}重「${methodPlan.nextStageTitle}」：耗时 ${formatTimeSpan(methodPlan.timeMonths)} · 灵石 ${methodPlan.spiritStonesCost} · 修为 +${methodPlan.mightGain} · 心境 +${methodPlan.mindGain}${methodPlan.lifespanGain > 0 ? ` · 寿元 +${methodPlan.lifespanGain} 载` : ''}`
+                      : `下重参悟「${methodPlan.nextStageTitle}」：耗时 ${formatTimeSpan(methodPlan.timeMonths)} · 须备灵石 ${methodPlan.spiritStonesCost}`}
+                  </div>
+                  {!methodPlan.ready && methodPlan.lockReason && (
+                    <div className="choice-lock">
+                      <AppIcon name="lock" />
+                      <span>
+                        {formatLockReasonForMode(methodPlan.lockReason, tianjiInsight)}
+                      </span>
+                    </div>
+                  )}
+                  <div className="save-row-actions">
+                    <button
+                      type="button"
+                      className={methodPlan.ready ? 'primary-btn' : 'mini-btn'}
+                      disabled={!methodPlan.ready}
+                      onClick={() =>
+                        handleResult(performCaveAdvanceMethod(state, registry))
+                      }
+                    >
+                      <AppIcon name="sparkle" />
+                      <span>
+                        参悟第{['一', '二', '三', '四'][methodPlan.nextStage - 1]}重
+                      </span>
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
           {minorPlan && (
             <div className="card-block">
               <div className="card-block-head">
@@ -264,7 +356,7 @@ export const CavePanel: React.FC<CavePanelProps> = ({
               {!canCraft && lockReason && (
                 <div className="choice-lock">
                   <AppIcon name="lock" />
-                  <span>{lockReason}</span>
+                  <span>{formatLockReasonForMode(lockReason, tianjiInsight)}</span>
                 </div>
               )}
               <div className="save-row-actions">
@@ -327,7 +419,7 @@ export const CavePanel: React.FC<CavePanelProps> = ({
                 {!item.canNurture && item.lockReason && (
                   <div className="choice-lock">
                     <AppIcon name="lock" />
-                    <span>{item.lockReason}</span>
+                    <span>{formatLockReasonForMode(item.lockReason, tianjiInsight)}</span>
                   </div>
                 )}
                 {item.level < item.maxLevel && (

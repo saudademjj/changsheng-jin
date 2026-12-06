@@ -19,6 +19,10 @@ import {
   getActTransitionEcho,
   getWorldClimateSnapshot,
 } from '../engine/worldview';
+import {
+  getTribulationStabilityPhrase,
+  TRIBULATION_GATE_NAMES,
+} from '../engine/cultivation';
 import { MarketPanel } from './MarketPanel';
 import { AppIcon } from './Icon';
 
@@ -320,6 +324,43 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
           </ul>
         </aside>
       )}
+
+      {!pending && scene.tribulationStage && (() => {
+        const ts = scene.tribulationStage;
+        const stabilityInfo = state.tribulation
+          ? getTribulationStabilityPhrase(state.tribulation.stability)
+          : null;
+        return (
+          <aside className="tribulation-bar" aria-label="渡劫破境进程">
+            <div className="tribulation-bar-head">
+              <span className="tribulation-bar-title">
+                {TRIBULATION_GATE_NAMES[ts.gate]} · {ts.stageLabel}
+              </span>
+              {stabilityInfo && (
+                <span className={`stance-badge ${stabilityInfo.tone}`}>
+                  {stabilityInfo.label}
+                </span>
+              )}
+            </div>
+            <div className="tribulation-steps" role="list" aria-label="渡劫阶段">
+              {Array.from({ length: ts.totalSteps }, (_, idx) => {
+                const n = idx + 1;
+                const status =
+                  n < ts.step ? 'done' : n === ts.step ? 'current' : 'upcoming';
+                return (
+                  <span
+                    key={n}
+                    role="listitem"
+                    className={`tribulation-step-pill ${status}`}
+                  >
+                    第{CN_NUM[idx] ?? n}劫
+                  </span>
+                );
+              })}
+            </div>
+          </aside>
+        );
+      })()}
 
       <div className="prose-flow-wrap">
         <article

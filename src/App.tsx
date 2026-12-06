@@ -313,6 +313,7 @@ export const App: React.FC = () => {
         {screen === 'wizard' && (
           <OpeningWizard
             registry={CONTENT_REGISTRY}
+            meta={meta}
             hasActiveRun={Boolean(state)}
             onCancel={() => setScreen('title')}
             onComplete={handleStartNewRun}

@@ -1,4 +1,8 @@
 import { GameState, SceneDefinition } from '../engine/types';
+import {
+  getCultivationMethodDef,
+  PAST_LIFE_EMBERS,
+} from '../engine/cultivation';
 
 function resolveFirstOpeningEventScene(state: GameState): string {
   if (state.flags.ev_qingzhou_vow && !state.flags.done_ev_qingzhou_vow) {
@@ -322,7 +326,7 @@ export const ACT1_SCENES: Record<string, SceneDefinition> = {
         label: '既已撞上大机缘，干脆拱手请教正确的引气法门',
         subtext: '傲岸前辈多半吃软不吃硬，先学真本事再说。',
         insightTags: ['修为', '苍溟初遇', '残魂契约'],
-        effect: {
+        effect: (s) => ({
           might: 7,
           addTags: ['cangming_pact'],
           setFlags: {
@@ -333,13 +337,13 @@ export const ACT1_SCENES: Record<string, SceneDefinition> = {
           companionUpdates: {
             cang_ming: {
               meet: true,
-              affectionDelta: 16,
+              affectionDelta: s.flags.ember_jade_resonance ? 22 : 16,
               setStage: 1,
               chronicle: '指点你修正引气诀错漏，虽口称嫌弃，却已默许暂居你识海同行。',
             },
           },
           logSummary: '得残魂苍溟指点修正引气法门，与其立下互助初契。',
-        },
+        }),
         outcome: [
           '你干脆利落地对着虚空抱拳一礼：“晚辈{{name}}愚钝，若前辈肯指点迷津，他日但有所需，必不相负。”',
           '“嘴倒挺甜，可惜修仙界最不值钱的就是誓言。”苍溟嗤了一声，话虽毒舌，却仍旧将三处行气关窍化作一道流光打进你脑海，“按我改过的路线行气，少走三年弯路。记住了，我叫苍溟，等哪天你站稳了脚跟，这笔债本座可是要连本带利讨回来的。”',
@@ -369,6 +373,10 @@ export const ACT1_SCENES: Record<string, SceneDefinition> = {
         s.tags.includes('origin_orphan')
           ? '替你斟茶时，她无意间轻叹了一声：“近来青州北麓飘来一阵怪异山瘴，染上的散修与身具灵根的孩童俱是高热燥乱，寻常草药竟不大管用。你回青岚走动时留心些，莫要逞强。”'
           : '替你斟茶时，她无意间轻叹了一声：“近来青州北麓飘来一阵怪异山瘴，染上的散修与身具灵根的孩童俱是高热燥乱，寻常草药竟不大管用。你若去青岚修仙，外头风浪大，莫要逞强。”',
+      {
+        when: (s) => Boolean(s.flags.ember_apricot_warmth),
+        text: '你望向药炉旁那盏冒着微热的桂花茶，忽然生出一阵说不清的熟悉暖意，仿佛早在另一场漫长春秋里，便曾听她这样轻声叮嘱过。',
+      },
     ],
     choices: [
       {
@@ -376,7 +384,7 @@ export const ACT1_SCENES: Record<string, SceneDefinition> = {
         label: '留下替她劈柴晒药三日，并记下怪病症状待入青岚打探',
         subtext: '不差这几日工夫，况且她提到的怪病透着一丝古怪。',
         insightTags: ['苏知微羁绊', '入世正道', '青州风声'],
-        effect: {
+        effect: (s) => ({
           timeMonths: 0,
           mind: 4,
           righteous: 6,
@@ -386,13 +394,13 @@ export const ACT1_SCENES: Record<string, SceneDefinition> = {
           companionUpdates: {
             su_zhiwei: {
               meet: true,
-              affectionDelta: 18,
+              affectionDelta: s.flags.ember_apricot_warmth ? 24 : 18,
               setStage: 1,
               chronicle: '你临行前绕道青州相伴三日，她将贴身杏林银针匣与安神桂花散赠你防身。',
             },
           },
           logSummary: '于青州杏林重逢苏知微，获赠杏林银针匣，得知青州城北异症端倪。',
-        },
+        }),
         outcome: [
           '这三日春雨未停，你白日替她修补漏雨的药棚、把潮湿的草药一筐筐烘干，夜晚便坐在药案旁，听她一字一句细述城北病患发青的脉象。药炉微暖，仿佛外头险恶的修仙界离这间小院很远。',
           (s) =>
@@ -691,6 +699,22 @@ export const ACT1_SCENES: Record<string, SceneDefinition> = {
         text: (s) => s.lastBridgeNote ?? '',
       },
       '{{year}}，你年方{{age}}岁。青岚城青石长街两侧，左面挂着丹炉幌子，右面飘着热汤饼香气。街边老修士抿着浊茶摇头，说灵气一年比一年稀薄。',
+      (s) => {
+        const ember = s.profile.pastLifeEmberId
+          ? PAST_LIFE_EMBERS[s.profile.pastLifeEmberId]
+          : undefined;
+        const method = getCultivationMethodDef(s);
+        const parts: string[] = [];
+        if (ember && s.actBeat === 0) {
+          parts.push(ember.openingEcho);
+        }
+        if (method && s.actBeat === 0) {
+          parts.push(
+            `你默运心底选定的《${method.name}》吐纳法门，只觉此脉行气路数正合自身灵性，待踏入炼气境后便可于洞府静室逐重参悟。`
+          );
+        }
+        return parts.length > 0 ? parts.join('') : null;
+      },
       (s) => {
         const hasMetAny = Object.values(s.companions).some((c) => c.met);
         if (s.flags.act1_crossroads_done) {

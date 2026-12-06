@@ -268,6 +268,16 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
             )}
           </button>
 
+          <button
+            type="button"
+            aria-pressed={prefs.tianjiInsight}
+            className={`nav-btn desktop-only-control ${prefs.tianjiInsight ? 'active' : ''}`}
+            onClick={onToggleTianji}
+          >
+            <AppIcon name={prefs.tianjiInsight ? 'eye' : 'eyeOff'} />
+            <span>{prefs.tianjiInsight ? '推演:开' : '闭关'}</span>
+          </button>
+
           <div className="desktop-only-control">
             <DesktopMenu
               groups={desktopMenuGroups}

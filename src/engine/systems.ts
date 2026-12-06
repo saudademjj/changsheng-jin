@@ -187,10 +187,10 @@ export function isSuZhiweiDeceased(state: GameState): boolean {
   }
   const age = getAgeYears(state.ageMonths);
   if (state.flags.su_zhiwei_saved_longlife) {
-    return age > 105;
+    return age > 135;
   }
   if (state.flags.su_zhiwei_fading) {
-    return age > 42;
+    return age > 58;
   }
   return age > 78;
 }
@@ -293,7 +293,7 @@ export function getCompanionStatusBadge(
         cid === 'su_zhiwei' &&
         !state.flags.su_zhiwei_immortal_dao &&
         (state.act === 'act4' || state.act === 'act5') &&
-        getAgeYears(state.ageMonths) >= 88
+        getAgeYears(state.ageMonths) >= 95
       );
     return {
       label: '心意相许',
@@ -379,6 +379,27 @@ export function getOvermatchProfile(state: GameState): OvermatchProfile {
     const nurtureBonus = Math.min(24, totalNurtureLevels * 4);
     score += nurtureBonus;
     powerSources.push(`洞府温养灵韵 (+${nurtureBonus})`);
+  }
+  const activeMethodId =
+    state.cultivation?.methodId ?? state.profile.cultivationMethodId;
+  if (activeMethodId === 'qingyun_sword') {
+    const stage = Math.max(1, Math.min(4, state.cultivation?.stage ?? 1));
+    const swordBonus = stage * 4;
+    const stageCn = ['一', '二', '三', '四'][stage - 1] ?? '一';
+    score += swordBonus;
+    powerSources.push(`《青云御剑诀》第${stageCn}重 (+${swordBonus})`);
+  }
+  const flawlessCount = Object.values(state.breakthroughGrades ?? {}).filter(
+    (g) => g === 'flawless'
+  ).length;
+  if (flawlessCount > 0) {
+    const flawlessBonus = flawlessCount * 6;
+    score += flawlessBonus;
+    powerSources.push(`无瑕破境道基 (+${flawlessBonus})`);
+  }
+  if (state.profile.pastLifeEmberId === 'ember_star_sword') {
+    score += 4;
+    powerSources.push('星剑宿痕 (+4)');
   }
   if (
     state.companions.cang_ming.met &&

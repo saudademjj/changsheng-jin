@@ -211,6 +211,7 @@ describe('v2.0 星海慢修版：18 阶境界阶梯与洞府 / 迁档 / 青囊�
         might: 30,
         mind: 25,
         spiritStones: 50,
+        cultivation: { methodId: 'qingyun_sword', stage: 1 },
       };
       expect(isCaveClosed(readyQi)).toBe(false);
       expect(hasCaveHighlight(readyQi, CONTENT_REGISTRY)).toBe(true);
@@ -645,9 +646,9 @@ describe('v2.0 星海慢修版：18 阶境界阶梯与洞府 / 迁档 / 青囊�
     });
   });
 
-  describe('v1.0 → v2.0 存档迁移与洞府状态净化（storage.ts）', () => {
-    it('导入或读取 schemaVersion: 1 的旧档时，自动迁移 golden_core / nascent_soul 并升至 schemaVersion: 2', () => {
-      expect(SCHEMA_VERSION).toBe(2);
+  describe('v1.0 → v3.0 存档迁移与洞府状态净化（storage.ts）', () => {
+    it('导入或读取 schemaVersion: 1 的旧档时，自动迁移 golden_core / nascent_soul 并升至 schemaVersion: 3', () => {
+      expect(SCHEMA_VERSION).toBe(3);
       const base = createInitialState(makeProfile(), CONTENT_REGISTRY);
 
       const legacyGoldenCoreRaw: Record<string, unknown> = {
@@ -670,7 +671,7 @@ describe('v2.0 星海慢修版：18 阶境界阶梯与洞府 / 迁档 / 青囊�
       );
       expect(importedCore).not.toBeNull();
       expect(importedCore?.realm).toBe('golden_core_early');
-      expect(importedCore?.schemaVersion).toBe(2);
+      expect(importedCore?.schemaVersion).toBe(3);
       expect(importedCore?.cave).toEqual({
         retreatCount: 0,
         totalRetreatMonths: 0,
@@ -693,7 +694,7 @@ describe('v2.0 星海慢修版：18 阶境界阶梯与洞府 / 迁档 / 青囊�
       const loadedNascent = loadActiveRun(storage, CONTENT_REGISTRY);
       expect(loadedNascent).not.toBeNull();
       expect(loadedNascent?.realm).toBe('nascent_soul_early');
-      expect(loadedNascent?.schemaVersion).toBe(2);
+      expect(loadedNascent?.schemaVersion).toBe(3);
       expect(loadedNascent?.cave).toEqual({
         retreatCount: 0,
         totalRetreatMonths: 0,
@@ -701,7 +702,7 @@ describe('v2.0 星海慢修版：18 阶境界阶梯与洞府 / 迁档 / 青囊�
         relicNurtures: {},
       });
 
-      // 导出后再导入保持 v2.0 与 cave 状态无损往返
+      // 导出后再导入保持 v3 与 cave 状态无损往返
       const withCave: GameState = {
         ...loadedNascent!,
         cave: {
@@ -712,7 +713,7 @@ describe('v2.0 星海慢修版：18 阶境界阶梯与洞府 / 迁档 / 青囊�
         },
       };
       const exported = exportSaveJson(withCave);
-      expect(JSON.parse(exported).schemaVersion).toBe(2);
+      expect(JSON.parse(exported).schemaVersion).toBe(3);
       const roundTripped = importSaveJson(exported, CONTENT_REGISTRY);
       expect(roundTripped?.cave).toEqual(withCave.cave);
     });
@@ -785,7 +786,7 @@ describe('v2.0 星海慢修版：18 阶境界阶梯与洞府 / 迁档 / 青囊�
   });
 
   describe('苏知微双轨命数（凡医延寿线 vs 隐藏【青囊证道】长生同行线）', () => {
-    it('凡医默认轨：常态 78 岁 / 沉疴 42 岁 / 延寿露延至 105 岁，卷四 88–105 岁正常触发槐阴诀别', () => {
+    it('凡医默认轨：常态 78 岁 / 沉疴 58 岁 / 延寿露延至 135 岁，卷四 95–135 岁正常触发槐阴诀别', () => {
       const base = createInitialState(makeProfile(), CONTENT_REGISTRY);
       const metSuBase: GameState = {
         ...base,
@@ -802,34 +803,34 @@ describe('v2.0 星海慢修版：18 阶境界阶梯与洞府 / 迁档 / 青囊�
       expect(isSuZhiweiDeceased({ ...metSuBase, ageMonths: 78 * 12 })).toBe(false);
       expect(isSuZhiweiDeceased({ ...metSuBase, ageMonths: 79 * 12 })).toBe(true);
 
-      // 沉疴未治上限 42 岁
+      // 沉疴未治上限 58 岁
       expect(
         isSuZhiweiDeceased({
           ...metSuBase,
-          ageMonths: 42 * 12,
+          ageMonths: 58 * 12,
           flags: { su_zhiwei_fading: true },
         })
       ).toBe(false);
       expect(
         isSuZhiweiDeceased({
           ...metSuBase,
-          ageMonths: 43 * 12,
+          ageMonths: 59 * 12,
           flags: { su_zhiwei_fading: true },
         })
       ).toBe(true);
 
-      // 服用【九转延寿露】上限延至 105 岁
+      // 服用【九转延寿露】上限延至 135 岁
       const longLifeBase: GameState = {
         ...metSuBase,
         flags: { su_zhiwei_saved_longlife: true },
       };
-      expect(isSuZhiweiDeceased({ ...longLifeBase, ageMonths: 88 * 12 })).toBe(false);
-      expect(isSuZhiweiDeceased({ ...longLifeBase, ageMonths: 105 * 12 })).toBe(false);
-      expect(isSuZhiweiDeceased({ ...longLifeBase, ageMonths: 106 * 12 })).toBe(true);
+      expect(isSuZhiweiDeceased({ ...longLifeBase, ageMonths: 95 * 12 })).toBe(false);
+      expect(isSuZhiweiDeceased({ ...longLifeBase, ageMonths: 135 * 12 })).toBe(false);
+      expect(isSuZhiweiDeceased({ ...longLifeBase, ageMonths: 136 * 12 })).toBe(true);
 
-      // 卷四槐阴：< 88 岁仍为康健相逢，88–105 岁转入暮年诀别且不提前暴毙
+      // 卷四槐阴：< 95 岁仍为康健相逢，95–135 岁转入暮年诀别且不提前暴毙
       const healthyChoices = getResolvedChoices(
-        { ...longLifeBase, ageMonths: 82 * 12, currentSceneId: 'act4_arc_mortal_truth' },
+        { ...longLifeBase, ageMonths: 88 * 12, currentSceneId: 'act4_arc_mortal_truth' },
         CONTENT_REGISTRY.scenes.act4_arc_mortal_truth,
         CONTENT_REGISTRY
       );
@@ -838,8 +839,8 @@ describe('v2.0 星海慢修版：18 阶境界阶梯与洞府 / 迁档 / 青囊�
 
       const farewellState: GameState = {
         ...longLifeBase,
-        ageMonths: 94 * 12,
-        year: START_YEAR + 78,
+        ageMonths: 100 * 12,
+        year: START_YEAR + 84,
         currentSceneId: 'act4_arc_mortal_truth',
       };
       const farewellChoices = getResolvedChoices(
@@ -852,18 +853,18 @@ describe('v2.0 星海慢修版：18 阶境界阶梯与洞府 / 迁档 / 青囊�
       expect(afterFarewell.flags.su_zhiwei_passed).toBe(true);
       expect(afterFarewell.companions.su_zhiwei.deceased).toBe(true);
 
-      // 洞府漫长闭关跨越 105 岁凡寿上限时自动同步辞世态，并将辞世年钳制在 START_YEAR + 89
+      // 洞府漫长闭关跨越 135 岁凡寿上限时自动同步辞世态，并将辞世年钳制在 START_YEAR + 119
       const preRetreat: GameState = {
         ...longLifeBase,
-        ageMonths: 96 * 12,
-        year: START_YEAR + 80,
+        ageMonths: 126 * 12,
+        year: START_YEAR + 110,
         spiritStones: 500,
       };
-      const longRetreat = performCaveRetreat(preRetreat, 'long'); // +35 年 -> 131 岁
+      const longRetreat = performCaveRetreat(preRetreat, 'long'); // +35 年 -> 161 岁
       expect(longRetreat.ok).toBe(true);
       expect(longRetreat.state.flags.su_zhiwei_passed).toBe(true);
       expect(longRetreat.state.companions.su_zhiwei.deceased).toBe(true);
-      expect(longRetreat.state.companions.su_zhiwei.deceasedYear).toBe(START_YEAR + 89);
+      expect(longRetreat.state.companions.su_zhiwei.deceasedYear).toBe(START_YEAR + 119);
     });
 
     it('隐藏【青囊证道】轨：炼成星海青囊丹 -> 卷三杏林证道 -> 卷四至卷六破凡寿、护道成婴/化神并共启双星通长明', () => {
@@ -993,15 +994,17 @@ describe('v2.0 星海慢修版：18 阶境界阶梯与洞府 / 迁档 / 青囊�
       expect(mortalNascentGuard).toBe(false);
 
       const nascentGuardStep = playStep(soloSuAct4, 'nascent_companion_guard');
-      expect(nascentGuardStep.afterCommit.realm).toBe('nascent_soul_early');
-      expect(nascentGuardStep.afterCommit.flags.nascent_guardian).toBe('su_zhiwei');
       expect(
         (nascentGuardStep.afterChoice.pendingTransition?.paragraphs ?? []).join('\n')
       ).toContain('青囊证道的苏知微');
+      const nascentStep2 = playStep(nascentGuardStep.afterCommit, 'nascent_trib2_guardian');
+      const nascentStep3 = playStep(nascentStep2.afterCommit, 'nascent_trib3_calm');
+      expect(nascentStep3.afterCommit.realm).toBe('nascent_soul_early');
+      expect(nascentStep3.afterCommit.flags.nascent_guardian).toBe('su_zhiwei');
 
       // 6) 卷五化神雷劫（act5_deity_breakthrough）：仅青囊证道苏知微可护法渡劫
       const soloSuAct5: GameState = {
-        ...nascentGuardStep.afterCommit,
+        ...nascentStep3.afterCommit,
         act: 'act5',
         realm: 'nascent_soul_peak',
         lifespanYears: 1100,
@@ -1021,18 +1024,20 @@ describe('v2.0 星海慢修版：18 阶境界阶梯与洞府 / 迁档 / 青囊�
       expect(mortalDeityGuard).toBe(false);
 
       const deityGuardStep = playStep(soloSuAct5, 'deity_with_companion');
-      expect(deityGuardStep.afterCommit.realm).toBe('deity_transform');
-      expect(deityGuardStep.afterCommit.act).toBe('act6');
       expect(
         (deityGuardStep.afterChoice.pendingTransition?.paragraphs ?? []).join('\n')
       ).toContain('青囊草木生息大阵');
-      expect(deityGuardStep.afterCommit.companions.su_zhiwei.chronicle.join('\n')).toContain(
+      const deityStep2 = playStep(deityGuardStep.afterCommit, 'deity_trib2_allies');
+      const deityStep3 = playStep(deityStep2.afterCommit, 'deity_trib3_hearth');
+      expect(deityStep3.afterCommit.realm).toBe('deity_transform');
+      expect(deityStep3.afterCommit.act).toBe('act6');
+      expect(deityStep3.afterCommit.companions.su_zhiwei.chronicle.join('\n')).toContain(
         '化神雷劫'
       );
 
       // 7) 卷六终局（act6_final_choice）：青囊证道苏知微解锁并肩【双星通长明】，凡医轨单独结契不可启此途
       const soloSuAct6: GameState = {
-        ...deityGuardStep.afterCommit,
+        ...deityStep3.afterCommit,
         act: 'act6',
         realm: 'deity_transform',
         lifespanYears: 2000,

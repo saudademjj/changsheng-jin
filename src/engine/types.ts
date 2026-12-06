@@ -22,6 +22,51 @@ export type RealmId =
   | 'nascent_soul_peak'
   | 'deity_transform';
 
+export type CultivationMethodId =
+  | 'qingyun_sword'
+  | 'qingnang_breath'
+  | 'baibao_vein'
+  | 'changming_star'
+  | 'ancient_hide';
+
+export type EmberId =
+  | 'ember_star_sword'
+  | 'ember_merchant_ledger'
+  | 'ember_apricot_hearth'
+  | 'ember_star_chart'
+  | 'ember_ancient_jade'
+  | 'ember_hidden_years';
+
+export type TribulationGateId =
+  | 'foundation'
+  | 'golden_core'
+  | 'nascent_soul'
+  | 'deity_transform';
+
+export type TribulationGrade =
+  | 'flawless'
+  | 'steady'
+  | 'scarred'
+  | 'retreated';
+
+export interface CultivationState {
+  /** 创角择定的终身本命功法；旧 v1/v2 存档迁移时暂为空，可在洞府一次性补选锁定 */
+  methodId?: CultivationMethodId;
+  /** 功法参悟重数（1..4，对应炼气/筑基/金丹/元婴） */
+  stage: number;
+  /** 是否为旧存档待在洞府一次性补选本命功法 */
+  legacyPendingPick?: boolean;
+}
+
+export interface TribulationState {
+  gate: TribulationGateId;
+  step: number;
+  totalSteps: number;
+  stability: number;
+  approach?: string;
+  notes: string[];
+}
+
 export interface CaveState {
   /** 洞府静室累计闭关次数 */
   retreatCount: number;
@@ -65,6 +110,8 @@ export interface PlayerProfile {
   originId: string;
   openingEventIds: string[];
   daoHeartId: string;
+  cultivationMethodId?: CultivationMethodId;
+  pastLifeEmberId?: EmberId;
 }
 
 export interface CompanionRuntimeState {
@@ -141,6 +188,12 @@ export interface GameState {
   relics: string[];
   market: MarketState;
   cave: CaveState;
+  /** 终身本命功法与参悟重数 */
+  cultivation?: CultivationState;
+  /** 当前所处多阶段渡劫破境状态（非渡劫时为 undefined） */
+  tribulation?: TribulationState;
+  /** 本世各大破境渡劫评定品阶（用于终局编年轴与越阶底蕴） */
+  breakthroughGrades?: Partial<Record<TribulationGateId, TribulationGrade>>;
   companions: Record<CompanionId, CompanionRuntimeState>;
   /** 唯一结契道侣 ID（全世至多一位） */
   daoPartnerId?: CompanionId;
@@ -210,6 +263,23 @@ export interface ChoiceEffect {
   setReturnSceneId?: string;
   /** 记录本幕行动次数与冷却，用于防止行迹谋划台无限刷取 */
   trackActionKey?: string;
+  /** 多阶段渡劫状态更新（置 null 清空当前渡劫态） */
+  tribulationUpdate?:
+    | null
+    | {
+        start?: {
+          gate: TribulationGateId;
+          totalSteps: number;
+          initialStability: number;
+          approach?: string;
+          note?: string;
+        };
+        advanceStep?: number;
+        stabilityDelta?: number;
+        note?: string;
+        recordGrade?: { gate: TribulationGateId; grade: TribulationGrade };
+        clearAfterRecord?: boolean;
+      };
 }
 
 export interface ChoiceRequirement {
@@ -282,6 +352,13 @@ export interface SceneDefinition {
   isRandomEvent?: boolean;
   isEndingTrigger?: string;
   market?: MarketSceneConfig;
+  /** 若为多阶段渡劫破境场景，声明所属大关与阶段元信息，供 ReaderView 渲染扁平进程条 */
+  tribulationStage?: {
+    gate: TribulationGateId;
+    step: number;
+    totalSteps: number;
+    stageLabel: string;
+  };
   paragraphs: ParagraphBlock[];
   choices: ChoiceDefinition[];
 }

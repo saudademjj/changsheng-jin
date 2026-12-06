@@ -360,6 +360,8 @@ describe('《长生烬》完整六幕核心引擎、限制机制与多结局验�
 
     step('hub3_golden_core_gate');
     step('core_cangming_soulwood');
+    step('core_trib2_endure');
+    step('core_trib3_dao_heart');
     expect(state.act).toBe('act4');
     expect(state.realm).toBe('golden_core_early');
     expect(state.lifespanYears).toBe(480);
@@ -392,6 +394,8 @@ describe('《长生烬》完整六幕核心引擎、限制机制与多结局验�
 
     step('hub4_nascent_gate');
     step('nascent_companion_guard');
+    step('nascent_trib2_guardian');
+    step('nascent_trib3_calm');
     expect(state.act).toBe('act5');
     expect(state.realm).toBe('nascent_soul_early');
     expect(state.lifespanYears).toBe(950);
@@ -406,6 +410,8 @@ describe('《长生烬》完整六幕核心引擎、限制机制与多结局验�
     step('eve_vow_bonded');
     step('hub5_deity_breakthrough');
     step('deity_with_companion');
+    step('deity_trib2_allies');
+    step('deity_trib3_hearth');
 
     // === 第六幕：叩天门 -> 真结局【双星通长明】 ===
     expect(state.act).toBe('act6');
@@ -506,11 +512,13 @@ describe('《长生烬》完整六幕核心引擎、限制机制与多结局验�
     state = { ...state, spiritStones: Math.max(state.spiritStones, 450) };
     step('hub3_golden_core_gate');
     step('core_vein_array');
+    step('core_trib2_endure');
+    step('core_trib3_dao_heart');
 
-    // 第四幕：青州古碑与安康苏知微温茶相约（玩家年未逾八十八，不强行写死）+ 成婴
+    // 第四幕：青州古碑与安康苏知微温茶相约（玩家年未逾九十五，不强行写死）+ 成婴
     step('act4_open_survey');
     step('hub4_mortal');
-    expect(getAgeYears(state.ageMonths)).toBeLessThan(88);
+    expect(getAgeYears(state.ageMonths)).toBeLessThan(95);
     step('mortal_su_warm_promise');
     expect(state.truthClues).toContain('clue_mortal_bloodline');
     expect(state.flags.su_zhiwei_passed).not.toBe(true);
@@ -524,6 +532,8 @@ describe('《长生烬》完整六幕核心引擎、限制机制与多结局验�
     state = { ...state, spiritStones: Math.max(state.spiritStones, 600) };
     step('hub4_nascent_gate');
     step('nascent_wealth_array');
+    step('nascent_trib2_endure');
+    step('nascent_trib3_calm');
 
     // 第五、六幕 -> 【无灵新世】真结局
     step('act5_open_calm_watch');
@@ -533,6 +543,8 @@ describe('《长生烬》完整六幕核心引擎、限制机制与多结局验�
     step('eve_vow_mortal');
     step('hub5_deity_breakthrough');
     step('deity_pure_will');
+    step('deity_trib2_endure');
+    step('deity_trib3_hearth');
     step('act6_step_to_climax');
     step('final_mortal_new_era');
     expect(state.endingId).toBe('ending_mortal_new_era');
@@ -580,8 +592,8 @@ describe('《长生烬》完整六幕核心引擎、限制机制与多结局验�
       ...state,
       act: 'act4',
       realm: 'golden_core_early',
-      ageMonths: 90 * 12,
-      year: 2996 + 90,
+      ageMonths: 100 * 12,
+      year: 2996 + 100,
       currentSceneId: 'act4_arc_mortal_truth',
       relics: ['mortal_hearth_talisman'],
       flags: { su_zhiwei_saved_longlife: true },
@@ -596,7 +608,7 @@ describe('《长生烬》完整六幕核心引擎、限制机制与多结局验�
       },
     };
 
-    // 年逾八十八时于第四幕安然辞世
+    // 年逾九十五时于第四幕安然辞世
     const act4Choices = getResolvedChoices(
       state,
       CONTENT_REGISTRY.scenes.act4_arc_mortal_truth,
@@ -922,6 +934,8 @@ describe('《长生烬》完整六幕核心引擎、限制机制与多结局验�
     stepC('a3_cult_steady');
     stepC('hub3_golden_core_gate');
     stepC('core_vein_array');
+    stepC('core_trib2_endure');
+    stepC('core_trib3_dao_heart');
     stepC('act4_open_survey');
     stepC('hub4_war_1');
     stepC('war1_audit_ledger');
@@ -931,6 +945,8 @@ describe('《长生烬》完整六幕核心引擎、限制机制与多结局验�
     sC = { ...sC, spiritStones: 1200 };
     stepC('hub4_nascent_gate');
     stepC('nascent_wealth_array');
+    stepC('nascent_trib2_endure');
+    stepC('nascent_trib3_calm');
     stepC('act5_open_sword_resolve');
     stepC('hub5_summit');
     stepC('summit_expose_ledger');
@@ -939,6 +955,8 @@ describe('《长生烬》完整六幕核心引擎、限制机制与多结局验�
     sC = { ...sC, spiritStones: Math.max(sC.spiritStones, 600) };
     stepC('hub5_deity_breakthrough');
     stepC('deity_with_stones_array');
+    stepC('deity_trib2_endure');
+    stepC('deity_trib3_hearth');
     stepC('act6_step_to_climax');
     stepC('final_gilded_realm');
     expect(sC.endingId).toBe('ending_gilded_realm');
@@ -990,6 +1008,8 @@ describe('《长生烬》完整六幕核心引擎、限制机制与多结局验�
     stepD('a3_cult_steady');
     stepD('hub3_golden_core_gate');
     stepD('core_blood_demon_shortcut');
+    stepD('core_trib2_endure');
+    stepD('core_trib3_dao_heart');
     expect(sD.tags).toContain('demonic_sovereign');
     stepD('act4_open_assert');
     stepD('hub4_rebirth');
@@ -1003,6 +1023,8 @@ describe('《长生烬》完整六幕核心引擎、限制机制与多结局验�
     sD = { ...sD, mind: Math.max(sD.mind, 155) };
     stepD('hub4_nascent_gate');
     stepD('nascent_blood_demon');
+    stepD('nascent_trib2_endure');
+    stepD('nascent_trib3_calm');
     stepD('act5_open_sword_resolve');
     stepD('hub5_summit');
     stepD('summit_storm_altar');
@@ -1010,6 +1032,8 @@ describe('《长生烬》完整六幕核心引擎、限制机制与多结局验�
     stepD('eve_confront_rival');
     stepD('hub5_deity_breakthrough');
     stepD('deity_pure_will');
+    stepD('deity_trib2_endure');
+    stepD('deity_trib3_hearth');
     stepD('act6_step_to_climax');
     stepD('final_demonic_devour');
     expect(sD.endingId).toBe('ending_demonic_devour');
@@ -1273,12 +1297,14 @@ describe('《长生烬》完整六幕核心引擎、限制机制与多结局验�
       },
     };
     const nascentStep = playStep(nascentMulti, 'nascent_companion_guard');
-    expect(nascentStep.afterCommit.year).toBe(3079);
-    expect(nascentStep.afterCommit.companions.shen_qingshuang.chronicle[0]).toContain('3055年');
-    expect(nascentStep.afterCommit.companions.xie_wujiu.chronicle[0]).toContain('3055年');
-    expect(nascentStep.afterCommit.companions.cang_ming.chronicle[0]).toContain('3055年');
     expect((nascentStep.afterChoice.pendingTransition?.paragraphs ?? []).join('\n')).toContain('沈清霜');
     expect((nascentStep.afterChoice.pendingTransition?.paragraphs ?? []).join('\n')).toContain('谢无咎');
+    const nascentStep2 = playStep(nascentStep.afterCommit, 'nascent_trib2_guardian');
+    const nascentStep3 = playStep(nascentStep2.afterCommit, 'nascent_trib3_calm');
+    expect(nascentStep3.afterCommit.year).toBe(3079);
+    expect(nascentStep3.afterCommit.companions.shen_qingshuang.chronicle[0]).toContain('3055年');
+    expect(nascentStep3.afterCommit.companions.xie_wujiu.chronicle[0]).toContain('3055年');
+    expect(nascentStep3.afterCommit.companions.cang_ming.chronicle[0]).toContain('3055年');
 
     // 4. 动态故人志隐藏早期剧透并随叛宗/复生/敌对演进
     const cmDef = CONTENT_REGISTRY.companions.cang_ming;
@@ -1589,7 +1615,7 @@ describe('《长生烬》完整六幕核心引擎、限制机制与多结局验�
     ).afterCommit;
     expect(needleBloodFound.currentSceneId).toBe('act2_heart_demon');
 
-    const coreWithNotes = playStep(
+    const coreWithNotesStep1 = playStep(
       {
         ...base,
         act: 'act3',
@@ -1600,6 +1626,8 @@ describe('《长生烬》完整六幕核心引擎、限制机制与多结局验�
       },
       'core_bare_force'
     ).afterCommit;
+    const coreWithNotesStep2 = playStep(coreWithNotesStep1, 'core_trib2_endure').afterCommit;
+    const coreWithNotes = playStep(coreWithNotesStep2, 'core_trib3_dao_heart').afterCommit;
     expect(coreWithNotes.realm).toBe('golden_core_early');
 
     const rebelLoseTally = playStep(
@@ -2322,7 +2350,7 @@ describe('《长生烬》完整六幕核心引擎、限制机制与多结局验�
     // P1-2: mortal_su_farewell_quiet 同样洗净 blood_pill_tainted
     const farewellQuietState: GameState = {
       ...act4OldSu,
-      ageMonths: 92 * 12,
+      ageMonths: 100 * 12,
       alignment: { righteous: 10, worldly: 10 },
       tags: [...base.tags, 'blood_pill_tainted'],
       currentSceneId: 'act4_arc_mortal_truth',
@@ -3179,7 +3207,9 @@ describe('《长生烬》完整六幕核心引擎、限制机制与多结局验�
       relics: ['nascent_lotus'],
       currentSceneId: 'act4_nascent_gate',
     };
-    const lotusStep = playStep(lateAct4, 'nascent_lotus_path');
+    const lotusStep1 = playStep(lateAct4, 'nascent_lotus_path');
+    const lotusStep2 = playStep(lotusStep1.afterCommit, 'nascent_trib2_endure');
+    const lotusStep = playStep(lotusStep2.afterCommit, 'nascent_trib3_calm');
     const lotusOut = (lotusStep.afterChoice.pendingTransition?.paragraphs ?? []).join('\n');
     expect(lotusOut).toContain('二十余载静养稳固法身');
     expect(lotusOut).not.toContain('数十载静养');
@@ -3196,12 +3226,12 @@ describe('《长生烬》完整六幕核心引擎、限制机制与多结局验�
     ).join('\n');
     expect(olderSuParas).toContain('尚不及花甲之年');
 
-    // 4. P1-3: 卷三 hub3_hearth_2 补齐苏知微枯坐辞世守卫（服露寿限 105 岁，112 岁已故）
+    // 4. P1-3: 卷三 hub3_hearth_2 补齐苏知微枯坐辞世守卫（服露寿限 135 岁，140 岁已故）
     const deadSuAct3: GameState = {
       ...base,
       act: 'act3',
       realm: 'foundation_late',
-      ageMonths: 112 * 12,
+      ageMonths: 140 * 12,
       activeThreads: ['thread_act3_hearth'],
       flags: { act3_hearth_step1: true, su_zhiwei_saved_longlife: true },
       currentSceneId: 'act3_hub',
@@ -4981,27 +5011,27 @@ describe('《长生烬》完整六幕核心引擎、限制机制与多结局验�
       expect(su36MortalParas).not.toContain('晚年安然寿终');
     }
 
-    const su45Fading: GameState = {
+    const su60Fading: GameState = {
       ...base,
       act: 'act4',
       realm: 'golden_core_early',
-      ageMonths: 45 * 12,
-      year: 2996 + 45,
+      ageMonths: 60 * 12,
+      year: 2996 + 60,
       flags: { ...base.flags, su_zhiwei_fading: true },
       companions: {
         ...base.companions,
         su_zhiwei: { met: true, affection: 55, stance: 'confidant', stage: 2, chronicle: [] },
       },
     };
-    expect(isCompanionDeceased(su45Fading, 'su_zhiwei')).toBe(true);
+    expect(isCompanionDeceased(su60Fading, 'su_zhiwei')).toBe(true);
 
     const suSkipHuaiyinPre: GameState = {
       ...base,
       act: 'act4',
       realm: 'golden_core_early',
       lifespanYears: 480,
-      ageMonths: 76 * 12,
-      year: 2996 + 76,
+      ageMonths: 112 * 12,
+      year: 2996 + 112,
       spiritStones: 800,
       tags: [...base.tags, 'merchant_fame'],
       daoPartnerId: 'su_zhiwei',
@@ -5020,10 +5050,12 @@ describe('《长生烬》完整六幕核心引擎、限制机制与多结局验�
       },
       currentSceneId: 'act4_nascent_gate',
     };
-    const enteredAct5 = playStep(suSkipHuaiyinPre, 'nascent_wealth_array').afterCommit;
+    const skipStep1 = playStep(suSkipHuaiyinPre, 'nascent_wealth_array').afterCommit;
+    const skipStep2 = playStep(skipStep1, 'nascent_trib2_endure').afterCommit;
+    const enteredAct5 = playStep(skipStep2, 'nascent_trib3_calm').afterCommit;
     expect(enteredAct5.act).toBe('act5');
-    expect(getAgeYears(enteredAct5.ageMonths)).toBeGreaterThanOrEqual(95);
-    expect(getAgeYears(enteredAct5.ageMonths)).toBeLessThanOrEqual(105);
+    expect(getAgeYears(enteredAct5.ageMonths)).toBeGreaterThanOrEqual(135);
+    expect(getAgeYears(enteredAct5.ageMonths)).toBeLessThanOrEqual(145);
     expect(enteredAct5.flags.su_zhiwei_passed).toBe(true);
     expect(enteredAct5.companions.su_zhiwei.deceased).toBe(true);
     expect(isCompanionDeceased(enteredAct5, 'su_zhiwei')).toBe(true);
@@ -5223,6 +5255,8 @@ describe('《长生烬》完整六幕核心引擎、限制机制与多结局验�
     expect(full12.truthClues.length).toBe(7);
     step12('hub3_golden_core_gate');
     step12('core_vein_array');
+    step12('core_trib2_endure');
+    step12('core_trib3_dao_heart');
     // Act 4: 斩天(8) + 槐阴(9)
     step12('act4_open_survey');
     step12('hub4_zhantian_1');
@@ -5244,6 +5278,8 @@ describe('《长生烬》完整六幕核心引擎、限制机制与多结局验�
     step12('a4_comm_escort');
     step12('hub4_nascent_gate');
     step12('nascent_wealth_array');
+    step12('nascent_trib2_endure');
+    step12('nascent_trib3_calm');
     // Act 5: 开篇 clue_furnace_cycle(10) + 群雄会 clue_gate_weakness(11) + 易物会/传讯双路径补齐 clue_stele_gap(12/12!)
     step12('act5_open_sword_resolve');
     step12('hub5_summit');

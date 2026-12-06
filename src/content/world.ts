@@ -414,7 +414,7 @@ export const RELICS: Record<string, RelicDefinition> = {
     id: 'longevity_dew',
     name: '九转延寿露',
     rarity: '秘藏',
-    desc: '凝百年地乳而成的玉瓶甘露，凡人服之可延寿三十载、涤尽沉疴；修士大限临头时怀之亦可护脉续命二十载（此生仅效一回）。',
+    desc: '凝百年地乳而成的玉瓶甘露，凡人服之可延寿五十余载、涤尽沉疴；修士大限临头时怀之亦可护脉续命二十载（此生仅效一回）。',
     storyUseHint: '既可自留护命，也可赠与青州苏知微延寿，更是开启【青囊证道】的关键药引之一。',
   },
   star_qingnang_pill: {

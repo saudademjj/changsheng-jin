@@ -5,6 +5,9 @@ import {
   CompanionRuntimeState,
   CompanionStance,
   ContentRegistry,
+  CultivationMethodId,
+  CultivationState,
+  EmberId,
   GameState,
   Gender,
   HistoryEntry,
@@ -13,9 +16,13 @@ import {
   PendingTransition,
   RealmId,
   SaveRecord,
+  TribulationGateId,
+  TribulationGrade,
+  TribulationState,
 } from './types';
 import { formatCalendarDate, getAgeYears } from './time';
 import { SCHEMA_VERSION } from './scheduler';
+import { VALID_EMBER_IDS, VALID_METHOD_IDS } from './cultivation';
 
 export const STORAGE_KEYS = {
   ACTIVE_RUN: 'changshengjin_active_run_v1',
@@ -409,6 +416,84 @@ export function validateAndNormalizeState(
     relicNurtures,
   };
 
+  const rawProfileMethod =
+    typeof profileRaw.cultivationMethodId === 'string' &&
+    VALID_METHOD_IDS.has(profileRaw.cultivationMethodId as CultivationMethodId)
+      ? (profileRaw.cultivationMethodId as CultivationMethodId)
+      : undefined;
+  const rawProfileEmber =
+    typeof profileRaw.pastLifeEmberId === 'string' &&
+    VALID_EMBER_IDS.has(profileRaw.pastLifeEmberId as EmberId)
+      ? (profileRaw.pastLifeEmberId as EmberId)
+      : undefined;
+
+  const cultRaw = isPlainObject(raw.cultivation) ? raw.cultivation : undefined;
+  const resolvedMethodId: CultivationMethodId | undefined =
+    cultRaw &&
+    typeof cultRaw.methodId === 'string' &&
+    VALID_METHOD_IDS.has(cultRaw.methodId as CultivationMethodId)
+      ? (cultRaw.methodId as CultivationMethodId)
+      : rawProfileMethod;
+  const cultivation: CultivationState = resolvedMethodId
+    ? {
+        methodId: resolvedMethodId,
+        stage: cultRaw && isFiniteNum(cultRaw.stage) ? clampInt(cultRaw.stage, 1, 4) : 1,
+        legacyPendingPick: false,
+      }
+    : {
+        stage: 1,
+        legacyPendingPick: true,
+      };
+
+  const validGates = new Set<TribulationGateId>([
+    'foundation',
+    'golden_core',
+    'nascent_soul',
+    'deity_transform',
+  ]);
+  const validGrades = new Set<TribulationGrade>([
+    'flawless',
+    'steady',
+    'scarred',
+    'retreated',
+  ]);
+
+  let tribulation: TribulationState | undefined;
+  if (isPlainObject(raw.tribulation)) {
+    const t = raw.tribulation;
+    if (
+      typeof t.gate === 'string' &&
+      validGates.has(t.gate as TribulationGateId) &&
+      isFiniteNum(t.step) &&
+      isFiniteNum(t.totalSteps) &&
+      isFiniteNum(t.stability)
+    ) {
+      const totalSteps = clampInt(t.totalSteps, 2, 3);
+      tribulation = {
+        gate: t.gate as TribulationGateId,
+        step: clampInt(t.step, 1, totalSteps),
+        totalSteps,
+        stability: clampInt(t.stability, 0, 120),
+        approach: typeof t.approach === 'string' ? t.approach.slice(0, 60) : undefined,
+        notes: toStringArray(t.notes).slice(-12),
+      };
+    }
+  }
+
+  const breakthroughGrades: Partial<Record<TribulationGateId, TribulationGrade>> = {};
+  if (isPlainObject(raw.breakthroughGrades)) {
+    for (const [k, v] of Object.entries(raw.breakthroughGrades)) {
+      if (FORBIDDEN_KEYS.has(k)) continue;
+      if (
+        validGates.has(k as TribulationGateId) &&
+        typeof v === 'string' &&
+        validGrades.has(v as TribulationGrade)
+      ) {
+        breakthroughGrades[k as TribulationGateId] = v as TribulationGrade;
+      }
+    }
+  }
+
   const companionsRaw = isPlainObject(raw.companions) ? raw.companions : {};
   const companions = {} as Record<CompanionId, CompanionRuntimeState>;
   for (const cid of COMPANION_IDS) {
@@ -548,6 +633,13 @@ export function validateAndNormalizeState(
     ? rawOpeningEventIds.filter((id) => registry.openingEvents.some((e) => e.id === id))
     : rawOpeningEventIds;
 
+  const safeTribulation =
+    tribulation &&
+    !endingId &&
+    (!registry || Boolean(registry.scenes[currentSceneId]?.tribulationStage))
+      ? tribulation
+      : undefined;
+
   const normalized: GameState = {
     schemaVersion: SCHEMA_VERSION,
     runId:
@@ -564,6 +656,8 @@ export function validateAndNormalizeState(
       originId,
       openingEventIds,
       daoHeartId,
+      ...(resolvedMethodId ? { cultivationMethodId: resolvedMethodId } : {}),
+      ...(rawProfileEmber ? { pastLifeEmberId: rawProfileEmber } : {}),
     },
     year: clampInt(raw.year, 1, 99999),
     seasonIndex: ((Math.floor(raw.seasonIndex) % 4) + 4) % 4,
@@ -606,6 +700,9 @@ export function validateAndNormalizeState(
           : '',
     },
     cave,
+    cultivation,
+    ...(safeTribulation ? { tribulation: safeTribulation } : {}),
+    breakthroughGrades,
     companions,
     daoPartnerId,
     actMajorArcs,

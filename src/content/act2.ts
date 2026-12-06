@@ -7,6 +7,12 @@ import {
   getRemainingMajorArcSlots,
   isMajorArcMissed,
 } from '../engine/systems';
+import {
+  evaluateTribulationResult,
+  getCultivationMethodDef,
+  getMaxNurturedRelicLevel,
+  getMethodTribulationBonus,
+} from '../engine/cultivation';
 
 function nextQiRealm(state: GameState) {
   if (state.realm === 'qi_early') return 'qi_mid' as const;
@@ -1611,8 +1617,8 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
     choices: [
       {
         id: 'plague2_use_longevity_dew',
-        label: '取出倾尽财力求来的【九转延寿露】，亲手喂她服下续命三十载',
-        subtext: '以稀世地乳换她病骨重春、延寿三十载；地乳药力醇烈，没有灵根的凡躯毕生只堪承此一瓶，却也替日后另寻医道长生之法留住生机。',
+        label: '取出倾尽财力求来的【九转延寿露】，亲手喂她服下续命五十余载',
+        subtext: '以稀世地乳换她病骨重春、延寿五十余载；地乳药力醇烈，没有灵根的凡躯毕生只堪承此一瓶，却也替日后另寻医道长生之法留住生机。',
         visible: (s) => isSuZhiweiAlive(s) && s.relics.includes('longevity_dew'),
         insightTags: ['消耗【九转延寿露】', '苏知微至深羁绊', '保她安康入后途'],
         effect: (s) => ({
@@ -1635,18 +1641,18 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
                   ? 'bonded'
                   : 'confidant',
               setStage: 3,
-              chronicle: '油尽灯枯之际，你以稀世【九转延寿露】为她洗去沉疴、续命三十载，约定来日山河重逢。',
+              chronicle: '油尽灯枯之际，你以稀世【九转延寿露】为她洗去沉疴、续命五十余载，约定来日山河重逢。',
             },
           },
           logSummary: '以【九转延寿露】救活油尽灯枯的苏知微，护住这份红尘深情，继续踏上问仙之路。',
         }),
         outcome: [
           '“谁说凡人的命就只能任由岁月催老？”你拔开玉瓶塞子，一缕清冽生机瞬间盈满整间草庐。苏知微认出那是坊市千金难买的延寿奇珍，急忙推拒，却被你轻柔而坚定地按住手背，一点点喂她服下。',
-          '半个时辰后，温润地乳化作暖流游遍她的肺腑，苍白如纸的脸颊竟肉眼可见地泛起血色，连折磨她数月的寒咳都彻底平息！你替她切过脉象，知这地乳药力醇厚，天生没有灵根的凡人躯体毕生只堪承此一瓶；可仅这一瓶，也足以替她硬生生续出三十载安康阳寿，甚至替日后若能在洞府炼成温润草木仙丹、寻得医道延年之法留下一线生机。她怔怔摸着自己重新温热起来的掌心，泪珠大颗滚落下来，哽咽道：“你把这样贵重的东西给了我……{{name}}，那你一定要平安筑基，不许食言，我在杏林等你回来。”',
+          '半个时辰后，温润地乳化作暖流游遍她的肺腑，苍白如纸的脸颊竟肉眼可见地泛起血色，连折磨她数月的寒咳都彻底平息！你替她切过脉象，知这地乳药力醇厚，天生没有灵根的凡人躯体毕生只堪承此一瓶；可仅这一瓶，也足以替她硬生生续出五十余载安康阳寿，甚至替日后若能在洞府炼成温润草木仙丹、寻得医道延年之法留下一线生机。她怔怔摸着自己重新温热起来的掌心，泪珠大颗滚落下来，哽咽道：“你把这样贵重的东西给了我……{{name}}，那你一定要平安筑基，不许食言，我在杏林等你回来。”',
           '雨声渐停，你替她重新燃旺炭炉，第一次觉得脚下的长生路不再那么孤单。',
         ],
         outcomeContinueLabel: '定下重逢之约 · 昂首归途',
-        bridgeNote: '【九转延寿露】已替苏知微续命三十载，你与她约定筑基之后再回青州看杏花。',
+        bridgeNote: '【九转延寿露】已替苏知微续命五十余载，你与她约定筑基之后再回青州看杏花。',
         next: 'act2_hub',
       },
       {
@@ -2045,7 +2051,7 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
     ],
   },
 
-  // ==================== 卷二高潮：筑基大关与心魔问心 ====================
+  // ==================== 卷二高潮：筑基大关与心魔问心（二阶互动渡劫） ====================
   act2_foundation_gate: {
     id: 'act2_foundation_gate',
     act: 'act2',
@@ -2054,6 +2060,12 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
     location: '青岚静室 · 闭死关',
     checkpoint: true,
     checkpointLabel: '卷二 · 筑基大关前',
+    tribulationStage: {
+      gate: 'foundation',
+      step: 1,
+      totalSteps: 2,
+      stageLabel: '一阶 · 聚灵叩关',
+    },
     paragraphs: [
       '{{year}}，你今岁已{{age}}岁。丹田气海胀满如欲决的春湖，经脉隐隐发痛。十之八九的炼气修士，终老一生都折在这道「筑基天堑」前。',
       '气海液化成功，寿元立跃至二百四十载，可御剑穿云踏入九州大局。若功败垂成，轻则道基崩裂，重则爆体身陨。',
@@ -2085,6 +2097,15 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
           setFlags: {
             foundation_method: 'orthodox_pill',
             foundation_grade: 'flawless',
+          },
+          tribulationUpdate: {
+            start: {
+              gate: 'foundation',
+              totalSteps: 2,
+              initialStability: 64,
+              approach: 'orthodox_pill',
+              note: '吞服上品筑基丹护脉起势',
+            },
           },
           logSummary: '静室吞服【上品筑基丹】闭关一载余，铸就无瑕道基雏形，直面筑基问心劫。',
         },
@@ -2130,6 +2151,15 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
             setFlags: {
               foundation_method: 'array_wealth',
               foundation_grade: 'merchant_vein',
+            },
+            tribulationUpdate: {
+              start: {
+                gate: 'foundation',
+                totalSteps: 2,
+                initialStability: useArray ? 60 : 56,
+                approach: 'array_wealth',
+                note: useArray ? '启聚灵阵盘引潮起势' : '布聚灵大阵铺路起势',
+              },
             },
             notice: useArray
               ? '借残缺聚灵阵盘与六十灵石引动灵潮，稳住气海凝液！'
@@ -2177,6 +2207,15 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
           setFlags: {
             foundation_method: 'cangming_ancient',
             foundation_grade: 'sword_ancient',
+          },
+          tribulationUpdate: {
+            start: {
+              gate: 'foundation',
+              totalSteps: 2,
+              initialStability: 62,
+              approach: 'cangming_ancient',
+              note: '苍溟以太古剑意镇脉起势',
+            },
           },
           companionUpdates: {
             cang_ming: {
@@ -2228,6 +2267,17 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
               found_blood_failed: fail,
               found_blood_used_needle: hasNeedle,
             },
+            tribulationUpdate: fail
+              ? null
+              : {
+                  start: {
+                    gate: 'foundation',
+                    totalSteps: 2,
+                    initialStability: hasNeedle ? 52 : 46,
+                    approach: 'blood_pill',
+                    note: '强压残烬丹火逼气化液',
+                  },
+                },
             companionUpdates: !fail
               ? {
                   ...(s.companions.shen_qingshuang.met
@@ -2288,6 +2338,15 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
               found_bare_failed: false,
               found_bare_injured: !strong,
             },
+            tribulationUpdate: {
+              start: {
+                gate: 'foundation',
+                totalSteps: 2,
+                initialStability: strong ? 54 : 36,
+                approach: strong ? 'bare_force' : 'bare_force_injured',
+                note: strong ? '凭浑厚底蕴硬凝灵液' : '带伤强凝灵液，气海微颤',
+              },
+            },
             logSummary: strong
               ? '无丹无阵枯坐两载硬熬气海，绝处逢生凝出纯粹灵液，步入问心劫。'
               : '无丹无阵强冲筑基虽受内伤折损两分修为，仍咬牙凝出灵液踏入问心劫。',
@@ -2347,6 +2406,12 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
     title: '问心幻境',
     subtitle: '卷二 · 问心之劫',
     location: '识海深处 · 无尽灰雪',
+    tribulationStage: {
+      gate: 'foundation',
+      step: 2,
+      totalSteps: 2,
+      stageLabel: '二阶 · 问心稳基',
+    },
     paragraphs: [
       '灵气轰然化液的刹那，你眼前石室骤然坍塌，化作漫天无声飘落的灰白雪原。一道与你容貌一模一样的黑影立在雪中，轻声发问：',
       (s) => {
@@ -2403,6 +2468,104 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
     ],
     choices: [
       {
+        id: 'demon_answer_method',
+        label: (s) => {
+          const def = getCultivationMethodDef(s);
+          return def
+            ? `催动本命功法《${def.name}》专属解招【${def.tribulationMoveName}】，以本命道韵破妄稳基`
+            : '运起平日吐纳真元稳守道基';
+        },
+        subtext: (s) => {
+          const def = getCultivationMethodDef(s);
+          return def
+            ? `本命功法专属破劫：${def.tribulationMoveDesc}大幅提升稳度，极易铸就【上品无瑕】筑基道基。`
+            : '以稳健真元护住灵台。';
+        },
+        visible: (s) => Boolean(getCultivationMethodDef(s)),
+        insightTags: ['本命功法专属破劫', '大幅增稳度 · 易成上品无瑕', '稳固道基五载'],
+        effect: (s): ChoiceEffect => {
+          const def = getCultivationMethodDef(s);
+          const stab = (s.tribulation?.stability ?? 56) + 24 + getMethodTribulationBonus(s);
+          const grade = evaluateTribulationResult(stab, {
+            flawlessAt: 80,
+            steadyAt: 56,
+            scarredAt: 40,
+            fatalFloor: 18,
+          });
+          const resolvedGrade =
+            grade === 'flawless' ? 'flawless' : grade === 'scarred' ? 'scarred' : 'steady';
+          return {
+            timeMonths: 60,
+            might: resolvedGrade === 'flawless' ? 12 : 8,
+            mind: resolvedGrade === 'flawless' ? 14 : 10,
+            renown: resolvedGrade === 'flawless' ? 4 : 0,
+            setRealm: 'foundation_early',
+            setAct: 'act3',
+            addTags: ['foundation_dao'],
+            tribulationUpdate: {
+              advanceStep: 2,
+              stabilityDelta: 24 + getMethodTribulationBonus(s),
+              recordGrade: { gate: 'foundation', grade: resolvedGrade },
+              clearAfterRecord: true,
+            },
+            logSummary: def
+              ? `于筑基问心劫催动《${def.name}》【${def.tribulationMoveName}】破妄稳基，踏入【筑基初期】！`
+              : '于筑基问心劫稳守道基，踏入【筑基初期】！',
+          };
+        },
+        outcome: [
+          (s) => {
+            const def = getCultivationMethodDef(s);
+            return def
+              ? `你合目默运《${def.name}》，本命真元沿周天奔涌而出，一式【${def.tribulationMoveName}】如清光劈开漫天灰雪！心魔黑影尚未再辩，便在纯正道韵里寸寸溃散。`
+              : '你运转真元稳守识海，漫天灰雪刹那消融。';
+          },
+          '丹田灵液澄明厚重、一丝杂气也无。你又在洞府静修五载打磨初成道基，再推门而出时已是寿逾二百四十载的筑基真人，九州大局正待落子。',
+        ],
+        outcomeContinueLabel: '破关而出 · 启幕第三卷《世局动》',
+        next: 'act3_opening',
+      },
+      {
+        id: 'demon_answer_relic',
+        label: '引动洞府温养过的随身奇物护住识海，借器韵清鸣震散幻境',
+        subtext: '洞府温养灵韵专属：借温养奇物稳住心神，有效平抑气海震荡。',
+        visible: (s) => getMaxNurturedRelicLevel(s).level >= 1,
+        insightTags: ['温养奇物护道', '稳度大增', '稳固道基五载'],
+        effect: (s): ChoiceEffect => {
+          const { level } = getMaxNurturedRelicLevel(s);
+          const stab = (s.tribulation?.stability ?? 56) + 18 + level * 5;
+          const res = evaluateTribulationResult(stab, {
+            flawlessAt: 80,
+            steadyAt: 56,
+            scarredAt: 40,
+            fatalFloor: 18,
+          });
+          const grade =
+            res === 'flawless' ? 'flawless' : res === 'scarred' ? 'scarred' : 'steady';
+          return {
+            timeMonths: 60,
+            might: grade === 'flawless' ? 10 : 7,
+            mind: grade === 'flawless' ? 13 : 10,
+            setRealm: 'foundation_early',
+            setAct: 'act3',
+            addTags: ['foundation_dao'],
+            tribulationUpdate: {
+              advanceStep: 2,
+              stabilityDelta: 18 + level * 5,
+              recordGrade: { gate: 'foundation', grade },
+              clearAfterRecord: true,
+            },
+            logSummary: '于筑基问心劫引动洞府温养奇物清鸣破幻，平安踏入【筑基初期】！',
+          };
+        },
+        outcome: [
+          '怀中经年温养的奇物感应灵台震荡，骤然发出清越长鸣！温润灵韵顺经脉回流识海，将肆虐灰雪逼退十丈，心魔幻影随之消散无踪。',
+          '气海灵液缓缓落定，你再闭门五载稳固道基，昂首踏出青岚静室。',
+        ],
+        outcomeContinueLabel: '破关而出 · 启幕第三卷《世局动》',
+        next: 'act3_opening',
+      },
+      {
         id: 'demon_answer_defy',
         label: (s) =>
           s.truthClues.includes('clue_changming_night')
@@ -2411,19 +2574,35 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
             ? '“三千年无归音又如何，我手中之剑、脚下之路却是真！正因前路迷雾未散，才更要破境去亲眼看清！”'
             : '“前路浩渺未明，我手中之剑、脚下之路却是真！管它九霄罡风几重，破境去看便是！”',
         insightTags: ['心境圆满', '铸就筑基道基', '稳固道基五载'],
-        effect: (s) => ({
-          timeMonths: 60,
-          mind: 10,
-          might: 6,
-          setRealm: 'foundation_early',
-          setAct: 'act3',
-          addTags: ['foundation_dao'],
-          logSummary:
-            s.truthClues.includes('clue_changming_night') ||
-            s.truthClues.includes('clue_stele_gap')
-              ? '于筑基心魔幻境中立誓问道星海，道心不折，成功气化灵液踏入【筑基初期】！'
-              : '于筑基心魔幻境中斩破迷惘，道心不折，成功气化灵液踏入【筑基初期】！',
-        }),
+        effect: (s): ChoiceEffect => {
+          const stab = (s.tribulation?.stability ?? 56) + 16 + Math.min(10, Math.floor(s.mind / 8));
+          const res = evaluateTribulationResult(stab, {
+            flawlessAt: 80,
+            steadyAt: 56,
+            scarredAt: 40,
+            fatalFloor: 18,
+          });
+          const grade =
+            res === 'flawless' ? 'flawless' : res === 'scarred' ? 'scarred' : 'steady';
+          return {
+            timeMonths: 60,
+            mind: grade === 'flawless' ? 12 : 10,
+            might: grade === 'flawless' ? 8 : 6,
+            setRealm: 'foundation_early',
+            setAct: 'act3',
+            addTags: ['foundation_dao'],
+            tribulationUpdate: {
+              advanceStep: 2,
+              recordGrade: { gate: 'foundation', grade },
+              clearAfterRecord: true,
+            },
+            logSummary:
+              s.truthClues.includes('clue_changming_night') ||
+              s.truthClues.includes('clue_stele_gap')
+                ? '于筑基心魔幻境中立誓问道星海，道心不折，成功气化灵液踏入【筑基初期】！'
+                : '于筑基心魔幻境中斩破迷惘，道心不折，成功气化灵液踏入【筑基初期】！',
+          };
+        },
         outcome: [
           '你的声音如清雷滚过雪原！黑影微微一怔，旋即在万丈清光中寸寸瓦解。漫天灰雪刹那消融，化作丹田内奔涌不息的灵液大江。',
           '破关之后你又在洞府静修五载稳固初成道基，再推开石门时已是寿逾二百四十载的筑基真人，真正的九州风云正徐徐展开。',
@@ -2435,14 +2614,30 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
         id: 'demon_answer_cherish',
         label: '“长生纵冷，但只要我还活着，便总有再见、守护与改写结局的可能。”',
         insightTags: ['红尘道心', '铸就筑基道基', '稳固道基五载'],
-        effect: {
-          timeMonths: 60,
-          mind: 10,
-          worldly: 8,
-          setRealm: 'foundation_early',
-          setAct: 'act3',
-          addTags: ['foundation_dao'],
-          logSummary: '怀揣人间牵挂斩破筑基心魔，气海凝液成基，正式踏入【筑基初期】！',
+        effect: (s): ChoiceEffect => {
+          const stab = (s.tribulation?.stability ?? 56) + 16 + Math.min(10, Math.floor(s.mind / 8));
+          const res = evaluateTribulationResult(stab, {
+            flawlessAt: 80,
+            steadyAt: 56,
+            scarredAt: 40,
+            fatalFloor: 18,
+          });
+          const grade =
+            res === 'flawless' ? 'flawless' : res === 'scarred' ? 'scarred' : 'steady';
+          return {
+            timeMonths: 60,
+            mind: grade === 'flawless' ? 12 : 10,
+            worldly: 8,
+            setRealm: 'foundation_early',
+            setAct: 'act3',
+            addTags: ['foundation_dao'],
+            tribulationUpdate: {
+              advanceStep: 2,
+              recordGrade: { gate: 'foundation', grade },
+              clearAfterRecord: true,
+            },
+            logSummary: '怀揣人间牵挂斩破筑基心魔，气海凝液成基，正式踏入【筑基初期】！',
+          };
         },
         outcome: [
           '黑影轻叹欲辩，却见你眼底澄澈得没有半分动摇，反而生出一抹极暖的春意。灰雪原上悄然绽出漫山杏花，幻象轰然碎散！',
@@ -2458,15 +2653,31 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
             ? '“灵潮盈亏本是天地常态，只要筹码足够厚、修为足够高，两界航路便由我掌舵。”'
             : '“仙途争渡本凭本事，只要筹码足够厚、修为足够高，九州规矩便由我定。”',
         insightTags: ['冷峻道心', '修为精进', '铸就筑基道基', '稳固道基五载'],
-        effect: {
-          timeMonths: 60,
-          might: 10,
-          mind: 6,
-          righteous: -6,
-          setRealm: 'foundation_early',
-          setAct: 'act3',
-          addTags: ['foundation_dao'],
-          logSummary: '以沉稳野心压服心魔幻象，强铸道基，正式踏入【筑基初期】！',
+        effect: (s): ChoiceEffect => {
+          const stab = (s.tribulation?.stability ?? 56) + 15 + Math.min(10, Math.floor(s.might / 10));
+          const res = evaluateTribulationResult(stab, {
+            flawlessAt: 80,
+            steadyAt: 56,
+            scarredAt: 40,
+            fatalFloor: 18,
+          });
+          const grade =
+            res === 'flawless' ? 'flawless' : res === 'scarred' ? 'scarred' : 'steady';
+          return {
+            timeMonths: 60,
+            might: grade === 'flawless' ? 12 : 10,
+            mind: 6,
+            righteous: -6,
+            setRealm: 'foundation_early',
+            setAct: 'act3',
+            addTags: ['foundation_dao'],
+            tribulationUpdate: {
+              advanceStep: 2,
+              recordGrade: { gate: 'foundation', grade },
+              clearAfterRecord: true,
+            },
+            logSummary: '以沉稳野心压服心魔幻象，强铸道基，正式踏入【筑基初期】！',
+          };
         },
         outcome: [
           '你连一寸退意也无，反倒伸手将那道黑影一把捏碎化入气海！既然仙途浩渺，那便以更沉稳的铁腕去掌局。',
@@ -2474,6 +2685,30 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
         ],
         outcomeContinueLabel: '破关而出 · 启幕第三卷《世局动》',
         next: 'act3_opening',
+      },
+      {
+        id: 'demon_answer_retreat',
+        label: '察觉灵脉震颤过剧，果断散去未稳灵液、带伤退关留得青山',
+        subtext: '【留一线生机】耗两载光阴疗伤并略折修为，安稳退回青岚枢纽再筹备丹药与洞府潜修。',
+        visible: (s) => Boolean(s.tribulation && s.tribulation.stability < 45),
+        insightTags: ['带伤退关 · 留一线生机', '耗时两载疗伤', '返回青岚重整'],
+        effect: {
+          timeMonths: 24,
+          might: -4,
+          mind: 3,
+          tribulationUpdate: {
+            recordGrade: { gate: 'foundation', grade: 'retreated' },
+            clearAfterRecord: true,
+          },
+          logSummary: '筑基问心关前察觉气海微颤，果断散势带伤退关，蛰伏两载后再谋破境。',
+        },
+        outcome: [
+          '你没有赌上性命硬撑，而是顺势逆收真元、将尚未彻底凝定的灵液缓缓导回经脉深处。唇角溢出一线鲜红，灰雪幻境也随之悄然退散。',
+          '石室静养两载后，经脉暗伤终究愈合。虽折了几分修为与光阴，却也亲身摸透了筑基天堑的深浅——留得青山，再叩此关便是。',
+        ],
+        outcomeContinueLabel: '敛伤出关 · 返归青岚重整',
+        bridgeNote: '筑基未竞而带伤退关，两载疗养后气脉渐复，待筹足丹药或洞府再修便可重叩天堑。',
+        next: 'act2_hub',
       },
     ],
   },

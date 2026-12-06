@@ -1,5 +1,6 @@
 import {
   ContentRegistry,
+  CultivationMethodId,
   GameState,
   RealmId,
 } from './types';
@@ -18,6 +19,14 @@ import {
   MajorRealmGroup,
 } from './systems';
 import { recalculateMarketPulse } from './economy';
+import {
+  CULTIVATION_METHODS,
+  getCaveStoneCostWithMethod,
+  getCultivationMethodDef,
+  getMethodStage,
+  hasCultivationMethod,
+  hasPastLifeEmber,
+} from './cultivation';
 
 export interface CaveRetreatOption {
   id: 'short' | 'medium' | 'long';
@@ -290,13 +299,15 @@ export function isCaveClosed(state: GameState): boolean {
     state.realm === 'mortal' ||
     state.act === 'act6' ||
     Boolean(state.endingId) ||
-    Boolean(state.pendingTransition)
+    Boolean(state.pendingTransition) ||
+    Boolean(state.tribulation)
   );
 }
 
 export function getCaveClosedReason(state: GameState): string {
   if (state.endingId) return '此世因果已定，洞府静室已封。';
   if (state.act === 'act6') return '古天门洞开在即，此刻唯余赴巅落子，无暇归洞闭关。';
+  if (state.tribulation) return '渡劫破境正在紧要关头，暂难分心另入洞府静室。';
   if (state.pendingTransition) return '眼下尚有剧情余韵待展，请先翻页后再入洞府。';
   return '尚未引气入体，待踏入炼气境、在青岚立稳脚跟后，便可开辟洞府静室闭关、炼丹与温养奇物。';
 }
@@ -345,6 +356,17 @@ function cloneStateForCave(state: GameState): GameState {
       alchemyCount: state.cave?.alchemyCount ?? 0,
       relicNurtures: { ...(state.cave?.relicNurtures ?? {}) },
     },
+    cultivation: state.cultivation
+      ? { ...state.cultivation }
+      : state.profile.cultivationMethodId
+      ? { methodId: state.profile.cultivationMethodId, stage: 1 }
+      : { stage: 1, legacyPendingPick: true },
+    tribulation: state.tribulation
+      ? { ...state.tribulation, notes: [...state.tribulation.notes] }
+      : undefined,
+    breakthroughGrades: state.breakthroughGrades
+      ? { ...state.breakthroughGrades }
+      : undefined,
     historyLog: [...state.historyLog],
     recentNotices: [],
   };
@@ -371,9 +393,9 @@ function applyCaveTime(state: GameState, months: number): void {
     isSuZhiweiDeceased(state)
   ) {
     const maxSuDeathOffset = state.flags.su_zhiwei_saved_longlife
-      ? 89
+      ? 119
       : state.flags.su_zhiwei_fading
-      ? 26
+      ? 42
       : 62;
     const maxSuDeathYear = START_YEAR + maxSuDeathOffset;
     state.flags.su_zhiwei_passed = true;
@@ -426,11 +448,16 @@ export function getCaveRetreatOptions(state: GameState): CaveRetreatOption[] {
   if (group === 'mortal') return [];
   const defs = RETREAT_CONFIG[group];
   const hasArray = state.relics.includes('broken_gathering_array');
+  const methodStage = getMethodStage(state);
+  const swordBonus = hasCultivationMethod(state, 'qingyun_sword') ? methodStage * 2 : 0;
+  const starMindBonus = hasCultivationMethod(state, 'changming_star') ? methodStage * 2 : 0;
 
   return defs.map((def) => {
     const useKey = `${state.act}:cave_retreat_${def.id}`;
     const usedInAct = state.actionUses[useKey] ?? 0;
-    const mightGain = hasArray ? def.mightGain + 2 : def.mightGain;
+    const mightGain = def.mightGain + (hasArray ? 2 : 0) + swordBonus;
+    const mindGain = def.mindGain + starMindBonus;
+    const spiritStonesCost = getCaveStoneCostWithMethod(state, def.spiritStonesCost);
     let locked = false;
     let lockReason: string | undefined;
 
@@ -440,9 +467,9 @@ export function getCaveRetreatOptions(state: GameState): CaveRetreatOption[] {
     } else if (usedInAct >= def.maxPerAct) {
       locked = true;
       lockReason = `本卷此类闭关火候已足（${usedInAct}/${def.maxPerAct}），宜入世游历印证道心`;
-    } else if (state.spiritStones < def.spiritStonesCost) {
+    } else if (state.spiritStones < spiritStonesCost) {
       locked = true;
-      lockReason = `需灵石 ${def.spiritStonesCost} 布置聚灵炭火`;
+      lockReason = `需灵石 ${spiritStonesCost} 布置聚灵炭火`;
     } else if (wouldExceedLifespan(state, def.timeMonths)) {
       locked = true;
       lockReason = '余寿不足，强行长闭恐坐化静室，请先破境或短修';
@@ -451,6 +478,8 @@ export function getCaveRetreatOptions(state: GameState): CaveRetreatOption[] {
     return {
       ...def,
       mightGain,
+      mindGain,
+      spiritStonesCost,
       usedInAct,
       locked,
       lockReason,
@@ -551,6 +580,12 @@ export function getMinorBreakthroughPlan(
   const nextDef = registry.realms[nextRealm];
   if (!nextDef) return null;
 
+  const starMindDiscount = hasCultivationMethod(state, 'changming_star')
+    ? getMethodStage(state) * 3
+    : 0;
+  const minMind = Math.max(10, cfg.minMind - starMindDiscount);
+  const spiritStonesCost = getCaveStoneCostWithMethod(state, cfg.spiritStonesCost);
+
   let ready = true;
   let lockReason: string | undefined;
 
@@ -560,12 +595,12 @@ export function getMinorBreakthroughPlan(
   } else if (state.might < cfg.minMight) {
     ready = false;
     lockReason = `修为火候尚差少许（需 ${cfg.minMight}，当前 ${state.might}）`;
-  } else if (state.mind < cfg.minMind) {
+  } else if (state.mind < minMind) {
     ready = false;
-    lockReason = `心境定力未臻圆满（需 ${cfg.minMind}，当前 ${state.mind}）`;
-  } else if (state.spiritStones < cfg.spiritStonesCost) {
+    lockReason = `心境定力未臻圆满（需 ${minMind}，当前 ${state.mind}）`;
+  } else if (state.spiritStones < spiritStonesCost) {
     ready = false;
-    lockReason = `需备灵石 ${cfg.spiritStonesCost} 聚灵破关`;
+    lockReason = `需备灵石 ${spiritStonesCost} 聚灵破关`;
   } else if (wouldExceedLifespan(state, cfg.timeMonths)) {
     ready = false;
     lockReason = '余寿不足以支撑此次破境闭关';
@@ -578,8 +613,8 @@ export function getMinorBreakthroughPlan(
     nextLifespanYears: nextDef.lifespanYears + state.lifespanBonus,
     timeMonths: cfg.timeMonths,
     minMight: cfg.minMight,
-    minMind: cfg.minMind,
-    spiritStonesCost: cfg.spiritStonesCost,
+    minMind,
+    spiritStonesCost,
     mightBonus: cfg.mightBonus,
     mindBonus: cfg.mindBonus,
     ready,
@@ -741,10 +776,13 @@ export function performCaveAlchemy(
     }
   }
 
-  // 心境愈高，火候愈稳，更易炼出「上品丹纹」
+  // 心境愈高，火候愈稳，更易炼出「上品丹纹」；主修《青囊养气经》更善文火成纹
+  const isQingnangMethod = hasCultivationMethod(next, 'qingnang_breath');
+  const qingnangStage = isQingnangMethod ? getMethodStage(next) : 0;
   const highGrade =
     next.mind >= 35 + recipe.minRealmOrder * 7 ||
-    next.tags.includes('origin_herbalist');
+    next.tags.includes('origin_herbalist') ||
+    (isQingnangMethod && (qingnangStage >= 2 || next.mind >= 24));
   const mult = highGrade && !recipe.grantRelicId ? 1.3 : 1;
   const actualMight = Math.round(recipe.mightGain * mult);
   const actualMind = Math.round(recipe.mindGain * mult);
@@ -758,10 +796,12 @@ export function performCaveAlchemy(
     const lifeKey = `alchemy_life_${recipe.id}`;
     const usedLife = Number(next.flags[lifeKey] ?? 0);
     if (usedLife < recipe.maxLifespanUses) {
+      const extraLife = isQingnangMethod ? qingnangStage * 2 : 0;
+      const totalLifeGain = recipe.lifespanGain + extraLife;
       next.flags[lifeKey] = usedLife + 1;
-      next.lifespanBonus += recipe.lifespanGain;
-      next.lifespanYears += recipe.lifespanGain;
-      lifespanNotice = ` · 寿元增延 ${recipe.lifespanGain} 载`;
+      next.lifespanBonus += totalLifeGain;
+      next.lifespanYears += totalLifeGain;
+      lifespanNotice = ` · 寿元增延 ${totalLifeGain} 载`;
     }
   }
 
@@ -831,7 +871,11 @@ export function getCaveRelicNurtureStatuses(
     const level = state.cave?.relicNurtures?.[rid] ?? 0;
     const isMax = level >= nurtureDef.maxLevel;
     const timeMonths = level === 0 ? 12 : level === 1 ? 36 : 96;
-    const spiritStonesCost = level === 0 ? 40 : level === 1 ? 110 : 220;
+    const baseStoneCost = level === 0 ? 40 : level === 1 ? 110 : 220;
+    let spiritStonesCost = getCaveStoneCostWithMethod(state, baseStoneCost);
+    if (rid === 'charred_jade_relic' && hasPastLifeEmber(state, 'ember_ancient_jade')) {
+      spiritStonesCost = Math.max(15, Math.round(spiritStonesCost * 0.8));
+    }
     const mightGain = level === 0 ? 6 : level === 1 ? 11 : 18;
     const mindGain = level === 0 ? 5 : level === 1 ? 9 : 14;
 
@@ -928,11 +972,260 @@ export function performCaveNurtureRelic(
   };
 }
 
+export interface MethodAdvancementPlan {
+  methodId: CultivationMethodId;
+  methodName: string;
+  currentStage: number;
+  nextStage: number;
+  currentStageTitle: string;
+  nextStageTitle: string;
+  requiredRealmLabel: string;
+  timeMonths: number;
+  spiritStonesCost: number;
+  mightGain: number;
+  mindGain: number;
+  lifespanGain: number;
+  ready: boolean;
+  lockReason?: string;
+}
+
+const METHOD_ADVANCE_CONFIG: Record<
+  number,
+  {
+    minRealmOrder: number;
+    requiredRealmLabel: string;
+    timeMonths: number;
+    spiritStonesCost: number;
+    mightGain: number;
+    mindGain: number;
+    ancientHideLifeGain: number;
+  }
+> = {
+  1: {
+    minRealmOrder: 5,
+    requiredRealmLabel: '筑基期',
+    timeMonths: 18,
+    spiritStonesCost: 60,
+    mightGain: 8,
+    mindGain: 8,
+    ancientHideLifeGain: 8,
+  },
+  2: {
+    minRealmOrder: 9,
+    requiredRealmLabel: '金丹期',
+    timeMonths: 60,
+    spiritStonesCost: 160,
+    mightGain: 14,
+    mindGain: 14,
+    ancientHideLifeGain: 12,
+  },
+  3: {
+    minRealmOrder: 13,
+    requiredRealmLabel: '元婴期',
+    timeMonths: 120,
+    spiritStonesCost: 300,
+    mightGain: 22,
+    mindGain: 22,
+    ancientHideLifeGain: 16,
+  },
+};
+
+export function getMethodAdvancementPlan(
+  state: GameState,
+  registry: ContentRegistry
+): MethodAdvancementPlan | null {
+  const def = getCultivationMethodDef(state);
+  if (!def) return null;
+  const currentStage = getMethodStage(state);
+  if (currentStage >= 4) return null;
+  const cfg = METHOD_ADVANCE_CONFIG[currentStage];
+  if (!cfg) return null;
+
+  const curOrder = registry.realms[state.realm]?.order ?? 0;
+  const spiritStonesCost = getCaveStoneCostWithMethod(state, cfg.spiritStonesCost);
+  const lifespanGain = def.id === 'ancient_hide' ? cfg.ancientHideLifeGain : 0;
+
+  let ready = true;
+  let lockReason: string | undefined;
+
+  if (isCaveClosed(state)) {
+    ready = false;
+    lockReason = getCaveClosedReason(state);
+  } else if (curOrder < cfg.minRealmOrder) {
+    ready = false;
+    lockReason = `须踏入${cfg.requiredRealmLabel}后方可参悟下一重`;
+  } else if (state.spiritStones < spiritStonesCost) {
+    ready = false;
+    lockReason = `需灵石 ${spiritStonesCost} 供参悟聚灵耗费`;
+  } else if (wouldExceedLifespan(state, cfg.timeMonths)) {
+    ready = false;
+    lockReason = '余寿不足以支撑此次功法参悟时长';
+  }
+
+  return {
+    methodId: def.id,
+    methodName: def.name,
+    currentStage,
+    nextStage: currentStage + 1,
+    currentStageTitle: def.stageTitles[currentStage - 1],
+    nextStageTitle: def.stageTitles[currentStage],
+    requiredRealmLabel: cfg.requiredRealmLabel,
+    timeMonths: cfg.timeMonths,
+    spiritStonesCost,
+    mightGain: cfg.mightGain,
+    mindGain: cfg.mindGain,
+    lifespanGain,
+    ready,
+    lockReason,
+  };
+}
+
+export function performCaveAdvanceMethod(
+  state: GameState,
+  registry: ContentRegistry
+): CaveActionResult {
+  const plan = getMethodAdvancementPlan(state, registry);
+  if (!plan || !plan.ready) {
+    return {
+      ok: false,
+      state,
+      title: '参悟未竟',
+      paragraphs: [plan?.lockReason ?? '本命功法已参悟至四重圆满。'],
+      notice: plan?.lockReason ?? '功法已臻圆满',
+    };
+  }
+
+  const def = CULTIVATION_METHODS[plan.methodId];
+  const next = cloneStateForCave(state);
+  next.spiritStones = Math.max(0, next.spiritStones - plan.spiritStonesCost);
+  next.might += plan.mightGain;
+  next.mind += plan.mindGain;
+  if (plan.lifespanGain > 0) {
+    next.lifespanBonus += plan.lifespanGain;
+    next.lifespanYears += plan.lifespanGain;
+  }
+  next.cultivation = {
+    methodId: plan.methodId,
+    stage: plan.nextStage,
+    legacyPendingPick: false,
+  };
+  applyCaveTime(next, plan.timeMonths);
+
+  const stageCn = ['一', '二', '三', '四'][plan.nextStage - 1] ?? '二';
+  const spanText = formatTimeSpan(plan.timeMonths);
+  const lifeSuffix = plan.lifespanGain > 0 ? ` · 寿元增延 ${plan.lifespanGain} 载` : '';
+
+  const paragraphs = [
+    `你在洞府静室潜心推演《${def.name}》行气法门，耗费${spanText}反复印证气海脉络，终于冲破旧境滞涩，将本命功法参悟至第${stageCn}重「${plan.nextStageTitle}」。`,
+    def.stageNotes[plan.nextStage - 1],
+  ];
+
+  next.historyLog.push({
+    year: next.year,
+    season: getSeason(next.seasonIndex),
+    ageYears: getAgeYears(next.ageMonths),
+    title: `功法升重 · 《${def.name}》`,
+    summary: `于洞府参悟${spanText}，将《${def.name}》修至第${stageCn}重「${plan.nextStageTitle}」。`,
+  });
+
+  const notice = `《${def.name}》晋入第${stageCn}重：修为 +${plan.mightGain} · 心境 +${plan.mindGain}${lifeSuffix}`;
+  next.recentNotices = [notice];
+
+  return {
+    ok: true,
+    state: next,
+    title: `《${def.name}》第${stageCn}重 · ${plan.nextStageTitle}`,
+    paragraphs,
+    notice,
+  };
+}
+
+export function performCavePickLegacyMethod(
+  state: GameState,
+  methodId: CultivationMethodId,
+  registry: ContentRegistry
+): CaveActionResult {
+  if (isCaveClosed(state)) {
+    const reason = getCaveClosedReason(state);
+    return {
+      ok: false,
+      state,
+      title: '静室难启',
+      paragraphs: [reason],
+      notice: reason,
+    };
+  }
+  if (state.cultivation?.methodId || state.profile.cultivationMethodId) {
+    return {
+      ok: false,
+      state,
+      title: '本命已定',
+      paragraphs: ['此世本命功法既已择定，便须终身一以贯之。'],
+      notice: '本命功法已锁定',
+    };
+  }
+  const def = CULTIVATION_METHODS[methodId];
+  if (!def) {
+    return {
+      ok: false,
+      state,
+      title: '未识此法',
+      paragraphs: ['未曾找到对应功法典籍。'],
+      notice: '无效功法',
+    };
+  }
+
+  const next = cloneStateForCave(state);
+  next.profile = { ...next.profile, cultivationMethodId: methodId };
+  next.cultivation = {
+    methodId,
+    stage: 1,
+    legacyPendingPick: false,
+  };
+  if (methodId === 'ancient_hide') {
+    next.lifespanBonus += 6;
+    next.lifespanYears =
+      (registry.realms[next.realm]?.lifespanYears ?? next.lifespanYears) +
+      next.lifespanBonus;
+  }
+
+  next.historyLog.push({
+    year: next.year,
+    season: getSeason(next.seasonIndex),
+    ageYears: getAgeYears(next.ageMonths),
+    title: `定立本命 · 《${def.name}》`,
+    summary: `于洞府静室补定终身本命功法《${def.name}》（${def.shortTitle}）。`,
+  });
+
+  const notice = `已择定终身本命功法《${def.name}》`;
+  next.recentNotices = [notice];
+
+  return {
+    ok: true,
+    state: next,
+    title: `定立本命 · 《${def.name}》`,
+    paragraphs: [
+      `你在洞府灯下细细审视自身灵根与半生行迹，最终择定《${def.name}》作为此世终身主修之法。`,
+      def.stageNotes[0],
+    ],
+    notice,
+  };
+}
+
 export function hasCaveHighlight(
   state: GameState,
   registry: ContentRegistry
 ): boolean {
   if (isCaveClosed(state)) return false;
+  if (
+    state.cultivation?.legacyPendingPick &&
+    !state.cultivation?.methodId &&
+    !state.profile.cultivationMethodId
+  ) {
+    return true;
+  }
   const plan = getMinorBreakthroughPlan(state, registry);
-  return Boolean(plan?.ready);
+  if (plan?.ready) return true;
+  const methodPlan = getMethodAdvancementPlan(state, registry);
+  return Boolean(methodPlan?.ready);
 }

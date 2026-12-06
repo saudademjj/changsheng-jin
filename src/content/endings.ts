@@ -14,6 +14,7 @@ import {
   isNascentSoulRealm,
   isQiRealm,
 } from '../engine/systems';
+import { getCultivationMethodDef } from '../engine/cultivation';
 
 const EARLY_ENDING_IDS = new Set([
   'ending_lifespan',
@@ -352,6 +353,22 @@ function buildCompanionAftermath(
   return notes.length > 0 ? `【故人归宿】${notes.join('')}` : null;
 }
 
+function buildMethodLegacySuffix(s: GameState): string {
+  const def = getCultivationMethodDef(s);
+  const flawlessCount = Object.values(s.breakthroughGrades ?? {}).filter(
+    (g) => g === 'flawless'
+  ).length;
+  if (!def && flawlessCount === 0) return '';
+  if (def && flawlessCount > 0) {
+    const countCn = toChineseYearNumber(flawlessCount);
+    return `后世传记尤记其终生精研《${def.name}》，平生${countCn}度无瑕渡劫，开创一脉典范。`;
+  }
+  if (def) {
+    return `后世传记亦记其终生专修《${def.name}》，一脉法度流传百世。`;
+  }
+  return `后世传记犹赞其${toChineseYearNumber(flawlessCount)}度无瑕渡劫，道基浑厚冠绝当代。`;
+}
+
 function buildNewEraCentennialChronicle(
   s: GameState,
   context:
@@ -369,15 +386,16 @@ function buildNewEraCentennialChronicle(
     s.companions.xie_wujiu.met &&
     !isXieHostile(s) &&
     s.companions.xie_wujiu.affection >= 30;
+  const legacySuffix = buildMethodLegacySuffix(s);
 
   if (context === 'sky_broken') {
-    return '【新纪百年考】双向星桥贯通百年，三千年前远航沧溟星海的初代先贤与历代飞升前辈次第归访故土，带回浩瀚星海典籍与丰沛星晶，助九州迅速走出灵潮低谷。青云剑宗迎回祖师声威更盛，九州仙盟弃旧议兴拓荒，天机旧弊肃清，百宝商路直通两界，问星会四代心愿得偿，青州凡尘岁岁丰登。史官定评：长明三千年，天门终有归人，自此九州与星海共此长空。';
+    return `【新纪百年考】双向星桥贯通百年，三千年前远航沧溟星海的初代先贤与历代飞升前辈次第归访故土，带回浩瀚星海典籍与丰沛星晶，助九州迅速走出灵潮低谷。青云剑宗迎回祖师声威更盛，九州仙盟弃旧议兴拓荒，天机旧弊肃清，百宝商路直通两界，问星会四代心愿得偿，青州凡尘岁岁丰登。${legacySuffix}史官定评：长明三千年，天门终有归人，自此九州与星海共此长空。`;
   }
   if (context === 'sky_broken_solo') {
-    return '【新纪百年考】先驱远航百年，你自沧溟星海寄回的第一封完好星书与返航坐标成为九州瑰宝。各宗合参星图、静候灵潮回涌，青云剑宗与问星会联手筹备下一代星舟，百宝商盟广积资粮，青州杏林灯火常明。史官定评：孤舟破雾寻得彼岸明灯，三千年无归音的孤寂终成往事。';
+    return `【新纪百年考】先驱远航百年，你自沧溟星海寄回的第一封完好星书与返航坐标成为九州瑰宝。各宗合参星图、静候灵潮回涌，青云剑宗与问星会联手筹备下一代星舟，百宝商盟广积资粮，青州杏林灯火常明。${legacySuffix}史官定评：孤舟破雾寻得彼岸明灯，三千年无归音的孤寂终成往事。`;
   }
   if (context === 'mortal_era') {
-    return '【新纪百年考】新灵潮觉醒百年，九州不再坐等三千年星海周期，山川草木与百草医理生生不息、自成循环，仙凡两界各得其乐。修士不必再为枯矿争锋，寻常凡人亦在温润灵息与《青囊医典》护持下少病延年。青云剑宗护持山河，百宝公契惠及市井，青州杏林书院遍及七十二重镇。史官定评：不弃仙途、不负凡尘，山河永润，万物长青。';
+    return `【新纪百年考】新灵潮觉醒百年，九州不再坐等三千年星海周期，山川草木与百草医理生生不息、自成循环，仙凡两界各得其乐。修士不必再为枯矿争锋，寻常凡人亦在温润灵息与《青囊医典》护持下少病延年。青云剑宗护持山河，百宝公契惠及市井，青州杏林书院遍及七十二重镇。${legacySuffix}史官定评：不弃仙途、不负凡尘，山河永润，万物长青。`;
   }
   if (context === 'gilded') {
     const guildName = useBaibaoNet ? '百宝总号领衔的九州商盟' : '七十二城商帮共推的总商盟';
@@ -385,19 +403,19 @@ function buildNewEraCentennialChronicle(
       hasDeed && hasCharter
         ? '青州灵矿与九州通兑公契为两界通商星港筑牢根基，星晶、仙药与跨海家书日夜穿梭不绝。'
         : '两界通商星港日夜不息，九州特产与沧溟星海奇珍互通有无，灵潮亦随之渐复兴旺。';
-    return `【新纪百年考】星港开埠百年，${economicNote}${guildName}执掌两界商约公允有序，青云剑宗护航星路，九州仙盟共订星海通律，天机旧垄断早已被新商序取代，青州凡尘市肆繁华不夜。史官定评：算盘亦可架星桥，商道公契终连万界灯火。`;
+    return `【新纪百年考】星港开埠百年，${economicNote}${guildName}执掌两界商约公允有序，青云剑宗护航星路，九州仙盟共订星海通律，天机旧垄断早已被新商序取代，青州凡尘市肆繁华不夜。${legacySuffix}史官定评：算盘亦可架星桥，商道公契终连万界灯火。`;
   }
   if (context === 'demonic') {
     const clearMind = s.mind >= 240;
     const ruleNote = clearMind
       ? '玄渊之主道心如铁、号令严明，统筹九州灵脉休养生息并把控古天门出入关防，虽威权甚重，百年间九州亦少见乱战。'
       : '玄渊之主以绝对威权独断九州灵脉与天门进出名额，四方宗门蛰伏观望，暗处已有年轻剑修立志重开自由星途。';
-    return `【新纪百年考】玄渊纪年百载，${ruleNote}青云剑宗守山静修，九州仙盟奉诏行事，百宝商路谨守分寸，青州凡尘在严律下安居耕织。史官定评：铁腕独尊可定一时乾坤，然星海辽阔，终难久锁天下英豪之心。`;
+    return `【新纪百年考】玄渊纪年百载，${ruleNote}青云剑宗守山静修，九州仙盟奉诏行事，百宝商路谨守分寸，青州凡尘在严律下安居耕织。${legacySuffix}史官定评：铁腕独尊可定一时乾坤，然星海辽阔，终难久锁天下英豪之心。`;
   }
   if (context === 'hidden') {
-    return '【新纪百年考】天门星潮平息百年，九州自然灵潮步入缓慢回升之期，诸宗重修星图静候来日。青云剑宗与百宝公盟安稳治世，问星会薪火相传，青州杏林灯火不灭。史官定评：不恋九霄权柄，不争万界虚名，唯那名携数百年道果游戏人间的红尘散仙，得享世间最清净自在的长生。';
+    return `【新纪百年考】天门星潮平息百年，九州自然灵潮步入缓慢回升之期，诸宗重修星图静候来日。青云剑宗与百宝公盟安稳治世，问星会薪火相传，青州杏林灯火不灭。${legacySuffix}史官定评：不恋九霄权柄，不争万界虚名，唯那名携数百年道果游戏人间的红尘散仙，得享世间最清净自在的长生。`;
   }
-  return '【新纪百年考】远行百年，九州仍传颂那位推开古天门孤身步入沧溟星海的化神前辈。偶尔在清朗秋夜，天际仍会飘落几片带着温柔墨韵的星灰残笺——九州诸宗渐渐读懂，那是彼岸故人穿越罡风寄回的一声平安。史官定评：纵为单程远行客，星海浩瀚处亦有故人长灯，待灵潮再盛之日，九州终将赴约重逢。';
+  return `【新纪百年考】远行百年，九州仍传颂那位推开古天门孤身步入沧溟星海的化神前辈。偶尔在清朗秋夜，天际仍会飘落几片带着温柔墨韵的星灰残笺——九州诸宗渐渐读懂，那是彼岸故人穿越罡风寄回的一声平安。${legacySuffix}史官定评：纵为单程远行客，星海浩瀚处亦有故人长灯，待灵潮再盛之日，九州终将赴约重逢。`;
 }
 
 export const ENDINGS: Record<string, EndingDefinition> = {

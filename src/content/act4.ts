@@ -14,6 +14,13 @@ import {
   isMajorArcMissed,
   isSuZhiweiDeceased,
 } from '../engine/systems';
+import {
+  evaluateTribulationResult,
+  getCultivationMethodDef,
+  getMaxNurturedRelicLevel,
+  getMethodTribulationBonus,
+  hasCultivationMethod,
+} from '../engine/cultivation';
 
 type NascentGuardianId = 'cang_ming' | 'shen_qingshuang' | 'xie_wujiu' | 'su_zhiwei';
 
@@ -98,7 +105,7 @@ function isSuAliveAndHealthyInAct4(state: GameState): boolean {
       !isSuZhiweiDeceased(state) &&
       !state.flags.su_zhiwei_passed &&
       !state.companions.su_zhiwei.deceased &&
-      (state.flags.su_zhiwei_saved_longlife ? age < 88 : age <= 78)
+      (state.flags.su_zhiwei_saved_longlife ? age < 95 : age <= 78)
   );
 }
 
@@ -112,8 +119,8 @@ function isSuFarewellInAct4(state: GameState): boolean {
       Boolean(state.flags.su_zhiwei_saved_longlife) &&
       !state.flags.su_zhiwei_passed &&
       !state.companions.su_zhiwei.deceased &&
-      age >= 88 &&
-      age <= 105
+      age >= 95 &&
+      age <= 135
   );
 }
 
@@ -693,8 +700,102 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
         next: 'visit_su_zhiwei',
       },
       {
+        id: 'hub4_su_immortal_tea',
+        category: 'companion',
+        label: '【青囊证道】赴青州百里新药坡，与苏知微共试星露茶方',
+        subtext: '青囊证道专属百年相伴：看她以草木生息润泽百里沃土，共研星灰药理并得高卷尺素。',
+        visible: (s) =>
+          isSuImmortalInAct4(s) && !s.flags.act4_su_immortal_tea_done,
+        insightTags: ['青囊证道专属', '心境与红尘', '得高卷尺素'],
+        next: 'act4_arc_su_immortal_tea',
+      },
+      {
         id: 'hub4_visit_back',
         label: '收起信物，返回别院',
+        next: 'act4_hub',
+      },
+    ],
+  },
+
+  // ==================== 青囊证道专属高卷同行：青州新苗 · 星露试方 ====================
+  act4_arc_su_immortal_tea: {
+    id: 'act4_arc_su_immortal_tea',
+    act: 'act4',
+    title: '青州新苗 · 星露试方',
+    subtitle: '卷四 · 青囊证道同行',
+    location: '青州南坡 · 百里青囊药田',
+    paragraphs: [
+      '山风掠过青州城外连绵数十里的青翠药坡，成片当归、清心草与新移栽的寒桂迎风摇曳。自从卷三服下【星海青囊丹】悟透草木生息之道后，苏知微虽仍不擅刀剑斗法，容颜却一直停在温润明朗的模样。',
+      '竹亭之下，炭炉轻沸。她听见脚步声回眸一笑，将一盏碧澄澄的热茶推过石案：“{{name}}，你瞧这几年飘落山间的灰白星屑，凡人避之不及，我却试出它化进雨水里能养活百里荒坡。这盏星露杏林茶，正等你来替我尝尝火候。”',
+      {
+        when: (s) => hasCultivationMethod(s, 'qingnang_breath'),
+        text: '你指尖轻触温热茶盏，体内《青囊养气经》灵气竟与药坡漫山草木同时轻轻一震。苏知微眼中亮起微光：“你主修的丹医心法，竟能听见漫山草叶舒展的声音。”',
+      },
+    ],
+    choices: [
+      {
+        id: 'su_immortal_tea_refine',
+        label: '留居药坡五载，陪她细记星露润土药案并调理经脉积郁',
+        subtext: '共研草木星灰药理，心境与情谊大增，另得高卷尺素留念。',
+        insightTags: ['耗时五载', '心境与红尘大增', '苏知微深情'],
+        effect: (s): ChoiceEffect => ({
+          timeMonths: 60,
+          mind: hasCultivationMethod(s, 'qingnang_breath') ? 18 : 14,
+          might: 6,
+          worldly: 12,
+          righteous: 6,
+          setFlags: { act4_su_immortal_tea_done: true },
+          companionUpdates: {
+            su_zhiwei: {
+              markSeen: true,
+              affectionDelta: 16,
+              chronicle: '于青州百里新药坡共居五载，试成星露杏林茶方，青囊生息之意愈发深厚。',
+              addLetter: {
+                id: 'letter_su_star_dew',
+                title: '星露杏林尺素',
+                body: '{{name}}如晤：你回中州后，南坡新栽的那片桂树又抽了半尺新芽。昔年总怕凡人百年仓促、赶不上你的长生脚步，如今我虽不执剑，却能守着这片越来越青的山川陪你看星潮起落。外头雷劫凶险，记得留几盏清茶的工夫歇一歇。',
+              },
+            },
+          },
+          logSummary: '于青州南坡陪青囊证道的苏知微试成星露茶方，同度五载静好岁华。',
+        }),
+        outcome: [
+          '这五载里没有宗门纷争，也没有灵矿暗账。白日里你替她翻晒新采的星露草叶，夜里便在竹灯下共核《青囊医典》新续的星灰药卷。',
+          '临别前夜，她将一封折得方正、夹着干桂花的尺素塞进你袖口，轻声笑道：“去中州渡你的元婴天雷吧，若累了，南坡的炉火随时为你温着茶。”',
+        ],
+        outcomeContinueLabel: '怀香辞坡 · 重返九州',
+        bridgeNote: '在青州南坡同苏知微试成星露茶方、共度五载清静岁月，道心愈发温润笃定。',
+        next: 'act4_hub',
+      },
+      {
+        id: 'su_immortal_tea_stroll',
+        label: '只饮两盏星露新茶、并肩走完十里药埂，约定元婴出关后再来赏桂',
+        subtext: '耗一载清闲时光，轻快不误中州大局，同样可得高卷尺素。',
+        insightTags: ['耗时一载', '心境与苏知微情谊', '不误中州大局'],
+        effect: {
+          timeMonths: 12,
+          mind: 10,
+          worldly: 8,
+          setFlags: { act4_su_immortal_tea_done: true },
+          companionUpdates: {
+            su_zhiwei: {
+              markSeen: true,
+              affectionDelta: 12,
+              chronicle: '清风里并肩走过青州十里药埂，约定了元婴出关后再同看山坡寒桂。',
+              addLetter: {
+                id: 'letter_su_star_dew',
+                title: '星露杏林尺素',
+                body: '{{name}}如晤：南坡新桂长势喜人，今年新焙的星露茶我替你封了三坛埋在老树下。你安心去闯元婴大关，我在这儿守着药田慢慢等你。',
+              },
+            },
+          },
+          logSummary: '赴青州南坡同青囊证道的苏知微饮茶漫步，相约元婴出关后再赏寒桂。',
+        },
+        outcome: [
+          '天光斜照在翠绿药埂上，你们并肩慢慢走了十里，说起十六岁青岚雨夜的旧事，也聊起将来九州灵潮复涌后的光景。百年岁月在前，这一次谁也不必急着道别。',
+        ],
+        outcomeContinueLabel: '挥手道别 · 重返中州',
+        bridgeNote: '与青囊证道的苏知微相约元婴出关后再赏南坡寒桂，心中轻快安稳。',
         next: 'act4_hub',
       },
     ],
@@ -1955,7 +2056,7 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
             const suAppearance = age >= 55 ? '两鬓斑白的苏知微' : '鬓染微霜的苏知微';
             return `石碑旁茅舍飘着陈皮药香。${suAppearance}正倚窗分拣晒草，徒弟阿芸端来一碗热药粥。${span}你容颜如旧，她眉眼染上岁月风霜，神色却清朗温和：“这些年身子尚算安稳，我带着阿芸入山采药定稿《青囊医典》，恰在祠后寻着此碑——医典记全了凡人经脉与百草生息之理，他日若欲温润九州地脉、重唤灵潮，这是最妥当的根基。守碑盼了数载，总算见你读懂它了。”`;
           }
-          return `石碑旁的茅舍里，炭炉烧得极慢。小壶里的陈皮汤滚过一轮，又静下去。满头银丝的苏知微披着旧棉被倚在窗边，听见柴扉轻响，缓缓睁开了眼。${span}，你立在门光里，容颜一如往昔；她却已枯瘦得像一盏油尽的灯，看清是你，眼角仍极轻地弯了一下：“延寿露多赊来的三十载光阴，够把毕生行医脉络汇成《青囊医典》交妥阿芸了——将来若要借草木生息之理重唤九州灵潮，全仗这套顺应天地的医理，杏林游医也已沿山路把护脉古方传往四方。守着这块碑等了这许多年，总算等你读懂它。”`;
+          return `石碑旁的茅舍里，炭炉烧得极慢。小壶里的陈皮汤滚过一轮，又静下去。满头银丝的苏知微披着旧棉被倚在窗边，听见柴扉轻响，缓缓睁开了眼。${span}，你立在门光里，容颜一如往昔；她却已枯瘦得像一盏油尽的灯，看清是你，眼角仍极轻地弯了一下：“延寿露多赊来的五十余载光阴，够把毕生行医脉络汇成《青囊医典》交妥阿芸了——将来若要借草木生息之理重唤九州灵潮，全仗这套顺应天地的医理，杏林游医也已沿山路把护脉古方传往四方。守着这块碑等了这许多年，总算等你读懂它。”`;
         },
       },
       {
@@ -2594,7 +2695,7 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
     ],
   },
 
-  // ==================== 卷四高潮：碎丹成婴 + 元婴天雷 ====================
+  // ==================== 卷四高潮：碎丹成婴 + 元婴天雷（三阶互动渡劫） ====================
   act4_nascent_gate: {
     id: 'act4_nascent_gate',
     act: 'act4',
@@ -2603,6 +2704,12 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
     location: '绝巅雷台 · 九霄劫云下',
     checkpoint: true,
     checkpointLabel: '卷四高潮 · 碎丹成婴渡雷劫',
+    tribulationStage: {
+      gate: 'nascent_soul',
+      step: 1,
+      totalSteps: 3,
+      stageLabel: '一阶 · 碎丹引雷',
+    },
     paragraphs: [
       '{{year}}，今岁{{age}}岁的{{name}}独坐绝巅青石台。丹田之内，那粒温养数十载的金丹嗡鸣震颤，表面已浮出第一道细密金纹，炽热元气几欲破壳而出。',
       (s) =>
@@ -2637,30 +2744,39 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
           minMind: 125,
           lockReason: '驾驭太阴育婴莲须心境定力 ≥ 125',
         },
-        subtext: '正统丹宝途径：消耗【太阴育婴莲】且须心境 ≥ 125，渡劫后闭关廿五载稳固元婴初期。',
-        insightTags: ['正统丹宝', '消耗【太阴育婴莲】', '踏入【元婴初期】'],
-        effect: () => {
+        subtext: '正统丹宝途径：消耗【太阴育婴莲】且须心境 ≥ 125，稳固起势迎战三阶元婴天雷。',
+        insightTags: ['正统丹宝', '消耗【太阴育婴莲】', '启三阶元婴天劫'],
+        effect: (s): ChoiceEffect => {
           const retreatMonths = nascentRetreatMonths(300);
+          const thunderBonus = s.flags.read_thunder_notes ? 6 : 0;
           return {
-            timeMonths: retreatMonths,
+            timeMonths: 0,
             removeRelics: ['nascent_lotus'],
-            might: 24,
-            mind: 20,
-            renown: 18,
-            setRealm: 'nascent_soul_early',
-            setAct: 'act5',
-            addTags: ['nascent_soul_dao'],
-            setFlags: { nascent_method: 'lotus', nascent_retreat_months: retreatMonths },
-            logSummary: '服下【太阴育婴莲】碎丹迎劫，清光护魂安渡元婴天雷，闭关廿五载终成【元婴初期】老祖！',
+            might: 10,
+            mind: 10,
+            setFlags: {
+              nascent_method: 'lotus',
+              nascent_retreat_months: retreatMonths,
+              nascent_guardian_ready: false,
+            },
+            tribulationUpdate: {
+              start: {
+                gate: 'nascent_soul',
+                totalSteps: 3,
+                initialStability: 58 + thunderBonus,
+                approach: 'lotus',
+                note: '太阴育婴莲化霜泉护脉碎丹',
+              },
+            },
+            logSummary: '服下【太阴育婴莲】碎丹引雷，太阴霜华护住丹心迎向天雷淬婴。',
           };
         },
         outcome: [
-          '九瓣霜莲入口化作一汪太阴灵泉，裹住欲裂的金丹。九道紫雷接连轰落，石台寸寸焦黑，你丹田内却静如寒潭。最后一声脆响。金丹破壳，化作一尊眉目与你无二的元婴，睁眼吐出一口白气。',
-          (s) =>
-            `${formatNascentSpan(s)}静养稳固法身。再睁眼时，五百里山河草木尽在神识一念之间。你已成寿近千载的【元婴初期】老祖，三千年一轮的星潮转折亦近在咫尺。`,
+          '九瓣霜莲入口化作一汪太阴灵泉，裹住欲裂的金丹。第一声清越碎裂响彻丹田，紫白雷柱随即撕裂长空直落绝巅！',
+          '霜莲清光挡下初雷锋芒，更狂烈的第二重天雷淬婴之劫已在头顶翻滚聚势！',
         ],
-        outcomeContinueLabel: '元婴出关 · 启卷五《星潮将起》',
-        next: 'act5_opening',
+        outcomeContinueLabel: '霜莲护脉 · 迎天雷淬婴',
+        next: 'act4_nascent_trib_2',
       },
 
       // 途径二：羁绊伴侣结阵护法
@@ -2675,9 +2791,9 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
             : `请${names}在雷圈外结阵护法，为你分担九霄雷威`;
         },
         visible: (s) => getNascentGuardians(s).length > 0,
-        subtext: '患难同舟，有人守在雷阵之外替你压住余雷，心神稳如磐石（闭关廿四载稳固元婴初期）。',
-        insightTags: ['伴侣护道', '深厚羁绊', '踏入【元婴初期】'],
-        effect: (s) => {
+        subtext: '患难同舟，有人守在雷阵之外替你压住余雷，大幅提升元婴渡劫稳度。',
+        insightTags: ['伴侣护道', '深厚羁绊', '启三阶元婴天劫'],
+        effect: (s): ChoiceEffect => {
           const guards = getNascentGuardians(s);
           const companionUpdates: Record<
             string,
@@ -2731,22 +2847,29 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
             };
           }
           const retreatMonths = nascentRetreatMonths(288);
+          const thunderBonus = s.flags.read_thunder_notes ? 6 : 0;
           return {
-            timeMonths: retreatMonths,
-            might: 22,
-            mind: 22,
-            renown: 20,
-            setRealm: 'nascent_soul_early',
-            setAct: 'act5',
-            addTags: ['nascent_soul_dao'],
+            timeMonths: 0,
+            might: 10,
+            mind: 10,
             setFlags: {
               nascent_method: 'companion_guard',
               nascent_guardian: guards[0] ?? 'ally',
               nascent_guardians_csv: guards.join(','),
+              nascent_guardian_ready: true,
               nascent_retreat_months: retreatMonths,
             },
+            tribulationUpdate: {
+              start: {
+                gate: 'nascent_soul',
+                totalSteps: 3,
+                initialStability: 56 + thunderBonus + Math.min(8, guards.length * 3),
+                approach: 'companion_guard',
+                note: '至交故人结阵护法压住外围雷势',
+              },
+            },
             companionUpdates,
-            logSummary: '得至交故人结阵护法渡过元婴天雷，闭关廿四载稳固元婴出关，正式踏入【元婴初期】！',
+            logSummary: '得至交故人结阵护法碎丹引雷，安稳迎向元婴第二劫。',
           };
         },
         outcome: [
@@ -2781,11 +2904,10 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
             }
             return '谢无咎摇扇立在崖外。抬手洒出三十六面避雷金盾锁死四方地脉，反袖又将两名偷袭宵小震落绝壁。“放心破境。外头这些苍蝇和雷弧，我都替你记账上了！”';
           },
-          (s) =>
-            `有这股毫无保留的托付压阵，你心境空前澄澈，金丹轰然裂壳，元婴法身踏着初散的霞光应运而生！${formatNascentSpan(s)}静修稳固之后，你携寿近千载之威重返九州棋局。`,
+          '有这股毫无保留的托付压阵，丹壳轰然裂开一线，天心主雷旋即翻涌而下——第二重天雷淬婴之劫近在咫尺！',
         ],
-        outcomeContinueLabel: '携手下山 · 启卷五《星潮将起》',
-        next: 'act5_opening',
+        outcomeContinueLabel: '同心迎雷 · 入天雷淬婴',
+        next: 'act4_nascent_trib_2',
       },
 
       // 途径三：重金与灵脉大阵泄雷
@@ -2809,34 +2931,42 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
               : { ok: false, reason: `需灵石 ${cost} 布设避雷大阵` };
           },
         },
-        subtext: '商道/阵道专属：须握有【九州灵脉契】或具备商名/客卿/心境≥145 阵理方可布阵泄雷（闭关廿七载）。',
-        insightTags: ['商道/阵道专属', '消耗巨额灵石', '踏入【元婴初期】'],
-        effect: (s) => {
+        subtext: '商道/阵道专属：须握有【九州灵脉契】或具备商名/客卿/心境≥145 阵理方可布阵泄雷。',
+        insightTags: ['商道/阵道专属', '消耗巨额灵石', '启三阶元婴天劫'],
+        effect: (s): ChoiceEffect => {
           const hasDeed = s.relics.includes('spirit_vein_deed');
           const retreatMonths = nascentRetreatMonths(324);
+          const thunderBonus = s.flags.read_thunder_notes ? 6 : 0;
           return {
-            timeMonths: retreatMonths,
+            timeMonths: 0,
             spiritStones: hasDeed ? -350 : -520,
-            might: 20,
-            mind: 16,
-            renown: 18,
-            setRealm: 'nascent_soul_early',
-            setAct: 'act5',
-            addTags: ['nascent_soul_dao'],
-            setFlags: { nascent_method: 'wealth_array', nascent_retreat_months: retreatMonths },
-            logSummary: '以重金与避雷大阵硬泄九霄天雷，闭关廿七载稳固境界，踏入【元婴初期】！',
+            might: 10,
+            mind: 8,
+            setFlags: {
+              nascent_method: 'wealth_array',
+              nascent_retreat_months: retreatMonths,
+              nascent_guardian_ready: false,
+            },
+            tribulationUpdate: {
+              start: {
+                gate: 'nascent_soul',
+                totalSteps: 3,
+                initialStability: 54 + thunderBonus,
+                approach: 'wealth_array',
+                note: '九宫避雷大阵导入地脉泄去初雷',
+              },
+            },
+            logSummary: '以重金与避雷大阵硬泄初重天雷，碎丹起势迎向天雷淬婴。',
           };
         },
         outcome: [
-          '折合数百灵石的上品灵晶嵌入九宫铜柱，在绝巅撑起一座金碧辉煌的泄雷巨阵。狂暴紫雷接连劈下，十之七八竟被阵盘引入地下焦岩消解殆尽，只余最精纯的一缕雷元替你淬炼丹壳。',
-          (s) =>
-            `${formatNascentSpan(s)}闭关稳境过后，满山铜柱化作废铁，你却已步入寿近千载的【元婴初期】。放眼九州，能靠财力与阵道如此从容渡劫者寥寥无几。`,
+          '折合数百灵石的上品灵晶嵌入九宫铜柱，在绝巅撑起一座金碧辉煌的泄雷巨阵。狂暴初雷劈落之际十之七八被导入地下焦岩，丹壳应声绽裂，第二重天雷淬婴随即压顶！',
         ],
-        outcomeContinueLabel: '散阵起身 · 启卷五《星潮将起》',
-        next: 'act5_opening',
+        outcomeContinueLabel: '稳守阵心 · 迎天雷淬婴',
+        next: 'act4_nascent_trib_2',
       },
 
-      // 途径四：玄渊煞雷（霸道倾向或身负玄渊霸主命格可见）
+      // 途径四：玄渊煞雷
       {
         id: 'nascent_blood_demon',
         label: '引胸中玄渊煞气逆吞九霄天雷，以雷淬婴、搏霸道大成',
@@ -2855,40 +2985,47 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
               timeMonths: 0,
               righteous: -18,
               setFlags: { nascent_method: 'blood_demon_fail' },
+              tribulationUpdate: null,
               logSummary: '碎丹渡劫时强引玄渊煞雷入体，心境难御反噬，终遭雷火与心魔吞没。',
             };
           }
           const retreatMonths = nascentRetreatMonths(300);
+          const thunderBonus = s.flags.read_thunder_notes ? 6 : 0;
           return {
-            timeMonths: retreatMonths,
-            might: 30,
-            renown: 16,
+            timeMonths: 0,
+            might: 16,
             righteous: -18,
-            setRealm: 'nascent_soul_early',
-            setAct: 'act5',
-            addTags: ['nascent_soul_dao', 'demonic_sovereign'],
-            setFlags: { nascent_method: 'blood_demon', nascent_retreat_months: retreatMonths },
-            logSummary: '以玄渊霸气硬吞元婴天雷，死守灵台清明不灭，闭关廿五载终成威震九州的玄渊元婴！',
+            setFlags: {
+              nascent_method: 'blood_demon',
+              nascent_retreat_months: retreatMonths,
+              nascent_guardian_ready: false,
+            },
+            tribulationUpdate: {
+              start: {
+                gate: 'nascent_soul',
+                totalSteps: 3,
+                initialStability: 48 + thunderBonus,
+                approach: 'blood_demon',
+                note: '以玄渊霸气生吞初重紫雷碎丹',
+              },
+            },
+            logSummary: '以玄渊霸气硬吞初重元婴天雷碎开丹壳，直面天雷淬婴。',
           };
         },
         outcome: [
           (s) =>
             s.flags.nascent_method === 'blood_demon_fail'
               ? '你张口吞下第一道赤紫劫雷，滚烫雷火瞬间引爆体内积郁多年的戾气！识海深处泛起无数猩红裂纹，你的心境防线在轰鸣声中溃散，神智被无尽雷火寸寸吞没。'
-              : '墨紫雷雾迎着九霄紫雷扶摇直上！你非但不避，反倒放开经脉将整道天雷生吞入腹，借狂暴雷火把一身霸气淬炼到极致。识海濒临崩毁的刹那，你咬牙以坚不可摧的心境硬锁清明，逼出一尊缠绕紫电道纹的凌厉元婴！',
-          (s) =>
-            s.flags.nascent_method === 'blood_demon_fail'
-              ? '绝巅雷声止歇时，青石台上只余一缕焦灰随风飘散。'
-              : `${formatNascentSpan(s)}静修稳固之后你破关而出，一举踏入【元婴初期】，玄渊威压覆压三百里，令九州诸宗无不侧目。`,
+              : '墨紫雷雾迎着九霄紫雷扶摇直上！你放开经脉将初重天雷生吞入腹，借狂暴雷火劈开金丹旧壳。更炽烈的天心劫雷旋即在云涡中蓄满威势！',
         ],
         outcomeContinueLabel: (s) =>
           s.flags.nascent_method === 'blood_demon_fail'
             ? '坠入雷火劫灰 · 展卷终局'
-            : '携玄渊元婴 · 启卷五《星潮将起》',
+            : '傲立雷涡 · 迎天雷淬婴',
         next: (s) =>
           s.flags.nascent_method === 'blood_demon_fail'
             ? 'ending_blood_demon'
-            : 'act5_opening',
+            : 'act4_nascent_trib_2',
       },
 
       // 途径五：无宝硬冲兜底（始终解锁）
@@ -2897,13 +3034,13 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
         label: '不假丹宝阵势，独身碎丹硬扛元婴天雷，全凭自身底蕴争一条生路',
         subtext: (s) => {
           const req = s.flags.read_thunder_notes ? 325 : 340;
-          return `零消耗硬冲：修为与心境满 500 稳渡，${req} 至 499 须带伤强渡，低于 ${req} 则碎丹身陨（当前 ${s.might + s.mind}，闭关三十载稳境）。`;
+          return `零消耗硬冲：修为与心境满 500 起势稳健，${req} 至 499 须带伤强渡，低于 ${req} 则碎丹身陨（当前 ${s.might + s.mind}）。`;
         },
         insightTags: (s) => {
           const req = s.flags.read_thunder_notes ? 325 : 340;
           return [
             '零消耗硬冲',
-            `稳渡≥500 / ${req}~499重伤强渡（当前${s.might + s.mind}）`,
+            `稳势≥500 / ${req}~499险起（当前${s.might + s.mind}）`,
             ...(s.flags.read_thunder_notes ? ['赤岭手札助劫'] : ['背水强冲']),
           ];
         },
@@ -2914,27 +3051,35 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
             return {
               timeMonths: 0,
               setFlags: { nascent_method: 'bare_force_fail', nascent_bare_injured: false },
+              tribulationUpdate: null,
               logSummary: '无宝无阵强行碎丹迎劫，底蕴终差一筹，折戟于绝巅九霄天雷之下。',
             };
           }
           const strong = total >= 500;
           const retreatMonths = nascentRetreatMonths(360);
+          const thunderBonus = s.flags.read_thunder_notes ? 6 : 0;
           return {
-            timeMonths: retreatMonths,
-            might: strong ? 18 : -6,
-            mind: strong ? 14 : 4,
-            renown: strong ? 20 : 12,
-            setRealm: 'nascent_soul_early',
-            setAct: 'act5',
-            addTags: ['nascent_soul_dao'],
+            timeMonths: 0,
+            might: strong ? 8 : -2,
+            mind: strong ? 6 : 2,
             setFlags: {
               nascent_method: strong ? 'bare_force' : 'bare_force_injured',
               nascent_bare_injured: !strong,
+              nascent_guardian_ready: false,
               nascent_retreat_months: retreatMonths,
             },
+            tribulationUpdate: {
+              start: {
+                gate: 'nascent_soul',
+                totalSteps: 3,
+                initialStability: (strong ? 50 : 34) + thunderBonus,
+                approach: strong ? 'bare_force' : 'bare_force_injured',
+                note: strong ? '孤身硬扛初雷碎丹起势' : '带伤硬撼初雷，经脉微颤',
+              },
+            },
             logSummary: strong
-              ? '不假外物独身碎丹硬扛元婴天雷，苦熬三十载静修终凝纯粹无瑕的【元婴初期】法身！'
-              : '无宝无阵硬扛元婴雷劫虽受雷火重创、折损修为，仍咬牙碎丹证就【元婴初期】。',
+              ? '孤身碎丹硬扛初重元婴天雷，顶着焦烟迎向第二重天雷淬婴。'
+              : '带伤强行碎丹迎劫，勉力锁住元婴雏形步入第二重天雷。',
           };
         },
         outcome: [
@@ -2942,21 +3087,17 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
             s.flags.nascent_method === 'bare_force_fail'
               ? '无丹护脉，无阵泄雷，你只凭肉身与金丹硬接第一重紫雷，经脉便寸寸焦裂。第三道劫雷轰落时，元婴雏形在丹田发出一声悲鸣，彻底溃散。终究差了半筹底蕴。'
               : s.flags.nascent_bare_injured
-              ? '无宝无阵，九道紫雷当头劈落，烧焦你一身{{robe}}、震裂全身经脉；你呕血死撑灵台，硬生生捏碎金丹旧壳逼出元婴！虽伤了根本，性命总算从雷火下抢回来了。'
-              : '无宝无阵，唯有一口不屈道心与百余载磨出的浑厚底蕴！九道劫雷将你{{robe}}劈成焦炭，你却在剧痛与雷火里亲手捏碎金丹旧壳，于死境中催生出最纯粹凝练的元婴法身。',
-          (s) =>
-            s.flags.nascent_method === 'bare_force_fail'
-              ? '雷云散去，绝巅青石台上空余半截断剑，见证着又一名问道修士折戟半途。'
-              : `${formatNascentSpan(s)}静坐修复肉身、打磨法身。出关之日你已是寿近千载的【元婴初期】老祖，星潮将起的九州正等你落子。`,
+              ? '紫雷当头劈落，烧焦一身{{robe}}、震裂侧脉，你呕血捏碎金丹旧壳逼出元婴雏形！云海深处第二重天雷已蓄势待发。'
+              : '无宝无阵，唯有一口不屈道心！你在初雷轰鸣中亲手震裂金丹旧壳，元婴雏形在雷光里昂首睁目，迎向更为凌厉的第二重天雷淬婴。',
         ],
         outcomeContinueLabel: (s) =>
           s.flags.nascent_method === 'bare_force_fail'
             ? '道途折戟 · 展卷终局'
-            : '浴雷成婴 · 启卷五《星潮将起》',
+            : '浴雷昂首 · 迎天雷淬婴',
         next: (s) =>
           s.flags.nascent_method === 'bare_force_fail'
             ? 'ending_fallen_path'
-            : 'act5_opening',
+            : 'act4_nascent_trib_2',
       },
       {
         id: 'nascent_slow_grind',
@@ -2989,6 +3130,346 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
       {
         id: 'nascent_back',
         label: '暂缓成婴，退回别院再作筹备',
+        next: 'act4_hub',
+      },
+    ],
+  },
+
+  act4_nascent_trib_2: {
+    id: 'act4_nascent_trib_2',
+    act: 'act4',
+    title: '天雷淬婴',
+    subtitle: '卷四 · 元婴第二劫',
+    location: '绝巅雷台 · 紫雷重幕',
+    tribulationStage: {
+      gate: 'nascent_soul',
+      step: 2,
+      totalSteps: 3,
+      stageLabel: '二阶 · 天雷淬婴',
+    },
+    paragraphs: [
+      '破碎金丹化作一团炽白灵光在气海剧烈吞吐，九霄劫云深处垂落七道粗如水桶的紫白主雷。这是元婴天劫最为猛烈的淬婴之雷——既要借雷火涤尽凡胎余浊，又须护住初生元婴灵识不被震散。',
+    ],
+    choices: [
+      {
+        id: 'nascent_trib2_method',
+        label: (s) => {
+          const def = getCultivationMethodDef(s);
+          return def
+            ? `祭出《${def.name}》专属破劫解招【${def.tribulationMoveName}】，迎雷涤婴稳住法身`
+            : '催动真元迎雷稳住法身';
+        },
+        subtext: (s) => {
+          const def = getCultivationMethodDef(s);
+          return def
+            ? `本命功法解招：${def.tribulationMoveDesc}大幅提升元婴天劫稳度。`
+            : '稳步抵御雷劫。';
+        },
+        visible: (s) => Boolean(getCultivationMethodDef(s)),
+        insightTags: ['本命功法破雷', '大幅增稳度'],
+        effect: (s): ChoiceEffect => {
+          const gain = 20 + getMethodTribulationBonus(s);
+          const def = getCultivationMethodDef(s);
+          return {
+            mind: 4,
+            tribulationUpdate: {
+              advanceStep: 3,
+              stabilityDelta: gain,
+              note: def ? `以【${def.tribulationMoveName}】抗下主雷` : '稳住主雷',
+            },
+          };
+        },
+        outcome: [
+          (s) => {
+            const def = getCultivationMethodDef(s);
+            return def
+              ? `你长啸一声，将百年参悟的《${def.name}》催至极致！一式【${def.tribulationMoveName}】逆冲九霄，把狂暴紫雷生生拆成万千温顺雷丝，尽数纳入元婴法身！`
+              : '你全力催动真元拆散紫雷，护住了初生法身。';
+          },
+          '雷幕渐歇，天地忽寂，最后一重神魂凝婴之劫悄然迫近。',
+        ],
+        outcomeContinueLabel: '收束雷光 · 迎神魂凝婴',
+        next: 'act4_nascent_trib_3',
+      },
+      {
+        id: 'nascent_trib2_relic',
+        label: '祭起洞府温养过的随身奇物镇守天灵，借器灵分流天雷余威',
+        subtext: '洞府温养灵韵专属：温养阶次愈高，镇雷护婴效果愈稳。',
+        visible: (s) => getMaxNurturedRelicLevel(s).level >= 1,
+        insightTags: ['温养法宝抗雷', '稳度大增'],
+        effect: (s): ChoiceEffect => {
+          const { level } = getMaxNurturedRelicLevel(s);
+          return {
+            mind: 3,
+            tribulationUpdate: {
+              advanceStep: 3,
+              stabilityDelta: 16 + level * 5,
+              note: '温养奇物镇守天灵分流紫雷',
+            },
+          };
+        },
+        outcome: [
+          '经年温养的奇物悬空化作清亮光幕，硬生生顶住紫雷当头劈落！雷光沿着器纹散入焦岩，元婴雏形在清鸣中愈发凝实。',
+        ],
+        outcomeContinueLabel: '敛宝归袖 · 迎神魂凝婴',
+        next: 'act4_nascent_trib_3',
+      },
+      {
+        id: 'nascent_trib2_guardian',
+        label: '借阵外护法同道传来的灵力呼应，合力将最凶猛的三道紫雷引向山壑',
+        subtext: '护法同道在场专属：人手同心泄雷，稳稳保住气海不乱。',
+        visible: (s) => Boolean(s.flags.nascent_guardian_ready),
+        insightTags: ['同道协防泄雷', '大幅增稳度'],
+        effect: {
+          mind: 4,
+          tribulationUpdate: {
+            advanceStep: 3,
+            stabilityDelta: 22,
+            note: '阵外护法同道合力引偏主雷',
+          },
+        },
+        outcome: [
+          '阵外传来清亮呼应！一道道灵光自绝巅外缘交错升起，替你把最凶险的三道主雷齐齐引偏山壑。你借势收拢余雷淬炼神魂，元婴眉目渐已清晰！',
+        ],
+        outcomeContinueLabel: '气机相合 · 迎神魂凝婴',
+        next: 'act4_nascent_trib_3',
+      },
+      {
+        id: 'nascent_trib2_endure',
+        label: '咬牙稳守紫府中宫，任凭九霄天雷洗骨伐髓硬扛到底',
+        subtext: '零消耗硬抗天雷，修为与心境愈厚则稳度愈高。',
+        insightTags: ['零消耗硬扛', '依底蕴定稳度'],
+        effect: (s): ChoiceEffect => ({
+          tribulationUpdate: {
+            advanceStep: 3,
+            stabilityDelta: 12 + Math.min(12, Math.floor(s.mind / 14)),
+            note: '孤身硬扛天雷洗骨淬婴',
+          },
+        }),
+        outcome: [
+          '雷光把青石台劈得寸寸龟裂，焦烟呛喉，你却死守识海寸土不让！剧痛过后，残雷化作一股浑厚电元融进元婴肌骨，只余最后一步神魂凝定。',
+        ],
+        outcomeContinueLabel: '忍痛聚魂 · 迎神魂凝婴',
+        next: 'act4_nascent_trib_3',
+      },
+    ],
+  },
+
+  act4_nascent_trib_3: {
+    id: 'act4_nascent_trib_3',
+    act: 'act4',
+    title: '神魂凝婴',
+    subtitle: '卷四 · 元婴末劫',
+    location: '绝巅雷台 · 云散见星',
+    tribulationStage: {
+      gate: 'nascent_soul',
+      step: 3,
+      totalSteps: 3,
+      stageLabel: '三阶 · 神魂凝婴',
+    },
+    paragraphs: [
+      '雷云散开一线，青白星辉洒在焦黑石台之上。丹田内初生元婴双目紧闭，只差最后一缕清净神魂归位，便可真正脱去金丹旧躯、踏入寿近千载的元婴大道。',
+    ],
+    choices: [
+      {
+        id: 'nascent_trib3_star',
+        label: '观想九州星图与三千年秘闻脉络，以辽阔天地意象定住元婴神魂',
+        subtext: '收集至少五卷秘闻残卷方可启用；稳度大增，极易证就【上品无瑕】元婴。',
+        visible: (s) => s.truthClues.length >= 5,
+        insightTags: ['星图秘闻定婴', '易成上品无瑕', '闭关稳境'],
+        effect: (s): ChoiceEffect => {
+          const finalStab = (s.tribulation?.stability ?? 66) + 20;
+          const res = evaluateTribulationResult(finalStab, {
+            flawlessAt: 84,
+            steadyAt: 60,
+            scarredAt: 42,
+            fatalFloor: 18,
+          });
+          if (res === 'fatal') {
+            return {
+              timeMonths: 24,
+              setFlags: { nascent_trib_outcome: 'fatal' },
+              tribulationUpdate: null,
+              logSummary: '凝婴末关稳度崩塌，神魂溃散于绝巅雷火。',
+            };
+          }
+          if (res === 'retreated') {
+            return {
+              timeMonths: 72,
+              might: -8,
+              mind: 4,
+              setFlags: { nascent_trib_outcome: 'retreated' },
+              tribulationUpdate: {
+                recordGrade: { gate: 'nascent_soul', grade: 'retreated' },
+                clearAfterRecord: true,
+              },
+              logSummary: '凝婴末关雷势难驯，果断散势带伤退关，静养六载返归别院。',
+            };
+          }
+          const isDemonic = s.flags.nascent_method === 'blood_demon';
+          const extraTags = isDemonic
+            ? ['nascent_soul_dao', 'demonic_sovereign']
+            : ['nascent_soul_dao'];
+          return {
+            timeMonths: Number(s.flags.nascent_retreat_months ?? 300),
+            might: res === 'flawless' ? 18 : res === 'steady' ? 12 : 2,
+            mind: res === 'flawless' ? 16 : res === 'steady' ? 10 : 4,
+            renown: res === 'flawless' ? 22 : 18,
+            setRealm: 'nascent_soul_early',
+            setAct: 'act5',
+            addTags: extraTags,
+            setFlags: { nascent_trib_outcome: res },
+            tribulationUpdate: {
+              recordGrade: { gate: 'nascent_soul', grade: res },
+              clearAfterRecord: true,
+            },
+            logSummary:
+              res === 'flawless'
+                ? '观想九州星图定婴成功，上品无瑕证就【元婴初期】老祖之尊！'
+                : '历三劫神魂凝婴，静修出关正式踏入【元婴初期】！',
+          };
+        },
+        outcome: [
+          (s) => {
+            const out = s.flags.nascent_trib_outcome;
+            if (out === 'fatal') {
+              return '最后一缕神魂归位失衡，初生元婴在刺目雷光里溃散无踪。';
+            }
+            if (out === 'retreated') {
+              return '你察觉神魂与丹元仍有裂隙，果断挥袖散去天雷势头退下雷台。六载静养后保住道基性命，待底蕴再厚仍可重来。';
+            }
+            if (out === 'flawless') {
+              return `漫天星图在你紫府中缓缓铺展，元婴法身应声睁目吐出一口澄明紫气！经${formatNascentSpan(s)}静养稳固法身之后，五百里山河草木尽在神识一念之间，你以无瑕之姿步入寿近千载的【元婴初期】！`;
+            }
+            return `星图意象护住灵台清明，元婴法身稳稳落定丹田。经${formatNascentSpan(s)}静养稳固法身出关后，三千年星潮转折已近在眼前。`;
+          },
+        ],
+        outcomeContinueLabel: (s) => {
+          const out = s.flags.nascent_trib_outcome;
+          if (out === 'fatal') return '道途折戟 · 展卷终局';
+          if (out === 'retreated') return '带伤退关 · 返归别院重整';
+          return '元婴出关 · 启卷五《星潮将起》';
+        },
+        next: (s) => {
+          const out = s.flags.nascent_trib_outcome;
+          if (out === 'fatal') return 'ending_fallen_path';
+          if (out === 'retreated') return 'act4_hub';
+          return 'act5_opening';
+        },
+      },
+      {
+        id: 'nascent_trib3_calm',
+        label: '守住灵台一念清明，令神魂与金丹元气水乳交融、落定元婴',
+        subtext: '以心境稳收元婴，按三阶累计稳度评定品阶（稳度不足自动留一线生机带伤退关）。',
+        insightTags: ['清心凝婴', '按稳度评定元婴品阶', '闭关稳境'],
+        effect: (s): ChoiceEffect => {
+          const finalStab =
+            (s.tribulation?.stability ?? 64) + 14 + Math.min(12, Math.floor(s.mind / 16));
+          const res = evaluateTribulationResult(finalStab, {
+            flawlessAt: 84,
+            steadyAt: 60,
+            scarredAt: 42,
+            fatalFloor: 18,
+          });
+          if (res === 'fatal') {
+            return {
+              timeMonths: 24,
+              setFlags: { nascent_trib_outcome: 'fatal' },
+              tribulationUpdate: null,
+              logSummary: '凝婴末关气海溃散，惜陨于元婴天劫之下。',
+            };
+          }
+          if (res === 'retreated') {
+            return {
+              timeMonths: 72,
+              might: -8,
+              mind: 4,
+              setFlags: { nascent_trib_outcome: 'retreated' },
+              tribulationUpdate: {
+                recordGrade: { gate: 'nascent_soul', grade: 'retreated' },
+                clearAfterRecord: true,
+              },
+              logSummary: '凝婴末关稳度不足，果断散势带伤退关，静养六载重整再图破境。',
+            };
+          }
+          const isDemonic = s.flags.nascent_method === 'blood_demon';
+          const extraTags = isDemonic
+            ? ['nascent_soul_dao', 'demonic_sovereign']
+            : ['nascent_soul_dao'];
+          return {
+            timeMonths: Number(s.flags.nascent_retreat_months ?? 300),
+            might: res === 'flawless' ? 16 : res === 'steady' ? 12 : -2,
+            mind: res === 'flawless' ? 14 : res === 'steady' ? 10 : 4,
+            renown: res === 'flawless' ? 20 : 16,
+            setRealm: 'nascent_soul_early',
+            setAct: 'act5',
+            addTags: extraTags,
+            setFlags: { nascent_trib_outcome: res },
+            tribulationUpdate: {
+              recordGrade: { gate: 'nascent_soul', grade: res },
+              clearAfterRecord: true,
+            },
+            logSummary:
+              res === 'flawless'
+                ? '心境澄明无瑕渡过三阶元婴天劫，终成【元婴初期】老祖！'
+                : res === 'scarred'
+                ? '带伤险渡三阶元婴天劫，虽损几分元气终证【元婴初期】。'
+                : '平稳渡过三阶元婴天劫，闭关稳境踏入【元婴初期】！',
+          };
+        },
+        outcome: [
+          (s) => {
+            const out = s.flags.nascent_trib_outcome;
+            if (out === 'fatal') {
+              return '雷云余威反扑紫府，初生元婴未能凝形便已消散，绝巅徒留焦石冷风。';
+            }
+            if (out === 'retreated') {
+              return '你果断收手散去凝婴之势，护着受损经脉退下绝巅雷台。六载疗伤之后性命无虞，蓄足底气便可再度登台。';
+            }
+            if (out === 'flawless') {
+              return `一念澄明，紫府放光！一尊眉目清隽的元婴法身踏霞而生。经${formatNascentSpan(s)}静养稳固法身出关，五百里山河俱归神识，你以无瑕之姿步入【元婴初期】！`;
+            }
+            if (out === 'scarred') {
+              return `雷火余威震伤经脉，你唇角带血死守神魂不散，终究逼出元婴法身！经${formatNascentSpan(s)}静养稳固法身过后，携千载寿元步入九州大局。`;
+            }
+            return `神魂与元气水乳交融，元婴法身安稳落定丹田。经${formatNascentSpan(s)}静养稳固法身之后，你长身出关，迈入寿近千载的【元婴初期】。`;
+          },
+        ],
+        outcomeContinueLabel: (s) => {
+          const out = s.flags.nascent_trib_outcome;
+          if (out === 'fatal') return '道途折戟 · 展卷终局';
+          if (out === 'retreated') return '带伤退关 · 返归别院重整';
+          return '元婴出关 · 启卷五《星潮将起》';
+        },
+        next: (s) => {
+          const out = s.flags.nascent_trib_outcome;
+          if (out === 'fatal') return 'ending_fallen_path';
+          if (out === 'retreated') return 'act4_hub';
+          return 'act5_opening';
+        },
+      },
+      {
+        id: 'nascent_trib3_retreat',
+        label: '察觉神魂与雷势难谐，果断撤阵带伤退关、留得青山再登雷台',
+        subtext: '【留一线生机】耗六载疗伤并略折修为，安稳退回别院重整再战。',
+        visible: (s) => Boolean(s.tribulation && s.tribulation.stability < 48),
+        insightTags: ['带伤退关 · 留一线生机', '耗时六载疗伤', '返回别院重整'],
+        effect: {
+          timeMonths: 72,
+          might: -8,
+          mind: 4,
+          setFlags: { nascent_trib_outcome: 'retreated' },
+          tribulationUpdate: {
+            recordGrade: { gate: 'nascent_soul', grade: 'retreated' },
+            clearAfterRecord: true,
+          },
+          logSummary: '元婴末劫见势不谐，主动散雷带伤退关，静养六载重返别院。',
+        },
+        outcome: [
+          '你不肯拿百载心血去赌一时之险，果断撤去引雷之势护住神魂退下雷台。六载静养后经脉渐复，这一遭亲历天雷反让你摸清了成婴关窍。',
+        ],
+        outcomeContinueLabel: '敛伤下台 · 返归别院重整',
+        bridgeNote: '元婴天劫未竞而带伤退关，六载疗养后气脉渐复，待洞府再修便可重登雷台。',
         next: 'act4_hub',
       },
     ],

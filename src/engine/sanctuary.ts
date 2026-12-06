@@ -27,7 +27,7 @@ export function isSuAct4FarewellStage(state: GameState, cid: CompanionId): boole
     !state.flags.su_zhiwei_immortal_dao &&
     state.act === 'act4' &&
     !isCompanionDeceased(state, 'su_zhiwei') &&
-    getAgeYears(state.ageMonths) >= 88 &&
+    getAgeYears(state.ageMonths) >= 95 &&
     !state.completedThreads.includes('thread_act4_mortal') &&
     !isMajorArcMissed(state, 'act4', 'thread_act4_mortal')
   );
@@ -38,7 +38,7 @@ export function isSuAct5SeniorStage(state: GameState, cid: CompanionId): boolean
     cid === 'su_zhiwei' &&
     !state.flags.su_zhiwei_immortal_dao &&
     !isCompanionDeceased(state, 'su_zhiwei') &&
-    getAgeYears(state.ageMonths) >= 88 &&
+    getAgeYears(state.ageMonths) >= 95 &&
     (state.act === 'act5' ||
       (state.act === 'act4' && !isSuAct4FarewellStage(state, cid)))
   );

@@ -36,6 +36,12 @@ import {
   importSaveJson,
   MAX_IMPORT_SAVE_BYTES,
 } from '../engine/storage';
+import {
+  getCultivationMethodDef,
+  getMethodStage,
+  PAST_LIFE_EMBER_LIST,
+  PAST_LIFE_EMBERS,
+} from '../engine/cultivation';
 import { DrawerTab } from './TopStatusBar';
 import { CavePanel } from './CavePanel';
 import { CompanionSanctuary } from './CompanionSanctuary';
@@ -420,6 +426,32 @@ export const DrawerPanels: React.FC<DrawerPanelsProps> = ({
                       {getDaoHeartSummary(state)}
                     </span>
                   </div>
+                  {(() => {
+                    const methodDef = getCultivationMethodDef(state);
+                    const stage = getMethodStage(state);
+                    const stageCn = ['一', '二', '三', '四'][Math.max(0, stage - 1)] ?? '一';
+                    const emberDef = state.profile.pastLifeEmberId
+                      ? PAST_LIFE_EMBERS[state.profile.pastLifeEmberId]
+                      : undefined;
+                    if (!methodDef && !emberDef) return null;
+                    return (
+                      <div className="overmatch-row">
+                        {methodDef && (
+                          <>
+                            本命功法：
+                            <strong>《{methodDef.name}》</strong>（第{stageCn}重 ·{' '}
+                            {methodDef.stageTitles[stage - 1]}）
+                          </>
+                        )}
+                        {methodDef && emberDef ? ' · ' : ''}
+                        {emberDef && (
+                          <>
+                            前世余烬：<strong>{emberDef.name}</strong>
+                          </>
+                        )}
+                      </div>
+                    );
+                  })()}
                   {state.daoPartnerId &&
                     (isCompanionDeceased(state, state.daoPartnerId) ||
                       isActiveDaoPartner(state, state.daoPartnerId)) && (
@@ -1151,6 +1183,43 @@ export const DrawerPanels: React.FC<DrawerPanelsProps> = ({
                       </div>
                     );
                   })}
+              </div>
+
+              <div className="drawer-section">
+                <h3>
+                  前世余烬 · {PAST_LIFE_EMBER_LIST.filter((e) => e.isUnlocked(meta)).length} /{' '}
+                  {PAST_LIFE_EMBER_LIST.length}
+                </h3>
+                {PAST_LIFE_EMBER_LIST.map((ember) => {
+                  const unlocked = ember.isUnlocked(meta);
+                  if (!unlocked) {
+                    const hideEndingNames =
+                      meta.unlockedEndings.length === 0 &&
+                      ember.id !== 'ember_star_chart' &&
+                      ember.id !== 'ember_hidden_years';
+                    return (
+                      <div className="card-block-compact" key={ember.id}>
+                        <span>未燃余烬</span>
+                        <span>
+                          {hideEndingNames
+                            ? '初通任一终局后显余烬线索'
+                            : ember.unlockHint}
+                        </span>
+                      </div>
+                    );
+                  }
+                  return (
+                    <div className="card-block" key={ember.id}>
+                      <div className="card-block-head">
+                        <strong>【{ember.name}】</strong>
+                        <span className="stance-badge accent">{ember.shortTag}</span>
+                      </div>
+                      <div className="overmatch-row">
+                        {tianjiInsight ? ember.effectSummary : ember.blindDesc}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
 
               <div className="drawer-section">

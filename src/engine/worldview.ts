@@ -1038,7 +1038,7 @@ export function getActTransitionEcho(
     }
     const suAutoPassedInAct5 =
       !state.flags.su_zhiwei_immortal_dao &&
-      getAgeYears(state.ageMonths) >= 95 &&
+      getAgeYears(state.ageMonths) >= 135 &&
       Boolean(state.flags.su_zhiwei_saved_longlife) &&
       !state.flags.act4_mortal_truth_found;
     if (

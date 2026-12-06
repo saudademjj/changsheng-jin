@@ -1,9 +1,21 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ContentRegistry, Gender, PlayerProfile } from '../engine/types';
+import {
+  ContentRegistry,
+  CultivationMethodId,
+  EmberId,
+  Gender,
+  MetaArchive,
+  PlayerProfile,
+} from '../engine/types';
+import {
+  CULTIVATION_METHOD_LIST,
+  getUnlockedEmbers,
+} from '../engine/cultivation';
 import { AppIcon } from './Icon';
 
 interface OpeningWizardProps {
   registry: ContentRegistry;
+  meta?: MetaArchive;
   hasActiveRun?: boolean;
   onCancel: () => void;
   onComplete: (profile: PlayerProfile) => void;
@@ -17,11 +29,12 @@ const DEFAULT_HONORIFICS: Record<Gender, string[]> = {
 
 export const OpeningWizard: React.FC<OpeningWizardProps> = ({
   registry,
+  meta,
   hasActiveRun = false,
   onCancel,
   onComplete,
 }) => {
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [name, setName] = useState('陆云归');
   const [gender, setGender] = useState<Gender>('male');
   const [honorific, setHonorific] = useState('公子');
@@ -30,9 +43,16 @@ export const OpeningWizard: React.FC<OpeningWizardProps> = ({
     'ev_charred_jade',
     'ev_qingzhou_vow',
   ]);
+  const [cultivationMethodId, setCultivationMethodId] =
+    useState<CultivationMethodId>('qingyun_sword');
   const [daoHeartId, setDaoHeartId] = useState(registry.daoHearts[0].id);
+  const [pastLifeEmberId, setPastLifeEmberId] = useState<EmberId | undefined>(
+    undefined
+  );
   const nameInputRef = useRef<HTMLInputElement | null>(null);
   const stepTitleRef = useRef<HTMLHeadingElement | null>(null);
+
+  const unlockedEmbers = meta ? getUnlockedEmbers(meta) : [];
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -77,9 +97,11 @@ export const OpeningWizard: React.FC<OpeningWizardProps> = ({
             ? '姓名与出身'
             : step === 2
             ? '择二桩宿缘'
+            : step === 3
+            ? '定本命功法'
             : '立最初道心'}
         </h1>
-        <span className="wizard-step-count">{step} / 3</span>
+        <span className="wizard-step-count">{step} / 4</span>
       </div>
 
       {step === 1 && (
@@ -201,25 +223,90 @@ export const OpeningWizard: React.FC<OpeningWizardProps> = ({
       )}
 
       {step === 3 && (
-        <div className="option-grid">
-          {registry.daoHearts.map((heart) => {
-            const selected = daoHeartId === heart.id;
-            return (
-              <button
-                key={heart.id}
-                type="button"
-                aria-pressed={selected}
-                className={`option-card ${selected ? 'selected' : ''}`}
-                onClick={() => setDaoHeartId(heart.id)}
-              >
-                <div className="option-card-head">
-                  <span className="option-card-title">{heart.name}</span>
-                  {selected && <AppIcon name="check" />}
+        <div>
+          <div className="wizard-label">择一主修 · 终身不可转修</div>
+          <div className="option-grid">
+            {CULTIVATION_METHOD_LIST.map((method) => {
+              const selected = cultivationMethodId === method.id;
+              return (
+                <button
+                  key={method.id}
+                  type="button"
+                  aria-pressed={selected}
+                  className={`option-card ${selected ? 'selected' : ''}`}
+                  onClick={() => setCultivationMethodId(method.id)}
+                >
+                  <div className="option-card-head">
+                    <span className="option-card-title">《{method.name}》</span>
+                    <span className="option-card-epithet">
+                      {selected ? <AppIcon name="check" /> : method.shortTitle}
+                    </span>
+                  </div>
+                  <div className="option-card-body">{method.summary}</div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {step === 4 && (
+        <div>
+          <div className="option-grid">
+            {registry.daoHearts.map((heart) => {
+              const selected = daoHeartId === heart.id;
+              return (
+                <button
+                  key={heart.id}
+                  type="button"
+                  aria-pressed={selected}
+                  className={`option-card ${selected ? 'selected' : ''}`}
+                  onClick={() => setDaoHeartId(heart.id)}
+                >
+                  <div className="option-card-head">
+                    <span className="option-card-title">{heart.name}</span>
+                    {selected && <AppIcon name="check" />}
+                  </div>
+                  <div className="option-card-body">{heart.desc}</div>
+                </button>
+              );
+            })}
+          </div>
+
+          {unlockedEmbers.length > 0 && (
+            <div className="wizard-form-row">
+              <span className="wizard-label">前世余烬（至多择一）</span>
+              <div className="pill-group">
+                <button
+                  type="button"
+                  aria-pressed={pastLifeEmberId === undefined}
+                  className={`select-pill ${pastLifeEmberId === undefined ? 'selected' : ''}`}
+                  onClick={() => setPastLifeEmberId(undefined)}
+                >
+                  素身轮回
+                </button>
+                {unlockedEmbers.map((ember) => {
+                  const selected = pastLifeEmberId === ember.id;
+                  return (
+                    <button
+                      key={ember.id}
+                      type="button"
+                      aria-pressed={selected}
+                      className={`select-pill ${selected ? 'selected' : ''}`}
+                      onClick={() => setPastLifeEmberId(ember.id)}
+                    >
+                      {ember.name}
+                    </button>
+                  );
+                })}
+              </div>
+              {pastLifeEmberId && (
+                <div className="ember-preview-line">
+                  {unlockedEmbers.find((e) => e.id === pastLifeEmberId)?.blindDesc}
                 </div>
-                <div className="option-card-body">{heart.desc}</div>
-              </button>
-            );
-          })}
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -227,13 +314,17 @@ export const OpeningWizard: React.FC<OpeningWizardProps> = ({
         <button
           type="button"
           className="ghost-btn"
-          onClick={() => (step === 1 ? onCancel() : setStep((s) => (s - 1) as 1 | 2))}
+          onClick={() =>
+            step === 1
+              ? onCancel()
+              : setStep((s) => (s - 1) as 1 | 2 | 3)
+          }
         >
           <AppIcon name="arrowLeft" />
           <span>{step === 1 ? '返回封面' : '上一步'}</span>
         </button>
 
-        {step < 3 ? (
+        {step < 4 ? (
           <button
             type="button"
             className="primary-btn"
@@ -241,7 +332,7 @@ export const OpeningWizard: React.FC<OpeningWizardProps> = ({
               (step === 1 && name.trim().length === 0) ||
               (step === 2 && openingEventIds.length !== 2)
             }
-            onClick={() => setStep((s) => (s + 1) as 2 | 3)}
+            onClick={() => setStep((s) => (s + 1) as 2 | 3 | 4)}
           >
             <span>下一步</span>
             <AppIcon name="arrowRight" />
@@ -259,6 +350,8 @@ export const OpeningWizard: React.FC<OpeningWizardProps> = ({
                 originId,
                 openingEventIds,
                 daoHeartId,
+                cultivationMethodId,
+                ...(pastLifeEmberId ? { pastLifeEmberId } : {}),
               })
             }
           >

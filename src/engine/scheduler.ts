@@ -28,8 +28,14 @@ import {
   MAX_MAJOR_ARCS_PER_ACT,
 } from './systems';
 import { canCommitBond, canTriggerMilestone1 } from './sanctuary';
+import {
+  CULTIVATION_METHODS,
+  PAST_LIFE_EMBERS,
+  TRIBULATION_GATE_NAMES,
+  TRIBULATION_GRADE_LABELS,
+} from './cultivation';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 function makeEmptyCompanions(): Record<CompanionId, CompanionRuntimeState> {
   return {
@@ -105,6 +111,17 @@ export function applyEffect(
       alchemyCount: state.cave?.alchemyCount ?? 0,
       relicNurtures: { ...(state.cave?.relicNurtures ?? {}) },
     },
+    cultivation: state.cultivation
+      ? { ...state.cultivation }
+      : state.profile.cultivationMethodId
+      ? { methodId: state.profile.cultivationMethodId, stage: 1 }
+      : undefined,
+    tribulation: state.tribulation
+      ? { ...state.tribulation, notes: [...state.tribulation.notes] }
+      : undefined,
+    breakthroughGrades: state.breakthroughGrades
+      ? { ...state.breakthroughGrades }
+      : undefined,
     historyLog: [...state.historyLog],
     recentNotices: [],
   };
@@ -309,20 +326,20 @@ export function applyEffect(
     if (timeRes.notice) notices.unshift(timeRes.notice);
   }
 
-  // 伴侣状态更新（与 systems.ts 中 isSuZhiweiDeceased 寿限推演严格一致：青囊证道同行数百载 / 服露105岁 / 沉疴42岁 / 常态78岁）
+  // 伴侣状态更新（与 systems.ts 中 isSuZhiweiDeceased 寿限推演严格一致：青囊证道同行数百载 / 服露135岁 / 沉疴58岁 / 常态78岁）
   const suWasDeceased = isCompanionDeceased(state, 'su_zhiwei');
   const maxSuDeathOffset = next.flags.su_zhiwei_saved_longlife
-    ? 89
+    ? 119
     : next.flags.su_zhiwei_fading
-    ? 26
+    ? 42
     : 62;
   const maxSuDeathYear = START_YEAR + maxSuDeathOffset;
 
-  // 凡医延寿线（未开启青囊证道医道长生）年满九十五且未赴卷四槐阴送别者，在跨入卷五瞬间即时结算辞世态
+  // 凡医延寿线（未开启青囊证道医道长生）年满一百三十五且未赴卷四槐阴送别者，在跨入卷五瞬间即时结算辞世态
   if (
     effect.setAct === 'act5' &&
     !next.flags.su_zhiwei_immortal_dao &&
-    getAgeYears(next.ageMonths) >= 95 &&
+    getAgeYears(next.ageMonths) >= 135 &&
     next.flags.su_zhiwei_saved_longlife &&
     !next.flags.act4_mortal_truth_found &&
     !next.flags.su_zhiwei_passed &&
@@ -331,7 +348,7 @@ export function applyEffect(
     next.flags.su_zhiwei_passed = true;
     next.flags.su_auto_passed_act5_opening = true;
     if (next.companions.su_zhiwei.met) {
-      const deathYear = Math.min(next.year, START_YEAR + 89);
+      const deathYear = Math.min(next.year, START_YEAR + 119);
       const autoChronicle =
         '你于卷四错过槐阴末面，待元婴出关时，她已于槐阴药庐安然辞世，余灯与《青囊医典》交由阿芸一脉续燃。';
       const entry = `长明${deathYear}年 · ${autoChronicle}`;
@@ -533,6 +550,51 @@ export function applyEffect(
     }
   }
 
+  if (effect.tribulationUpdate === null) {
+    next.tribulation = undefined;
+  } else if (effect.tribulationUpdate) {
+    const tu = effect.tribulationUpdate;
+    if (tu.start) {
+      next.tribulation = {
+        gate: tu.start.gate,
+        step: 1,
+        totalSteps: tu.start.totalSteps,
+        stability: tu.start.initialStability,
+        approach: tu.start.approach,
+        notes: tu.start.note ? [tu.start.note] : [],
+      };
+    }
+    if (next.tribulation) {
+      if (tu.advanceStep !== undefined) {
+        next.tribulation.step = Math.max(
+          1,
+          Math.min(next.tribulation.totalSteps, tu.advanceStep)
+        );
+      }
+      if (tu.stabilityDelta) {
+        next.tribulation.stability = Math.max(
+          0,
+          Math.min(120, next.tribulation.stability + tu.stabilityDelta)
+        );
+      }
+      if (tu.note) {
+        next.tribulation.notes.push(tu.note);
+      }
+    }
+    if (tu.recordGrade) {
+      next.breakthroughGrades = {
+        ...(next.breakthroughGrades ?? {}),
+        [tu.recordGrade.gate]: tu.recordGrade.grade,
+      };
+      notices.push(
+        `${TRIBULATION_GATE_NAMES[tu.recordGrade.gate]}评定：【${TRIBULATION_GRADE_LABELS[tu.recordGrade.grade]}】`
+      );
+    }
+    if (tu.clearAfterRecord) {
+      next.tribulation = undefined;
+    }
+  }
+
   if (effect.notice) {
     if (Array.isArray(effect.notice)) {
       notices.push(...effect.notice.map((n) => interpolateText(n, next)));
@@ -603,6 +665,10 @@ export function createInitialState(
       alchemyCount: 0,
       relicNurtures: {},
     },
+    cultivation: profile.cultivationMethodId
+      ? { methodId: profile.cultivationMethodId, stage: 1 }
+      : { stage: 1, legacyPendingPick: true },
+    breakthroughGrades: {},
     companions: makeEmptyCompanions(),
     actMajorArcs: {},
     act: 'act1',
@@ -635,6 +701,73 @@ export function createInitialState(
     const ev = registry.openingEvents.find((e) => e.id === evId);
     if (ev) {
       state = applyEffect(state, ev.effect, registry, `开局奇遇·${ev.name}`).state;
+    }
+  }
+
+  // 应用终身本命功法初阶底蕴（旧测试未传 cultivationMethodId 时保持零改动）
+  if (profile.cultivationMethodId && CULTIVATION_METHODS[profile.cultivationMethodId]) {
+    const methodDef = CULTIVATION_METHODS[profile.cultivationMethodId];
+    if (profile.cultivationMethodId === 'ancient_hide') {
+      state = applyEffect(
+        state,
+        {
+          lifespanBonus: 6,
+          mind: 2,
+          logSummary: `择定终身本命功法《${methodDef.name}》，初修龟息养神，寿元底蕴略厚。`,
+        },
+        registry,
+        `本命功法·${methodDef.name}`
+      ).state;
+    } else {
+      state.historyLog.push({
+        year: state.year,
+        season: getSeason(state.seasonIndex),
+        ageYears: getAgeYears(state.ageMonths),
+        title: `本命功法·${methodDef.name}`,
+        summary: `择定终身主修《${methodDef.name}》（${methodDef.shortTitle}），立下百载道基。`,
+      });
+    }
+  }
+
+  // 应用二周目「前世余烬」轻传承（至多 1 枚，默认素身轮回零加成）
+  if (profile.pastLifeEmberId && PAST_LIFE_EMBERS[profile.pastLifeEmberId]) {
+    const ember = PAST_LIFE_EMBERS[profile.pastLifeEmberId];
+    const emberEffects: Record<string, ChoiceEffect> = {
+      ember_star_sword: {
+        might: 4,
+        setFlags: { ember_star_sword_active: true },
+        logSummary: '携前世余烬【星剑宿痕】入世，掌心犹存一缕星河剑鸣。',
+      },
+      ember_merchant_ledger: {
+        spiritStones: 50,
+        setFlags: { ember_merchant_ledger_active: true },
+        logSummary: '携前世余烬【百宝旧账】入世，随身余资与辨货眼力更胜寻常。',
+      },
+      ember_apricot_hearth: {
+        grantMarketGoods: [{ goodId: 'qingxin_herb', qty: 1, unitCost: 40 }],
+        setFlags: { ember_apricot_warmth: true },
+        logSummary: '携前世余烬【杏林余温】入世，行囊自生淡淡桂花药香。',
+      },
+      ember_star_chart: {
+        mind: 6,
+        setFlags: { ember_star_sense: true },
+        logSummary: '携前世余烬【星图宿忆】入世，灵台澄明且对星灰异象隐有感应。',
+      },
+      ember_ancient_jade: {
+        mind: 3,
+        setFlags: { ember_jade_resonance: true },
+        logSummary: '携前世余烬【古玉先鸣】入世，对前朝古玉与剑意格外亲和。',
+      },
+      ember_hidden_years: {
+        lifespanBonus: 5,
+        mind: 4,
+        setFlags: { ember_hidden_years_active: true },
+        logSummary: '携前世余烬【藏息余年】入世，呼吸绵长，天生多五载寿元底气。',
+      },
+    };
+    const ef = emberEffects[ember.id];
+    if (ef) {
+      state = applyEffect(state, ef, registry, `前世余烬·${ember.name}`).state;
     }
   }
 
@@ -998,6 +1131,7 @@ export function advanceChoice(
       ageMonths: finalAgeMonths,
       year: finalYear,
       seasonIndex: finalSeasonIndex,
+      tribulation: undefined,
       recentNotices: finalNotices.filter(
         (n) => !n.startsWith('【仙缘契机】') && !n.startsWith('【结契契机】')
       ),
@@ -1014,6 +1148,7 @@ export function advanceChoice(
   if (finalScene.isEndingTrigger) {
     nextState = {
       ...nextState,
+      tribulation: undefined,
       recentNotices: nextState.recentNotices.filter(
         (n) => !n.startsWith('【仙缘契机】') && !n.startsWith('【结契契机】')
       ),
