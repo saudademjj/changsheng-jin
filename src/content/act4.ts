@@ -905,6 +905,7 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
         id: 'a4_comm_beast',
         label: '揭榜独闯黑水泽，斩杀盘踞灵眼的化形妖蛟',
         subtext: '耗时五载，稳获 420 灵石，修为逾 95 则独吞全额妖丹赏银（520 灵石）。',
+        blindSubtext: '耗时五载，稳获 420 灵石；若修为足够深厚，更可独吞全额妖丹赏银（520 灵石）。',
         requirement: {
           maxUsesInAct: {
             key: 'commission',
@@ -2745,6 +2746,7 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
           lockReason: '驾驭太阴育婴莲须心境定力 ≥ 125',
         },
         subtext: '正统丹宝途径：消耗【太阴育婴莲】且须心境 ≥ 125，稳固起势迎战三阶元婴天雷。',
+        blindSubtext: '正统丹宝途径：消耗【太阴育婴莲】且须心境足够沉稳，稳固起势迎战三阶元婴天雷。',
         insightTags: ['正统丹宝', '消耗【太阴育婴莲】', '启三阶元婴天劫'],
         effect: (s): ChoiceEffect => {
           const retreatMonths = nascentRetreatMonths(300);
@@ -2932,6 +2934,7 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
           },
         },
         subtext: '商道/阵道专属：须握有【九州灵脉契】或具备商名/客卿/心境≥145 阵理方可布阵泄雷。',
+        blindSubtext: '商道/阵道专属：须握有【九州灵脉契】，或具备商名/客卿身份，或以沉稳心境通晓阵理，方可布阵泄雷。',
         insightTags: ['商道/阵道专属', '消耗巨额灵石', '启三阶元婴天劫'],
         effect: (s): ChoiceEffect => {
           const hasDeed = s.relics.includes('spirit_vein_deed');
@@ -2974,6 +2977,12 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
           s.alignment.righteous <= -15 || s.tags.includes('demonic_sovereign'),
         subtext: (s) =>
           `【极险】以霸道煞气生吞九霄紫雷，若心境不足 145（当前 ${s.mind}），必遭雷火与心魔反噬陨落。`,
+        blindSubtext: (s) =>
+          `【极险】以霸道煞气生吞九霄紫雷。${
+            s.mind >= 145
+              ? '以你眼下的心境，尚能镇住雷火与心魔。'
+              : '你眼下心境不稳，必遭雷火与心魔反噬陨落。'
+          }`,
         insightTags: (s) => [
           '玄渊霸道专属',
           `需心境≥145（当前 ${s.mind}）`,
@@ -3035,6 +3044,17 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
         subtext: (s) => {
           const req = s.flags.read_thunder_notes ? 325 : 340;
           return `零消耗硬冲：修为与心境满 500 起势稳健，${req} 至 499 须带伤强渡，低于 ${req} 则碎丹身陨（当前 ${s.might + s.mind}）。`;
+        },
+        blindSubtext: (s) => {
+          const req = s.flags.read_thunder_notes ? 325 : 340;
+          const total = s.might + s.mind;
+          return `零消耗硬冲：${
+            total >= 500
+              ? '以你眼下的修为与心境，起势可保稳健。'
+              : total >= req
+              ? '你眼下底蕴只够带伤强渡，凶险未卜。'
+              : '你眼下底蕴尚浅，贸然强冲必致碎丹身陨。'
+          }`;
         },
         insightTags: (s) => {
           const req = s.flags.read_thunder_notes ? 325 : 340;

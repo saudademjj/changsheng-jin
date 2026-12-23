@@ -307,6 +307,8 @@ export interface ChoiceDefinition {
   category?: ChoiceCategory;
   label: string | ((state: GameState) => string);
   subtext?: string | ((state: GameState) => string);
+  /** 闭关模式（推演关闭）下替代 subtext 的说明：不露属性门槛与当前数值，只给定性提示 */
+  blindSubtext?: string | ((state: GameState) => string);
   insightTags?: string[] | ((state: GameState) => string[]);
   visible?: (state: GameState) => boolean;
   requirement?: ChoiceRequirement;

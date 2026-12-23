@@ -864,7 +864,8 @@ export function evaluateChoiceRequirement(
 export function getResolvedChoices(
   state: GameState,
   scene: SceneDefinition,
-  registry: ContentRegistry
+  registry: ContentRegistry,
+  tianjiInsight = true
 ): ResolvedChoice[] {
   const result: ResolvedChoice[] = [];
   for (const choice of scene.choices) {
@@ -878,7 +879,10 @@ export function getResolvedChoices(
       id: choice.id,
       category: choice.category,
       label: resolveTextValue(choice.label, state) ?? '',
-      subtext: resolveTextValue(choice.subtext, state),
+      subtext: resolveTextValue(
+        tianjiInsight ? choice.subtext : choice.blindSubtext ?? choice.subtext,
+        state
+      ),
       insightTags: resolvedInsightTags,
       locked,
       lockReason,
