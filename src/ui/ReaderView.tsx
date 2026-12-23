@@ -104,8 +104,8 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   const title = resolveTextValue(scene.title, state) ?? scene.title;
   const location = resolveTextValue(scene.location, state);
   const choices = useMemo(
-    () => getResolvedChoices(state, scene, registry),
-    [state, scene, registry]
+    () => getResolvedChoices(state, scene, registry, tianjiInsight),
+    [state, scene, registry, tianjiInsight]
   );
 
   const isGroupedHub = scene.isHub && choices.some((c) => c.category);

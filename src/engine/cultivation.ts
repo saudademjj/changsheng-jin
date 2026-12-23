@@ -342,19 +342,41 @@ export interface ChronicleTimelineItem {
   highlight?: boolean;
 }
 
+/** 编年轴必录大事：故人生死、结契与重塑真身 */
+const CHRONICLE_BOND_PATTERN =
+  /辞世|已逝|最后一程|道侣之契|生死挚交。|重塑真身|硬凝真身|救活|救回|悟通【青囊证道】/;
+
+/** 编年轴必录大事：踏入新的大境界（小阶叩关与渡劫中途不计） */
+const CHRONICLE_REALM_PATTERN = /【(?:筑基初期|金丹初期|元婴初期|化神问道)】|合道成功/;
+
+/** 编年轴必录大事：各卷大局的落定场景 */
+export const CHRONICLE_MAJOR_ARC_TITLES: readonly string[] = [
+  '飞升碑背',
+  '坊市翻盘夜',
+  '杏林疫火',
+  '白发与长生',
+  '长明元年远航',
+  '秘阁破枷',
+  '仁商与旧债',
+  '青囊传灯',
+  '千年养魂木',
+  '第五代之约',
+  '古潭塑骨',
+  '以商立序',
+  '青州古碑',
+  '九州群雄会',
+  '风雪长谈',
+];
+
+/** 编年轴的期望条数：大事不足此数时，才以寻常行迹补足 */
+const CHRONICLE_TARGET_LENGTH = 14;
+
 export function buildChronicleTimeline(
   state: GameState,
   registry: ContentRegistry
 ): ChronicleTimelineItem[] {
-  const items: ChronicleTimelineItem[] = [];
+  const entries: Array<{ item: ChronicleTimelineItem; isMajor: boolean }> = [];
   const seenKey = new Set<string>();
-
-  const pushUnique = (item: ChronicleTimelineItem) => {
-    const k = `${item.year}|${item.title}|${item.summary.slice(0, 18)}`;
-    if (seenKey.has(k)) return;
-    seenKey.add(k);
-    items.push(item);
-  };
 
   // 从历史记录筛选核心里程碑（破境、大势、故人、丹成、启程），保证终局编年清晰不冗长
   const milestonePattern =
@@ -362,53 +384,60 @@ export function buildChronicleTimeline(
 
   for (let idx = 0; idx < state.historyLog.length; idx++) {
     const entry = state.historyLog[idx];
+    const text = `${entry.title} ${entry.summary}`;
     const isFirst = idx === 0;
     const isLast = idx === state.historyLog.length - 1;
-    const isMilestone =
-      isFirst ||
-      isLast ||
-      milestonePattern.test(entry.title) ||
-      milestonePattern.test(entry.summary);
-    if (!isMilestone) continue;
+    const isBond = CHRONICLE_BOND_PATTERN.test(entry.summary);
+    const isMajorRealm = CHRONICLE_REALM_PATTERN.test(entry.summary);
+    const isMajorArc = CHRONICLE_MAJOR_ARC_TITLES.includes(entry.title);
+    const isMajor = isFirst || isLast || isBond || isMajorRealm || isMajorArc;
+    if (!isMajor && !milestonePattern.test(text)) continue;
+
+    const key = `${entry.year}|${entry.title}|${entry.summary.slice(0, 18)}`;
+    if (seenKey.has(key)) continue;
+    seenKey.add(key);
 
     let tag = '行迹';
     let highlight = false;
     if (isFirst) {
       tag = '启程';
       highlight = true;
-    } else if (/筑基|金丹|元婴|化神|渡劫|叩关/.test(entry.title + entry.summary)) {
-      tag = '破境';
-      highlight = true;
-    } else if (/青囊证道|结契|重塑|辞世/.test(entry.title + entry.summary)) {
+    } else if (isBond) {
       tag = '故人';
       highlight = true;
-    } else if (/星海|天门|秘闻|公契/.test(entry.title + entry.summary)) {
+    } else if (isMajorArc) {
+      tag = '大局';
+      highlight = true;
+    } else if (/筑基|金丹|元婴|化神|渡劫|叩关/.test(text)) {
+      tag = '破境';
+      highlight = true;
+    } else if (/青囊证道|重塑/.test(text)) {
+      tag = '故人';
+      highlight = true;
+    } else if (/星海|天门|秘闻|公契/.test(text)) {
       tag = '大局';
     }
 
-    pushUnique({
-      id: `hist_${idx}`,
-      year: entry.year,
-      season: entry.season,
-      ageYears: entry.ageYears,
-      tag,
-      title: entry.title,
-      summary: entry.summary,
-      highlight,
+    entries.push({
+      item: {
+        id: `hist_${idx}`,
+        year: entry.year,
+        season: entry.season,
+        ageYears: entry.ageYears,
+        tag,
+        title: entry.title,
+        summary: entry.summary,
+        highlight,
+      },
+      isMajor,
     });
   }
 
-  // 若节点过多，保留首尾及高光节点，最多展示 14 条保持极简呼吸感
-  let trimmed = [...items];
-  if (trimmed.length > 14) {
-    const first = trimmed[0];
-    const last = trimmed[trimmed.length - 1];
-    const middleHighlights = trimmed.slice(1, -1).filter((i) => i.highlight);
-    const middleRest = trimmed.slice(1, -1).filter((i) => !i.highlight);
-    const picked = [...middleHighlights, ...middleRest].slice(0, 12);
-    picked.sort((a, b) => a.year - b.year || a.ageYears - b.ageYears);
-    trimmed = [first, ...picked, last];
-  }
+  // 大事全数收录，寻常行迹只用来补足余下条数，免得后期大事被早年琐事挤掉
+  let minorRoom = CHRONICLE_TARGET_LENGTH - entries.filter((e) => e.isMajor).length;
+  const trimmed = entries
+    .filter((e) => e.isMajor || minorRoom-- > 0)
+    .map((e) => e.item);
 
   // 追加终局落笔节点
   const endingDef = state.endingId ? registry.endings[state.endingId] : undefined;

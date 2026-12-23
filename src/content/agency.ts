@@ -1039,12 +1039,13 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
         if (
           s.act === 'act2' &&
           (Boolean(s.flags.su_zhiwei_fading) ||
+            isMajorArcMissed(s, 'act2', 'thread_qingzhou_plague') ||
             (Boolean(s.flags.plague_arc_step1) &&
               s.activeThreads.includes('thread_qingzhou_plague')))
         ) {
           return '竹门半掩，屋内药炉小火微温。苏知微披着厚棉袄靠在榻边调息，见你来时唇边只牵起一丝倦意浅笑：“身子尚虚，招待不周，坐下喝杯温水罢。”';
         }
-        if (repeatVisit) {
+        if (repeatVisit && yrs < 1) {
           return '推开竹门时药碾刚停，苏知微抬头见又是你，眼角弯起一分：“才隔几月便又登门，可是近日吐纳太急了？坐下罢，我刚煮了一壶陈皮姜汤。”';
         }
         return yrs >= 1
@@ -1426,14 +1427,17 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
           return '你按着暗市打听来的门路敲开了百宝斋后门。二楼玄衣少东家谢无咎上下打量你一番，摇扇含笑：“面生得很，胆子倒不小。坐罢，既然敢进我百宝斋的门，说说想谈什么买卖？”';
         }
         const repeatVisit = (s.actionUses[`${s.act}:visit_xie`] ?? 0) > 0;
+        const yrs = yearsSinceAgeMonths(s.ageMonths, s.companions.xie_wujiu.lastSeenAgeMonths);
+        const revisitGap =
+          yrs >= 1 ? `一别${toChineseYearNumber(yrs)}载又登门` : '才隔一阵便又登门';
         if (s.act === 'act4' && Boolean(s.flags.act4_chamber_collapsed)) {
           return repeatVisit
-            ? '再进百宝总号暗楼，谢无咎连茶杯都已替你倒好，指着墙上新换的九州行价图笑道：“才隔一阵便又登门，看来{{name}}手头又攒下新筹码了？”'
+            ? `再进百宝总号暗楼，谢无咎连茶杯都已替你倒好，指着墙上新换的九州行价图笑道：“${revisitGap}，看来{{name}}手头又攒下新筹码了？”`
             : '总号暗楼里堆满九州各路矿报与新换的契印。谢无咎合上玄铁算盘，替你推过一盏浓茶笑道：“天机商行那些囤矿截信的激进执事一倒，九州矿账总算清爽了大半，兄长旧账也算有了交代。金丹真人驾临，今日不谈蝇头小利，说说哪条商路合你胃口？”';
         }
         if (s.act === 'act4') {
           return repeatVisit
-            ? '再进暗楼，谢无咎连茶杯都已替你倒好，指着墙上新换的九州行价图笑道：“才隔一阵便又登门，看来{{name}}手头又攒下新筹码了？”'
+            ? `再进暗楼，谢无咎连茶杯都已替你倒好，指着墙上新换的九州行价图笑道：“${revisitGap}，看来{{name}}手头又攒下新筹码了？”`
             : '暗楼里堆满九州各路矿报与银票存根。谢无咎合上玄铁算盘，替你推过一盏浓茶笑道：“金丹真人驾临，今日咱们不谈蝇头小利，说说看，哪条灵矿与商路合你胃口？”';
         }
         if (s.act === 'act3') {
@@ -1442,7 +1446,9 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
             : '分号管事熟门熟路引你进了暗楼。谢无咎正对着九州舆图拨弄算珠，见你推门便扬扇一笑：“筑基真人赏光，正巧我手里压着两笔青州急单，坐下喝茶慢慢拆。”';
         }
         if (repeatVisit) {
-          return '谢无咎瞥见你再次登楼，合拢鎏金算盘失笑：“这才几天工夫又来敲我茶壶？也罢，跟熟客谈买卖从来最痛快。”';
+          return `谢无咎瞥见你再次登楼，合拢鎏金算盘失笑：“${
+            yrs >= 1 ? `一别${toChineseYearNumber(yrs)}载，总算又来敲我茶壶了？` : '这才几天工夫又来敲我茶壶？'
+          }也罢，跟熟客谈买卖从来最痛快。”`;
         }
         return '伙计熟门熟路引你上了二楼。谢无咎正拨弄着一只鎏金小算盘，见你推门便合上账本笑起来：“稀客稀客，{{honorific}}今日登门，是来买消息、拉生意，还是单纯蹭我一壶好茶？”';
       },

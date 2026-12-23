@@ -537,13 +537,14 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
           }
           return readiness.length > 0
             ? `当前筹备：${readiness.join(' · ')}。你随时可拍板闭关破境。`
-            : '破境凶险，建议先备妥筑基丹与阵盘，或具备商道/心境≥55且攒足二百二十灵石后再入关。';
+            : '破境凶险，建议先备妥筑基丹与阵盘，或通晓商道阵理且攒足二百二十灵石后再入关。';
         },
         visible: (s) => s.actBeat >= 3 || s.completedThreads.length >= 2 || s.might >= 38,
         insightTags: (s) => [
           '筑基破境关口',
           `当前修为+心境 ${s.might + s.mind}`,
           '无丹硬冲≥95（稳渡≥145）',
+          '布阵须商道身份或心境≥55',
         ],
         next: 'act2_foundation_gate',
       },
@@ -703,7 +704,7 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
               ? '你将初入炼气时瞥见的九霄星芒落灰与暗市残烬丹上的灰白微尘和盘托出。沈清霜听罢指节微紧，霜剑归鞘，发出一声清越寒鸣：“……原来不止青云宗。难怪保守长老宁可封禁后山古碑，也不肯让年轻弟子追问飞升旧事。”'
               : '你将初入炼气时瞥见的九霄星芒落灰与青岚坊市诸多劣丹怪闻和盘托出。沈清霜听罢指节微紧，霜剑归鞘，发出一声清越寒鸣：“……原来不止青云宗。难怪保守长老宁可封禁后山古碑，也不肯让年轻弟子追问飞升旧事。”';
           },
-          '松影落在她肩头。她声线放缓：“执法堂耳目太多，今夜不可妄动。待下一个月晦之夜，我们在后山飞升崖外会合。”临别她顺手点拨了两处运剑滞涩。你气海豁然一通，境界顺势再进一层。',
+          '松影落在她肩头。她声线放缓：“执法堂耳目太多，眼下不可妄动。待风声松懈，再择一个月晦之夜，我们在后山飞升崖外会合。”临别她顺手点拨了两处运剑滞涩。你气海豁然一通，境界顺势再进一层。',
         ],
         outcomeContinueLabel: '辞别寒松林 · 静候月晦之约',
         bridgeNote: '与沈清霜在寒松林定下月晦夜探飞升碑之约后，山中巡逻明显比往日森严。',
@@ -2079,6 +2080,10 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
           s.tags.includes('blood_pill_tainted')
             ? '需心境 ≥ 55 以压下早年残烬丹留下的燥热暗伤；成功后铸就【无瑕道基】，大增后续底蕴。'
             : '需心境 ≥ 42 方能驾驭上品丹力；成功后铸就【无瑕道基】，大增后续底蕴。',
+        blindSubtext: (s) =>
+          s.tags.includes('blood_pill_tainted')
+            ? '须有格外沉稳的心境压下早年残烬丹留下的燥热暗伤；成功后铸就【无瑕道基】，大增后续底蕴。'
+            : '须心境沉稳方能驾驭上品丹力；成功后铸就【无瑕道基】，大增后续底蕴。',
         visible: (s) => s.relics.includes('foundation_pill'),
         requirement: {
           custom: (s) => {
@@ -2123,6 +2128,7 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
             ? '以【残缺聚灵阵盘】配六十灵石引动灵潮，铸就地脉道基'
             : '凭商道阵理豪掷二百二十灵石布设聚灵大阵，以财力硬铺道基',
         subtext: '阵道/商道专属途径：须持有【残缺聚灵阵盘】，或具备商名/商经/暗市客卿/心境≥55 阵理方可布阵。',
+        blindSubtext: '阵道/商道专属途径：须持有【残缺聚灵阵盘】，或具备商名/商经/暗市客卿身份，或以沉稳心境通晓阵理，方可布阵。',
         visible: (s) =>
           s.relics.includes('broken_gathering_array') ||
           s.tags.includes('merchant_fame') ||
@@ -2180,6 +2186,7 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
         id: 'found_cangming_guard',
         label: '请识海中的苍溟以三千年前剑意护法，行上古剑基古法',
         subtext: '剑道/古魂专属途径：需与苍溟推心知己（好感≥30）且具【剑意雏形】或【古剑之契】；铸就【太古剑基】，极增越阶战力！',
+        blindSubtext: '剑道/古魂专属途径：需与苍溟推心知己且具【剑意雏形】或【古剑之契】；铸就【太古剑基】，极增越阶战力！',
         visible: (s) =>
           s.companions.cang_ming.met &&
           s.companions.cang_ming.stance !== 'estranged' &&
@@ -2238,6 +2245,14 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
         subtext: (s) => {
           const req = s.relics.includes('qingzhou_silver_needle') ? 52 : 62;
           return `【险径速成】须行事不拘常法（正气≤15或已沾残烬伤基）且心境≥${req}（当前 ${s.mind}），否则烈性星灰灼心反噬殒命；强铸【残烬燥基】但惹正道故人忧心。`;
+        },
+        blindSubtext: (s) => {
+          const req = s.relics.includes('qingzhou_silver_needle') ? 52 : 62;
+          const verdict =
+            s.mind >= req
+              ? '以你眼下的心境，尚能压住烈性星灰'
+              : '你眼下心境不稳，强行吞服必遭烈性星灰灼心反噬殒命';
+          return `【险径速成】须行事不拘常法。${verdict}；强铸【残烬燥基】但惹正道故人忧心。`;
         },
         visible: (s) =>
           s.relics.includes('blood_foundation_pill') &&
@@ -2310,6 +2325,16 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
         label: '不假外物丹药，凭一身磨砺出的修为与心境强行破关',
         subtext: (s) =>
           `无丹无阵硬闯天堑：修为与心境满 145 方能稳渡，95 至 144 间须以重伤换生机，不足 95 则气海崩裂殒命（当前 ${s.might + s.mind}）。`,
+        blindSubtext: (s) => {
+          const total = s.might + s.mind;
+          return `无丹无阵硬闯天堑：${
+            total >= 145
+              ? '以你眼下的修为与心境，起势可保稳健。'
+              : total >= 95
+              ? '你眼下底蕴只够勉强一搏，须以重伤换一线生机。'
+              : '你眼下底蕴尚浅，贸然强冲必致气海崩裂殒命。'
+          }`;
+        },
         insightTags: (s) => [
           '零消耗硬冲',
           `稳渡≥145 / 95~144重伤强渡（当前 ${s.might + s.mind}）`,

@@ -12,6 +12,10 @@ import { ReaderView } from '../../ui/ReaderView';
 import { TopStatusBar } from '../../ui/TopStatusBar';
 import { WorldStatusPanel } from '../../ui/WorldStatusPanel';
 import {
+  buildChronicleTimeline,
+  CHRONICLE_MAJOR_ARC_TITLES,
+} from '../cultivation';
+import {
   getCaveAlchemyStatuses,
   performCaveAlchemy,
 } from '../cave';
@@ -20,10 +24,15 @@ import {
   applyEffect,
   commitTransition,
   createInitialState,
+  evaluateChoiceRequirement,
   getResolvedChoices,
 } from '../scheduler';
 import { recalculateMarketPulse } from '../economy';
-import { resolveParagraphs, resolveTextValue } from '../template';
+import {
+  formatLockReasonForMode,
+  resolveParagraphs,
+  resolveTextValue,
+} from '../template';
 import {
   canCommitBond,
   canTriggerMilestone1,
@@ -93,6 +102,7 @@ const ZONE_B_FILE_PREFIXES = ['ui/', 'engine/storage.ts', 'engine/time.ts'];
 
 const ZONE_B_PROP_NAMES = new Set([
   'subtext',
+  'blindSubtext',
   'insightTags',
   'notice',
   'notices',
@@ -2962,6 +2972,252 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
     }
 
     expect(issues).toEqual([]);
+  });
+
+  it('L2A-12 闭关模式选项说明零属性数值：全场景逐项扫描，且定性提示与真实成败判定一致', () => {
+    const base = createInitialState(makeProfile(), CONTENT_REGISTRY);
+    const attr = '(?:修为底蕴|修为|心境定力|心境|好感|情谊|正气|声望|越阶战力)';
+    const leakPatterns = [
+      /当前\s*\d/,
+      /当前(?:修为|心境)/,
+      new RegExp(`${attr}[^，。；、（）【】\\d]{0,6}\\d`),
+      /[≥≤]\s*-?\d/,
+      /\d\s*\/\s*\d/,
+      /%/,
+    ];
+    const issues = new Set<string>();
+    const profiles = [
+      { might: 8, mind: 8, affection: 10 },
+      { might: 60, mind: 60, affection: 40 },
+      { might: 400, mind: 400, affection: 95 },
+    ];
+    for (const scene of Object.values(CONTENT_REGISTRY.scenes)) {
+      for (const p of profiles) {
+        const s = stateForScene(base, scene.act, scene.id);
+        s.might = p.might;
+        s.mind = p.mind;
+        for (const id of Object.keys(s.companions) as CompanionId[]) {
+          s.companions[id] = { ...s.companions[id], met: true, affection: p.affection };
+        }
+        for (const choice of scene.choices) {
+          const hint =
+            resolveTextValue(choice.blindSubtext ?? choice.subtext, s) ?? '';
+          const { lockReason } = evaluateChoiceRequirement(s, choice, CONTENT_REGISTRY);
+          const lock = lockReason ? formatLockReasonForMode(lockReason, false) : '';
+          for (const [kind, text] of [['说明', hint], ['锁定原因', lock]]) {
+            if (leakPatterns.some((re) => re.test(text))) {
+              issues.add(`${scene.id}/${choice.id} 闭关${kind}泄露数值：${text}`);
+            }
+          }
+        }
+      }
+    }
+    expect([...issues]).toEqual([]);
+
+    // 推演开启仍给精确数值，阅读界面须真正按模式切换说明
+    const gate = CONTENT_REGISTRY.scenes.act3_golden_core_gate;
+    const gateState = { ...stateForScene(base, 'act3', gate.id), might: 200, mind: 187 };
+    const renderGate = (tianjiInsight: boolean) =>
+      renderToStaticMarkup(
+        React.createElement(ReaderView, {
+          state: gateState,
+          scene: gate,
+          registry: CONTENT_REGISTRY,
+          tianjiInsight,
+          instantText: true,
+          drawerOpen: false,
+          loadNonce: 0,
+          onSelectChoice: () => {},
+          onCommitTransition: () => {},
+          onUpdateState: () => {},
+        })
+      );
+    expect(renderGate(true)).toContain('当前 387');
+    expect(renderGate(false)).not.toContain('387');
+    expect(renderGate(false)).toContain('起势可保稳健');
+
+    // 定性提示须与 effect 的真实成败一致，不得误导盲玩者送命
+    const riskChoices: Array<[string, string, (s: GameState) => boolean]> = [
+      ['act2_foundation_gate', 'found_blood_pill', (s) => Boolean(s.flags.found_blood_failed)],
+      ['act2_foundation_gate', 'found_bare_force', (s) => Boolean(s.flags.found_bare_failed)],
+      ['act3_golden_core_gate', 'core_blood_demon_shortcut', (s) => Boolean(s.flags.core_blood_failed)],
+      ['act3_golden_core_gate', 'core_bare_force', (s) => Boolean(s.flags.core_bare_failed)],
+      ['act4_nascent_gate', 'nascent_blood_demon', (s) => s.flags.nascent_method === 'blood_demon_fail'],
+      ['act4_nascent_gate', 'nascent_bare_force', (s) => s.flags.nascent_method === 'bare_force_fail'],
+      ['act5_deity_breakthrough', 'deity_pure_will', (s) => Boolean(s.flags.deity_pure_failed)],
+    ];
+    const mismatches: string[] = [];
+    for (const [sceneId, choiceId, failed] of riskChoices) {
+      const scene = CONTENT_REGISTRY.scenes[sceneId];
+      const choice = scene.choices.find((c) => c.id === choiceId)!;
+      const verdicts = new Set<boolean>();
+      for (let mind = 0; mind <= 320; mind += 1) {
+        const s = { ...stateForScene(base, scene.act, sceneId), might: mind, mind };
+        const effect =
+          typeof choice.effect === 'function' ? choice.effect(s) : choice.effect;
+        const dies = failed({ ...s, flags: { ...s.flags, ...effect?.setFlags } } as GameState);
+        const warns = /必致|必遭/.test(resolveTextValue(choice.blindSubtext, s) ?? '');
+        verdicts.add(dies);
+        if (dies !== warns) mismatches.push(`${choiceId} 修为=心境=${mind}: 实际败亡=${dies} 提示败亡=${warns}`);
+      }
+      expect(verdicts.size, `${choiceId} 应同时覆盖成与败`).toBe(2);
+    }
+    expect(mismatches).toEqual([]);
+  });
+
+  it('L2A-13 跨幕因果守卫：结局公契、终局编年、久别寒暄、玄霄旧事与星夜之约', () => {
+    const base = createInitialState(makeProfile(), CONTENT_REGISTRY);
+
+    // 1. 未在卷四与谢无咎共立公契，结局不得凭空立碑
+    const final = stateForScene(base, 'act6', 'act6_final_choice');
+    final.companions.xie_wujiu = {
+      ...final.companions.xie_wujiu,
+      met: true,
+      stance: 'confidant',
+      affection: 60,
+    };
+    const bridge = CONTENT_REGISTRY.endings.ending_sever_sky_bonded;
+    expect(bridge.epilogue(final).join('\n')).not.toContain('与你共立的仁商公契');
+    expect(bridge.epilogue(final).join('\n')).toContain('谢无咎重整九州商路');
+    expect(
+      bridge
+        .epilogue({ ...final, flags: { ...final.flags, act4_chamber_collapsed: true } })
+        .join('\n')
+    ).toContain('与你共立的仁商公契');
+
+    // 2. 编年轴：故人离世、历次大境界与后期大局不得被早年琐事挤掉
+    const sceneTitles = new Set(
+      Object.values(CONTENT_REGISTRY.scenes).map((sc) => sc.title)
+    );
+    for (const title of CHRONICLE_MAJOR_ARC_TITLES) {
+      expect(sceneTitles.has(title), `编年轴大局场景名失效：${title}`).toBe(true);
+    }
+    const log: Array<[number, string, string]> = [
+      [3012, '初临尘世', '以【寒门采药人】出身踏入青岚界域，心怀「护一人周全」。'],
+      [3012, '杏林春雨', '于青州杏林重逢苏知微，获赠杏林银针匣，得知青州城北异症端倪。'],
+      [3014, '闭关引气', '借残缺聚灵阵盘之力仅耗一载便引气入体，一举稳固炼气中期。'],
+      [3015, '问途三岔口', '炼气成道后拜入青云剑宗外门，卷入试剑失踪案与残烬丹暗流。'],
+      [3018, '飞升碑背', '于飞升崖暗拓反文并冷静脱身，与沈清霜结成隐秘同盟。'],
+      [3021, '坊市翻盘夜', '凭死手暗桩反挟天机分号筑基管事，逼出二百四十灵石与【上品筑基丹】。'],
+      [3023, '筑基天堑', '静室吞服【上品筑基丹】闭关一载余，铸就无瑕道基雏形，直面筑基问心劫。'],
+      [3028, '问心幻境', '于筑基问心劫稳守道基，踏入【筑基初期】！'],
+      [3029, '筑基入九州', '筑基五载稳固道基，御剑南下青州府，正式踏入九州大势棋局。'],
+      [3050, '二十载重归', '多年重归青州杏林，卸剑陪伴苏知微小住一载，助其誊清《青囊医典》。'],
+      [3050, '青囊传灯', '伴苏知微走完最后一程，葬之于青州杏树下，携【藏息古印】独行长生。'],
+      [3063, '秘阁破枷', '夜闯云岭仙盟秘阁夺得【长明古剑胚】与【仙盟封脉旧议】。'],
+      [3068, '叩关 · 筑基中期', '于洞府苦修4载，顺遂踏入【筑基中期】，寿元上限达255载。'],
+      [3075, '筑基凝液', '于青州静室水磨潜修六载，灵液沉凝踏入【筑基后期】。'],
+      [3076, '结丹大关', '无丹无阵硬磨灵液聚成无垢丹胚，步入丹火炼劫。'],
+      [3089, '问心定品', '以九州秘闻照彻丹心，三劫皆稳，凝成上品无瑕金丹踏入【金丹初期】！'],
+      [3094, '金丹问九州', '金丹初成出关，潜修五载稳固丹元，正式踏入九州风云棋局。'],
+      [3106, '青州古碑', '于槐阴古村揭开【太古灵潮盛衰碑】生息之理，布阵护村承接守灯遗志。'],
+      [3131, '第五代之约', '于断魂绝渊重建第五代问星同盟，承接古阵遗宝与四代观星暗驿。'],
+      [3140, '雅阁立誓', '与【沈清霜】定下此生唯一道侣之契。'],
+      [3141, '古潭塑骨', '于寒渊古潭以【千年养魂木】助苍溟重塑真身，古剑尊再临九州。'],
+      [3190, '碎丹成婴', '得至交故人结阵护法碎丹引雷，安稳迎向元婴第二劫。'],
+      [3214, '神魂凝婴', '观想九州星图定婴成功，上品无瑕证就【元婴初期】老祖之尊！'],
+      [3219, '星潮将起', '元婴出关目睹九霄星潮，启程谋划归航大局。'],
+      [3249, '九州群雄会', '于天柱残峰群雄会廓清三千年飞升迷雾，合全天门星枢残印。'],
+      [3264, '风雪长谈', '星夜前夕与生死挚友围炉长谈，立下共启两界星路、并肩同行之约。'],
+      [3330, '化神问道', '得道侣挚交护法于问道绝巅引动星潮，迎向九霄罡雷之劫。'],
+      [3360, '问道长明', '以三千年秘闻印证大道，上品无瑕渡过化神大劫踏入【化神问道】！'],
+      [3360, '叩问天门', '携道侣挚交齐燃九州九座归航古阵，重通两界星路。'],
+    ];
+    const ended: GameState = {
+      ...final,
+      year: 3360,
+      endingId: 'ending_sever_sky_bonded',
+      historyLog: log.map(([year, title, summary]) => ({
+        year,
+        season: '冬',
+        ageYears: year - 2996,
+        title,
+        summary,
+      })),
+    };
+    const timeline = buildChronicleTimeline(ended, CONTENT_REGISTRY);
+    const titles = timeline.map((it) => it.title);
+    for (const must of [
+      '初临尘世',
+      '问心幻境',
+      '青囊传灯',
+      '问心定品',
+      '雅阁立誓',
+      '神魂凝婴',
+      '问道长明',
+      '叩问天门',
+      ...log.map(([, title]) => title).filter((title) => CHRONICLE_MAJOR_ARC_TITLES.includes(title)),
+    ]) {
+      expect(titles, `编年轴缺少「${must}」`).toContain(must);
+    }
+    expect(titles).not.toContain('筑基凝液');
+    expect(timeline.find((it) => it.title === '青囊传灯')?.tag).toBe('故人');
+    // 大事不多时，寻常行迹仍补足编年轴
+    const shortLife = buildChronicleTimeline(
+      { ...ended, historyLog: ended.historyLog.slice(0, 9) },
+      CONTENT_REGISTRY
+    );
+    expect(shortLife.map((it) => it.title)).toContain('杏林春雨');
+    const years = timeline.map((it) => it.year);
+    expect(years).toEqual([...years].sort((a, b) => a - b));
+
+    // 3. 同卷再访：隔年不得再说「才隔几月」；瘟疫无人插手时苏知微须是病容
+    const visitText = (sceneId: string, s: GameState) =>
+      resolveParagraphs(CONTENT_REGISTRY.scenes[sceneId].paragraphs, s).join('\n');
+    const revisit = (
+      act: ActId,
+      sceneId: string,
+      companion: 'su_zhiwei' | 'xie_wujiu',
+      actionKey: string,
+      monthsAgo: number
+    ): GameState => {
+      const s = stateForScene(base, act, sceneId);
+      s.actionUses = { ...s.actionUses, [`${act}:${actionKey}`]: 1 };
+      s.companions[companion] = {
+        ...s.companions[companion],
+        met: true,
+        stance: 'confidant',
+        affection: 40,
+        lastSeenAgeMonths: s.ageMonths - monthsAgo,
+      };
+      return s;
+    };
+    const suSoon = visitText('visit_su_zhiwei', revisit('act2', 'visit_su_zhiwei', 'su_zhiwei', 'visit_su', 3));
+    const suLater = visitText('visit_su_zhiwei', revisit('act2', 'visit_su_zhiwei', 'su_zhiwei', 'visit_su', 21));
+    expect(suSoon).toContain('才隔几月');
+    expect(suLater).not.toContain('才隔几月');
+    expect(suLater).toContain('又过了一年');
+    const suIll = revisit('act2', 'visit_su_zhiwei', 'su_zhiwei', 'visit_su', 21);
+    suIll.flags = { ...suIll.flags, missed_thread_qingzhou_plague: true };
+    expect(visitText('visit_su_zhiwei', suIll)).toContain('身子尚虚');
+    for (const [act, soon] of [
+      ['act2', '才几天工夫'],
+      ['act4', '才隔一阵'],
+    ] as Array<[ActId, string]>) {
+      expect(
+        visitText('visit_xie_wujiu', revisit(act, 'visit_xie_wujiu', 'xie_wujiu', 'visit_xie', 3))
+      ).toContain(soon);
+      const later = visitText(
+        'visit_xie_wujiu',
+        revisit(act, 'visit_xie_wujiu', 'xie_wujiu', 'visit_xie', 40)
+      );
+      expect(later).not.toContain(soon);
+      expect(later).toContain('一别三载');
+    }
+
+    // 4. 玄霄送别的始终是同一位师兄；5. 约期不得写死，其后光阴由玩家支配
+    const act56 = ts.sys.readFile(`${SRC_ROOT}/content/act5_6.ts`) ?? '';
+    expect(act56).toContain('亲送师兄登门');
+    expect(act56).not.toContain('亲送恩师登门');
+    const eveStart = act56.indexOf("id: 'act5_arc_final_eve'");
+    const eveEnd = act56.indexOf('\n  act5_action_cultivate: {');
+    expect(eveStart).toBeGreaterThan(0);
+    expect(eveEnd).toBeGreaterThan(eveStart);
+    const eve = act56.slice(eveStart, eveEnd);
+    expect(eve).toContain('来日');
+    expect(eve).not.toMatch(/明日|明朝|明天|最后一夜/);
+    const act2 = ts.sys.readFile(`${SRC_ROOT}/content/act2.ts`) ?? '';
+    expect(act2).not.toContain('下一个月晦之夜');
   });
 });
 

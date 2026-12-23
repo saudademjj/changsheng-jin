@@ -693,6 +693,8 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
           const prog = getInvestigationProgress(s);
           return `须诸般实证齐备（至少 6 卷秘闻，或持【长明三千年星账总录】且 ≥ 4 卷秘闻；当前 ${prog.totalClues} 卷 · ${prog.tierLabel}），方能折服三十余位元婴老祖。`;
         },
+        blindSubtext: (s) =>
+          `须诸般实证齐备（至少六卷秘闻，或持【长明三千年星账总录】且有四卷秘闻；眼下${getInvestigationProgress(s).tierLabel}），方能折服三十余位元婴老祖。`,
         requirement: {
           custom: (s) => {
             const ok =
@@ -821,7 +823,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
               support.push('白玉坛侧，苏知微托起槐阴古碑拓本，道出三千年灵潮低谷将尽、草木温脉即可回春之理');
             }
             const allyLine = support.length > 0 ? `${support.join('。')}。` : '';
-            return `你排众而出，元婴华光直贯苍穹。真元托举之下，${exhibitStr}凌空舒卷，于白玉高坛之上化作十丈星图光幕，字字如铁。${allyLine}台下初时死寂无声，俄而一名苦修四百载的老散修热泪盈眶，仰望苍穹轻叹：“原来历代先辈并未遇难，那些飘落山河的灰白长生烬，竟是彼岸隔着三千年寄回来的家书！”玄霄真人凝望光幕良久，肩头紧绷了百年的寒霜悄然化开，长叹一揖：“三百年前老夫亲送恩师登门却杳无音讯，这才忧愤封脉、恐后辈再蹈覆辙……既知先辈在沧溟星海安好，老夫便不再阻拦，这尊古鼎阵核，便托付给真正能点亮归航古阵之人！”`;
+            return `你排众而出，元婴华光直贯苍穹。真元托举之下，${exhibitStr}凌空舒卷，于白玉高坛之上化作十丈星图光幕，字字如铁。${allyLine}台下初时死寂无声，俄而一名苦修四百载的老散修热泪盈眶，仰望苍穹轻叹：“原来历代先辈并未遇难，那些飘落山河的灰白长生烬，竟是彼岸隔着三千年寄回来的家书！”玄霄真人凝望光幕良久，肩头紧绷了百年的寒霜悄然化开，长叹一揖：“数百年前老夫亲送师兄登门却杳无音讯，这才忧愤封脉、恐后辈再蹈覆辙……既知先辈在沧溟星海安好，老夫便不再阻拦，这尊古鼎阵核，便托付给真正能点亮归航古阵之人！”`;
           },
           (s) =>
             s.flags.act5_summit_completed_seal
@@ -1037,7 +1039,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
     subtitle: '卷五情缘 · 星夜前夕',
     location: '星河雪夜 · 炭炉草庐',
     paragraphs: [
-      '九霄星河下的初雪落得格外温柔。鹅毛大雪混着微暖的星尘洒满青石板，落地竟泛起一星清润银辉。你生起一盆银丝炭火，把长剑横在膝侧，迎来踏入化神之前的最后一夜。',
+      '九霄星河下的初雪落得格外温柔。鹅毛大雪混着微暖的星尘洒满青石板，落地竟泛起一星清润银辉。你生起一盆银丝炭火，把长剑横在膝侧，迎来叩问化神之前的最后一场长谈。',
       {
         when: (s) => isLoyalCompanion(s, 'shen_qingshuang'),
         text: (s) => {
@@ -1050,8 +1052,8 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
             ? '从云岭大议并肩算起'
             : '从当年初见算起';
           const planLine = s.truthClues.includes('clue_gate_weakness')
-            ? '明日星门若开，东侧三座归航古阵的星标我替你稳住。'
-            : '明日星门若开，护持登门剑路的第一阵我替你守住。';
+            ? '来日星门若开，东侧三座归航古阵的星标我替你稳住。'
+            : '来日星门若开，护持登门剑路的第一阵我替你守住。';
           return `戌时刚过，门外传来轻缓叩门声。沈清霜拍去肩头新雪走进来，解下佩剑搁在炉边。漫长春秋未曾在她眉眼留下多少衰老，昔日青云首座的孤峭已化作沉静笃定。她${teaAct}，轻声道：“${originLine}，我们走了${journeySpanNian(s)}。${planLine}”`;
         },
       },
@@ -1065,15 +1067,15 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
       {
         when: (s) => isLoyalCompanion(s, 'cang_ming') && isCangMingReborn(s),
         text: (s) =>
-          `屋檐下，重塑真身的苍溟伸出手指接住一片带星辉的新雪，看着雪花在温热掌心融成水珠，忽地低笑出声。“三千年没觉得${s.seasonIndex === 3 ? '冬天' : '风雪'}这么清爽过了，”他转身坐到火盆对面，眸子里燃着淬火般的剑芒，“长明元年那夜，我送八位师兄弟远赴沧溟星海时说过会守着归航灯。明朝并肩上去，也算对得起这具新骨头。”`,
+          `屋檐下，重塑真身的苍溟伸出手指接住一片带星辉的新雪，看着雪花在温热掌心融成水珠，忽地低笑出声。“三千年没觉得${s.seasonIndex === 3 ? '冬天' : '风雪'}这么清爽过了，”他转身坐到火盆对面，眸子里燃着淬火般的剑芒，“长明元年那夜，我送八位师兄弟远赴沧溟星海时说过会守着归航灯。来日并肩上去，也算对得起这具新骨头。”`,
       },
       {
         when: (s) => isLoyalCompanion(s, 'cang_ming') && !isCangMingReborn(s),
-        text: '焦黑断玉静静躺在油灯旁，温润青光把你的影子拉得很长。苍溟难得没再毒舌嗤笑，只沉声道：“一路从炼气看你走到元婴，你比当年的我更沉得住气。明朝天门洞开，放开手去点亮归航古阵——三千年前的老朋友们，可都在星海那头等着呢。”',
+        text: '焦黑断玉静静躺在油灯旁，温润青光把你的影子拉得很长。苍溟难得没再毒舌嗤笑，只沉声道：“一路从炼气看你走到元婴，你比当年的我更沉得住气。来日天门洞开，放开手去点亮归航古阵——三千年前的老朋友们，可都在星海那头等着呢。”',
       },
       {
         when: (s) => isSuImmortal(s),
-        text: '炭炉另一侧，青囊证道的苏知微正替众人续上新焙的秋桂热茶。清雅药香驱散了雪夜寒意，她笑吟吟望向你：“当年青州城外送你半包干桂花时，从没想过有一日真能陪你走到天门星海之下。明朝无论重燃归航古阵还是唤醒九州灵潮，我都在你身旁。”',
+        text: '炭炉另一侧，青囊证道的苏知微正替众人续上新焙的秋桂热茶。清雅药香驱散了雪夜寒意，她笑吟吟望向你：“当年青州城外送你半包干桂花时，从没想过有一日真能陪你走到天门星海之下。来日无论重燃归航古阵还是唤醒九州灵潮，我都在你身旁。”',
       },
       {
         when: (s) => getPhysicalLoyalAllies(s).length >= 2,
@@ -1087,21 +1089,21 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
           if (hasShen && hasXie && hasRebornCm) {
             const suTail = hasSu ? '一旁的苏知微含笑递过温热的醒酒药茶，满室顿时生出几分久违的人间暖意。' : '';
             return `炭火噼啪一响。沈清霜瞥了一眼谢无咎手里的酒坛，淡声提醒：“${
-              knowsPivot ? '明日要启九座归航古阵，少饮些。' : '明日要直面古天门星潮，少饮些。'
-            }”谢无咎笑叹着将温好的茶盏推过她手边：“沈姑娘放心，我这把老骨头还得留着去星海开分号呢。”对面的苍溟端起粗瓷酒碗哼笑一声：“一个青云丫头，一个市井商贾，倒凑在了一张桌子上。明朝别掉链子，省得星海那帮老家伙笑话。”${suTail}`;
+              knowsPivot ? '来日还要启九座归航古阵，少饮些。' : '来日还要直面古天门星潮，少饮些。'
+            }”谢无咎笑叹着将温好的茶盏推过她手边：“沈姑娘放心，我这把老骨头还得留着去星海开分号呢。”对面的苍溟端起粗瓷酒碗哼笑一声：“一个青云丫头，一个市井商贾，倒凑在了一张桌子上。来日别掉链子，省得星海那帮老家伙笑话。”${suTail}`;
           }
           if (hasShen && hasXie) {
             return `炭火噼啪一响。沈清霜瞥了眼谢无咎手里的酒坛，淡声道：“${
               knowsPivot
-                ? '明日启九座归航古阵容不得半分迟钝，少喝些。'
-                : '明日直面星潮容不得半分迟钝，少喝些。'
-            }”谢无咎失笑，顺手替她添了半盏滚水：“沈姑娘连我喝酒都要管了？放心，我这生意人比谁都稳妥，明天绝不拖你剑势后腿。”`;
+                ? '来日启九座归航古阵容不得半分迟钝，少喝些。'
+                : '来日直面星潮容不得半分迟钝，少喝些。'
+            }”谢无咎失笑，顺手替她添了半盏滚水：“沈姑娘连我喝酒都要管了？放心，我这生意人比谁都稳妥，来日绝不拖你剑势后腿。”`;
           }
           if (hasShen && hasRebornCm) {
             return `苍溟打量着炉边那柄霜剑，唇角微挑：“青云宗这些年没出几个像样货色，你这丫头的剑倒有几分当年老三的寒气。”沈清霜迎上他目光，不卑不亢颔首：“前辈过誉。${
               knowsPivot
-                ? '明日东侧三座古阵，清霜绝不让一道星标失辉。'
-                : '明日迎向天门星潮，清霜绝不退让半寸。'
+                ? '来日东侧三座古阵，清霜绝不让一道星标失辉。'
+                : '来日迎向天门星潮，清霜绝不退让半寸。'
             }”`;
           }
           if (hasSu) {
@@ -1110,8 +1112,8 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
           }
           return `谢无咎麻利替苍溟满上一大碗老酒，摇扇笑道：“长明元年的古剑尊肯屈尊坐进我这俗人酒席，这坛酒怎么也得记在百宝斋头一页账上。”苍溟仰脖饮尽，抹去唇边酒渍冷哼：“少油嘴滑舌。${
             knowsPivot
-              ? '明朝归航阵一开，你这商贾记得把灵石备足了。'
-              : '明朝天门一开，你这商贾记得把灵石备足了。'
+              ? '来日归航阵一开，你这商贾记得把灵石备足了。'
+              : '来日天门一开，你这商贾记得把灵石备足了。'
           }”`;
         },
       },
@@ -1129,7 +1131,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
         text: (s) => {
           const foes = getSnowFoes(s).map(companionDisplayName);
           const figWord = foes.length === 1 ? '一道冷寂身影' : '几道冷寂身影';
-          return `子夜前，院外竹篱忽然停了${figWord}。${formatNameList(foes)}早先递过战帖，今夜如约立在雪地里，隔着一院飞雪静静望向灯光里的你。${journeySpanZai(s)}恩怨走到星门重开这一夜，终究到了清算的时候。`;
+          return `子夜前，院外竹篱忽然停了${figWord}。${formatNameList(foes)}早先递过战帖，今夜如约立在雪地里，隔着一院飞雪静静望向灯光里的你。${journeySpanZai(s)}恩怨走到星潮将起这一夜，终究到了清算的时候。`;
         },
       },
       {
@@ -1151,7 +1153,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
         label: (s) =>
           getPhysicalLoyalAllies(s).length > 0
             ? '举盏敬漫天星雪，与知己立誓共启归航古阵、同迎星海归人'
-            : '举盏敬漫天星雪，与玉中苍溟立誓明朝点亮归航古阵了结三千年旧约',
+            : '举盏敬漫天星雪，与玉中苍溟立誓来日点亮归航古阵了结三千年旧约',
         subtext: '深化挚友羁绊，定下心许同行之誓，为【双星通长明】奠定道心。',
         visible: (s) =>
           isLoyalCompanion(s, 'shen_qingshuang') ||
@@ -1173,7 +1175,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
                 setStance: nextAff >= 75 ? 'bonded' : undefined,
                 markSeen: true,
                 chronicle: isJadeCm
-                  ? '于星夜前夕孤灯下隔玉共誓，言明明日必点亮归航古阵、迎故友归来。'
+                  ? '于星夜前夕孤灯下隔玉共誓，言明来日必点亮归航古阵、迎故友归来。'
                   : '于星夜前夕炭炉旁共饮瑞雪，立誓共启两界星门后一同游历星海人间。',
               };
             }
@@ -1188,7 +1190,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
             logSummary:
               physical.length > 0
                 ? '星夜前夕与生死挚友围炉长谈，立下共启两界星路、并肩同行之约。'
-                : '星夜前夕孤灯叩玉，与苍溟残识定下明朝共燃归航古阵之约。',
+                : '星夜前夕孤灯叩玉，与苍溟残识定下来日共燃归航古阵之约。',
           };
         },
         outcome: [
@@ -1199,12 +1201,12 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
               const jadeTail = hasJade ? '案头焦黑断玉随之清鸣一声，青光微漾。' : '';
               return `你举起粗瓷酒碗，火光映在${formatNameList(physical)}眼底。“三千年都没人从天门回来，”你一饮而尽，“这一回，我们亲手把归航的灯点亮，往后星海与人间，都要一起走遍。”${jadeTail}`;
             }
-            return '你举起粗瓷酒碗，对着油灯旁的焦黑断玉一饮而尽：“三千年都没通开过归航星路。明朝上去，我们一起把长明元年那桩旧约彻底圆上。”断玉骤然发出一声清越剑鸣，青光在孤庐内流转不散。';
+            return '你举起粗瓷酒碗，对着油灯旁的焦黑断玉一饮而尽：“三千年都没通开过归航星路。来日上去，我们一起把长明元年那桩旧约彻底圆上。”断玉骤然发出一声清越剑鸣，青光在孤庐内流转不散。';
           },
           (s) =>
             getPhysicalLoyalAllies(s).length > 0
               ? `碗底磕在木案上，发出清脆一响。窗外星雪静静飘落，屋里炉火却烧得极旺。${journeySpanZai(s)}修仙路上的风雨与孤寂，都在这一夜化作彼此背脊相托的笃定。`
-              : '碗底磕在木案上，发出清脆一响。窗外星雪静静飘落，识海里苍溟低笑一声：“算你这小辈有骨气。今夜歇足精神，明日莫给本座丢人。”',
+              : '碗底磕在木案上，发出清脆一响。窗外星雪静静飘落，识海里苍溟低笑一声：“算你这小辈有骨气。今夜歇足精神，来日莫给本座丢人。”',
           (s) =>
             getPhysicalLoyalAllies(s).length > 0
               ? '天色微明时，雪势渐歇。你们各自整衣佩剑，约好化神雷劫过后于九霄星门正下会师。'
@@ -1292,9 +1294,9 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
               return `${sealPart}，炉火对面的${companionDisplayName(physical[0])}听清你的志向后${gesture}。远航星海固然壮阔，可若能让脚下这片九州提前迎来新一轮丰沛灵潮、仙凡同乐安康，又何尝不是万古不朽之功！${foeTail}`;
             }
             if (hasJade) {
-              return `${sealPart}，油灯旁的焦黑断玉轻鸣一声，苍溟在识海里低笑赞许。你对着孤灯低声许诺：明日引九霄星潮反哺九州沃土，令灵潮归于人间、山河重焕春和。${foeTail}`;
+              return `${sealPart}，油灯旁的焦黑断玉轻鸣一声，苍溟在识海里低笑赞许。你对着孤灯低声许诺：来日引九霄星潮反哺九州沃土，令灵潮归于人间、山河重焕春和。${foeTail}`;
             }
-            return `${sealPart}，对着孤灯低声许诺：明日引九霄星潮反哺九州沃土，令灵潮归于人间、山河重焕春和。${foeTail}`;
+            return `${sealPart}，对着孤灯低声许诺：来日引九霄星潮反哺九州沃土，令灵潮归于人间、山河重焕春和。${foeTail}`;
           },
         ],
         outcomeContinueLabel: '熄灯整衣，迎向终局',
@@ -1319,8 +1321,8 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
                 id === 'shen_qingshuang'
                   ? `星河雪夜竹篱外与你最后相见，未动血光而了断${journeySpanZai(s)}旧账，各自赴天门前程。`
                   : id === 'xie_wujiu'
-                  ? `星河雪夜踏雪相见，弹落一枚玄铁算珠，言明${journeySpanZai(s)}商怨至此勾销、明朝各凭本事。`
-                  : '星河雪夜院外一剑划石，笑言旧债至此两清，明朝天门下各凭剑锋。',
+                  ? `星河雪夜踏雪相见，弹落一枚玄铁算珠，言明${journeySpanZai(s)}商怨至此勾销、来日各凭本事。`
+                  : '星河雪夜院外一剑划石，笑言旧债至此两清，来日天门下各凭剑锋。',
             };
           }
           return {
@@ -1347,25 +1349,25 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
             if (foes.includes('shen_qingshuang')) {
               lines.push(
                 s.flags.betrayed_shen_at_stele
-                  ? `沈清霜立在寒梅影里，将半截早年被你出卖时割断的旧素袖掷入雪堆，嗓音冷澈：“飞升崖的账我记了${journeySpanNian(s)}。明朝星门若开，先论九州大局，再算私怨。”`
-                  : '沈清霜按剑立于雪中，眉目如冰：“道不同不相为谋。明朝星门洞开，若你敢乱九州大局，我先拦你。”'
+                  ? `沈清霜立在寒梅影里，将半截早年被你出卖时割断的旧素袖掷入雪堆，嗓音冷澈：“飞升崖的账我记了${journeySpanNian(s)}。来日星门若开，先论九州大局，再算私怨。”`
+                  : '沈清霜按剑立于雪中，眉目如冰：“道不同不相为谋。来日星门洞开，若你敢乱九州大局，我先拦你。”'
               );
             }
             if (foes.includes('xie_wujiu')) {
               lines.push(
-                `谢无咎指尖弹飞一枚玄铁算珠落入你脚前雪地，笑意已无半分温度：“${journeySpanZai(s)}烂账一笔勾销。明天谁先走到星海那头，谁才算赢家。”`
+                `谢无咎指尖弹飞一枚玄铁算珠落入你脚前雪地，笑意已无半分温度：“${journeySpanZai(s)}烂账一笔勾销。来日谁先走到星海那头，谁才算赢家。”`
               );
             }
             if (foes.includes('cang_ming')) {
               lines.push(
-                '复生的苍溟反手在冻石上划出一道半寸深剑痕，嗤笑转身：“小辈，这具新身子的因果今日两清。明日看谁的剑先劈开域外罡风。”'
+                '复生的苍溟反手在冻石上划出一道半寸深剑痕，嗤笑转身：“小辈，这具新身子的因果今日两清。来日看谁的剑先劈开域外罡风。”'
               );
             }
             return `你提剑推开木门，踩碎积雪停在三丈之外。无人拔剑，亦无多余寒暄。${lines.join('')}`;
           },
-          '身影次第没入漫天星雪。你俯身拂去剑鞘霜花，胸口最后一丝余念随之散尽。星河之下，旧缘已了，明日只问大道。',
+          '身影次第没入漫天星雪。你俯身拂去剑鞘霜花，胸口最后一丝余念随之散尽。星河之下，旧缘已了，来日只问大道。',
         ],
-        outcomeContinueLabel: '收剑回庐，待明朝破境',
+        outcomeContinueLabel: '收剑回庐，待来日破境',
         bridgeNote: '雪夜断尽旧缘，你心中再无半分牵绊，唯余锋芒直指九霄。',
         next: 'act5_hub',
       },
@@ -1397,12 +1399,12 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
           (s) => {
             const foes = getSnowFoes(s);
             if (foes.length > 1) {
-              return '油灯燃尽最后一滴灯油，东方云缝里透出清亮晨光。你合上剑鞘起身推门，竹篱外那几道在风雪里枯立半夜的冷冽身影只与你隔空对望了一息，便默契各自转身没入晨雾，明朝天门下再见高下。';
+              return '油灯燃尽最后一滴灯油，东方云缝里透出清亮晨光。你合上剑鞘起身推门，竹篱外那几道在风雪里枯立半夜的冷冽身影只与你隔空对望了一息，便默契各自转身没入晨雾，来日天门下再见高下。';
             }
             if (foes.length === 1) {
-              return '油灯燃尽最后一滴灯油，东方云缝里透出清亮晨光。你合上剑鞘起身推门，竹篱外那道在风雪里枯立半夜的冷冽身影只与你隔空对望了一息，便转身没入晨雾，明朝天门下再见高下。';
+              return '油灯燃尽最后一滴灯油，东方云缝里透出清亮晨光。你合上剑鞘起身推门，竹篱外那道在风雪里枯立半夜的冷冽身影只与你隔空对望了一息，便转身没入晨雾，来日天门下再见高下。';
             }
-            return '油灯燃尽最后一滴灯油，东方云缝里透出清亮晨光。你合上剑鞘起身推门，漫天瑞雪竟在离你三尺处自行分开。无论身畔有无同行者，明日这一剑皆足可问鼎星海。';
+            return '油灯燃尽最后一滴灯油，东方云缝里透出清亮晨光。你合上剑鞘起身推门，漫天瑞雪竟在离你三尺处自行分开。无论身畔有无同行者，来日这一剑皆足可问鼎星海。';
           },
         ],
         outcomeContinueLabel: '推门迎雪，归返观星台',
@@ -2149,6 +2151,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
         id: 'deity_with_lotus',
         label: '服下【太阴育婴莲】，护持元婴引动星潮起势渡化神大劫',
         subtext: '正统丹宝途径：消耗【太阴育婴莲】且须心境 ≥ 180，稳健开启三阶化神大劫。',
+        blindSubtext: '正统丹宝途径：消耗【太阴育婴莲】且须心境足够沉稳，稳健开启三阶化神大劫。',
         visible: (s) => s.relics.includes('nascent_lotus'),
         requirement: {
           minMind: 180,
@@ -2187,6 +2190,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
         id: 'deity_with_companion',
         label: '邀结契道侣或生死挚交护法共抗化神雷劫，稳步引动星潮合道',
         subtext: '唯有结契道侣、生死挚交或情谊≥70的至交，方愿冒化神雷劫之险替你护法。',
+        blindSubtext: '唯有结契道侣、生死挚交或情谊极深的至交，方愿冒化神雷劫之险替你护法。',
         visible: (s) =>
           getAllActiveCompanionIds(s).some(
             (id) =>
@@ -2289,6 +2293,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
         id: 'deity_with_stones_array',
         label: '凭商道阵理豪掷五百二十灵石布设九霄引雷大阵，硬卸化神紫雷',
         subtext: '商道/阵道专属：须持【九州灵脉契】或具青岚商名/心境≥200 阵理且备足 520 灵石。',
+        blindSubtext: '商道/阵道专属：须持【九州灵脉契】，或具青岚商名、或以沉稳心境通晓阵理，且备足 520 灵石。',
         visible: (s) =>
           s.relics.includes('spirit_vein_deed') ||
           s.tags.includes('merchant_fame') ||
@@ -2331,6 +2336,16 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
         label: (s) => `不借外物丹药，凭${journeySpanZai(s)}磨砺出的修为与道心硬渡化神天劫`,
         subtext: (s) =>
           `无丹无阵孤身迎雷：修为+心境≥620 稳健起势，320 至 619 且心境≥110 带伤强起，不足则雷劫道消（当前修为+心境 ${s.might + s.mind}，心境 ${s.mind}）。`,
+        blindSubtext: (s) => {
+          const total = s.might + s.mind;
+          return `无丹无阵孤身迎雷：${
+            total >= 620
+              ? '以你眼下的修为与心境，起势可保稳健。'
+              : total >= 320 && s.mind >= 110
+              ? '你眼下底蕴只够带伤强起，凶险未卜。'
+              : '你眼下底蕴尚浅，贸然迎雷必致雷劫道消。'
+          }`;
+        },
         insightTags: (s) => [
           '孤身强渡',
           `稳势≥620 / 320~619且心境≥110险起（当前${s.might + s.mind}，心境${s.mind}）`,
@@ -3029,6 +3044,8 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
         label: '【孤舟渡沧溟】独身御剑直入域外罡风，以一己之力重铸归航古阵并孤舟远航',
         subtext:
           '孤锋问道：须查明 ≥ 6 卷秘闻且探得【天门归航古阵】、立孤舟道誓（或身无结契同行者），凭古剑胚/星枢残印或绝世修为独开星路。',
+        blindSubtext:
+          '孤锋问道：须查明至少六卷秘闻且探得【天门归航古阵】、立孤舟道誓（或身无结契同行者），凭古剑胚/星枢残印或绝世修为独开星路。',
         visible: (s) =>
           s.truthClues.length >= 6 &&
           s.truthClues.includes('clue_gate_weakness') &&
@@ -3172,6 +3189,8 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
         label: '【玄渊独尊】以铁腕霸道强聚九霄星潮与九州九脉权柄，号令山河独尊天下',
         subtext:
           '玄渊霸道专属终局：须负【玄渊霸主】之名、正气 ≤ -20，且修为 ≥ 220、心境 ≥ 190（持【天门星枢残印】心境门槛可降至 150），方能镇住狂暴星潮。',
+        blindSubtext:
+          '玄渊霸道专属终局：须负【玄渊霸主】之名、行事孤峭，且修为心境俱臻极深之境（持【天门星枢残印】可稍宽心境之限），方能镇住狂暴星潮。',
         visible: (s) =>
           s.tags.includes('demonic_sovereign') && s.alignment.righteous <= -20,
         requirement: {

@@ -227,7 +227,11 @@ function buildCompanionAftermath(
       context !== 'ascended' &&
       context !== 'hidden'
     ) {
-      notes.push('谢无咎重整九州商路，把当年与你共立的仁商公契刻碑立在青岚街口。');
+      notes.push(
+        s.flags.act4_chamber_collapsed
+          ? '谢无咎重整九州商路，把当年与你共立的仁商公契刻碑立在青岚街口。'
+          : '谢无咎重整九州商路，把平价药粮一路送进七十二城的寻常街巷。'
+      );
     }
   }
 

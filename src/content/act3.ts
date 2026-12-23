@@ -3258,6 +3258,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         id: 'core_orthodox_elixir',
         label: '吞服【九纹凝丹丸】，依正统丹道火候稳健凝成九纹无瑕金丹',
         subtext: '正统丹道专属：消耗【九纹凝丹丸】且须心境定力 ≥ 78，凝成【九纹无瑕金丹】大增底蕴。',
+        blindSubtext: '正统丹道专属：消耗【九纹凝丹丸】且须心境定力足够沉稳，凝成【九纹无瑕金丹】大增底蕴。',
         visible: (s) => s.relics.includes('golden_core_elixir'),
         requirement: {
           minMind: 78,
@@ -3305,6 +3306,8 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
             : '凭商道阵理豪掷四百二十灵石布九宫大阵凝丹',
         subtext:
           '商道/阵道专属途径：须握有【九州灵脉契】，或具备商名/暗市客卿/仙盟客卿/心境≥95 阵理且备足四百二十灵石。',
+        blindSubtext:
+          '商道/阵道专属途径：须握有【九州灵脉契】，或具备商名/暗市客卿/仙盟客卿身份、抑或以沉稳心境通晓阵理，且备足四百二十灵石。',
         visible: (s) =>
           s.relics.includes('spirit_vein_deed') ||
           s.tags.includes('merchant_fame') ||
@@ -3366,6 +3369,8 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         label: '请苍溟行三千年前剑丹古法，借【千年养魂木】温息护魂凝就太古剑丹',
         subtext:
           '剑道/古魂专属途径：须持【千年养魂木】、与苍溟情谊≥45 且具剑道根基（剑意雏形/古剑之契/太古剑基）；不损耗养魂木且铸就极强越阶【太古剑丹】！',
+        blindSubtext:
+          '剑道/古魂专属途径：须持【千年养魂木】、与苍溟深厚互信且具剑道根基（剑意雏形/古剑之契/太古剑基）；不损耗养魂木且铸就极强越阶【太古剑丹】！',
         visible: (s) =>
           s.relics.includes('soul_nourishing_wood') &&
           s.companions.cang_ming.met &&
@@ -3436,6 +3441,12 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         label: '逆行玄渊霸诀，强纳地底猛烈灵脉火煞催熟玄渊霸丹',
         subtext: (s) =>
           `【霸道专属】须已步入孤峭道途（正气≤-10或身负残烬伤基），若心境不足 105（当前 ${s.mind}）必遭烈火反噬；成丹则正道故人忧心。`,
+        blindSubtext: (s) =>
+          `【霸道专属】须已步入孤峭道途。${
+            s.mind >= 105
+              ? '以你眼下的心境，尚能镇住地底烈火'
+              : '你眼下心境不稳，强行纳火必遭烈火反噬'
+          }；成丹则正道故人忧心。`,
         visible: (s) =>
           s.alignment.righteous <= -10 || s.tags.includes('blood_pill_tainted'),
         insightTags: (s) => [
@@ -3510,6 +3521,20 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
             (s.flags.studied_core_failure ? 15 : 0) -
             (s.flags.cave_ningdan_ready ? 15 : 0);
           return `零消耗硬冲：修为与心境满 300 起势稳健，${req} 至 299 须带伤强凝，低于 ${req} 则丹碎身陨（当前 ${s.might + s.mind}）。`;
+        },
+        blindSubtext: (s) => {
+          const req =
+            210 -
+            (s.flags.studied_core_failure ? 15 : 0) -
+            (s.flags.cave_ningdan_ready ? 15 : 0);
+          const total = s.might + s.mind;
+          return `零消耗硬冲：${
+            total >= 300
+              ? '以你眼下的修为与心境，起势可保稳健。'
+              : total >= req
+              ? '你眼下底蕴只够带伤强凝，凶险未卜。'
+              : '你眼下底蕴尚浅，贸然强冲必致丹碎身陨。'
+          }`;
         },
         insightTags: (s) => {
           const req =

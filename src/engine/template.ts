@@ -118,6 +118,10 @@ export function formatLockReasonForMode(
       /(修为底蕴|修为|心境定力|心境|声望|好感|情谊)\s*[≥≤>=<]+\s*-?\d+/g,
       '$1更臻圆满'
     )
+    .replace(
+      /(修为底蕴|修为实力|修为|心境定力|心境|声望)(须)?达?\s*\d+/g,
+      '$1$2更臻圆满'
+    )
     .replace(/，\s*，/g, '，')
     .trim();
 }
