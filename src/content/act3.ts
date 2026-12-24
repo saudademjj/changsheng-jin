@@ -3618,6 +3618,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         id: 'core_slow_grind',
         label: '暂不强凝，在石窟枯坐三十载，拿筑基寿元硬磨丹胎底蕴',
         subtext: '零灵石苦熬三十年换取修为与心境各八点（此境限闭一轮）。若寿元耗尽仍未成丹，便将坐化石窟。',
+        blindSubtext: '零灵石苦熬三十年，修为与心境皆有所进益（此境限闭一轮）。若寿元耗尽仍未成丹，便将坐化石窟。',
         requirement: {
           maxUsesInAct: {
             key: 'core_slow_grind',

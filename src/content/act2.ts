@@ -2394,6 +2394,7 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
         id: 'found_slow_grind',
         label: '暂不硬冲，闭死关枯坐十五载，拿寿元水磨气海底蕴',
         subtext: '零灵石苦磨十五年换取修为与心境各六点（此境限闭一轮）。若岁月耗尽仍未破境，恐将坐化老死。',
+        blindSubtext: '零灵石苦磨十五年，修为与心境皆有所进益（此境限闭一轮）。若岁月耗尽仍未破境，恐将坐化老死。',
         requirement: {
           maxUsesInAct: {
             key: 'found_slow_grind',
