@@ -18,6 +18,7 @@ import {
 import {
   getCultivationMethodDef,
   getMaxNurturedRelicLevel,
+  getMethodStage,
   getMethodTribulationBonus,
 } from '../engine/cultivation';
 import {
@@ -171,6 +172,15 @@ function knowsStarSeaTruth(state: GameState): boolean {
   return state.truthClues.length >= 3 || state.relics.includes('ascension_ledger');
 }
 
+/** 进入本卷之前便已知晓：飘落的灰烬是星海彼岸寄回的家书 */
+function knewAshLetters(state: GameState): boolean {
+  return (
+    ['clue_changming_night', 'clue_tianji_portal', 'clue_zhantian_remnant'].some((id) =>
+      state.truthClues.includes(id)
+    ) || state.relics.includes('ascension_ledger')
+  );
+}
+
 function isSuWarm(state: GameState): boolean {
   return (
     state.companions.su_zhiwei.met &&
@@ -290,14 +300,24 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
       },
       {
         when: (s) => isCangMingReborn(s) && isLoyalCompanion(s, 'cang_ming'),
-        text: '石阶尽头，重塑真身的苍溟负手仰望九霄星河，衣袂被高空清风吹得猎猎作响。“和长明元年那夜一模一样，”他声音低沉而透着久违的笑意，“星潮回转，古天门即将重开。当年我留守下界没来得及点亮的归航古阵，这一回终于等到时机了。”',
+        text: (s) =>
+          `石阶尽头，重塑真身的苍溟负手仰望九霄星河，衣袂被高空清风吹得猎猎作响。“和长明元年那夜一模一样，”他声音低沉而透着久违的笑意，“星潮回转，古天门即将重开。${
+            knowsStarSeaTruth(s)
+              ? '当年我留守下界没来得及点亮的归航古阵，这一回终于等到时机了。'
+              : '当年我在下头仰着脖子看了一夜，这一回，总不能还只是看着。'
+          }”`,
       },
       {
         when: (s) =>
           !isCangMingReborn(s) &&
           !isCangMingSealed(s) &&
           isLoyalCompanion(s, 'cang_ming'),
-        text: '袖中焦黑断玉发烫得温热颤鸣，苍溟沉朗的嗓音在识海深处响起：“别发愣了，这就是长明元年那晚的天色！三千年灵潮低谷将尽，古天门要开了——彼岸那帮老家伙寄了三千年的家书，这回咱们得替他们点亮归航古阵。”',
+        text: (s) =>
+          `袖中焦黑断玉发烫得温热颤鸣，苍溟沉朗的嗓音在识海深处响起：“别发愣了，这就是长明元年那晚的天色！三千年灵潮低谷将尽，古天门要开了${
+            knowsStarSeaTruth(s)
+              ? '——彼岸那帮老家伙寄了三千年的家书，这回咱们得替他们点亮归航古阵。'
+              : '。那一夜的旧事说来话长，你先把眼前的路走稳，本座自会一件件说给你听。'
+          }”`,
       },
       {
         when: (s) => isCangMingSealed(s),
@@ -316,7 +336,12 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
       },
       {
         when: (s) => isSuImmortal(s),
-        text: '望天台青石案旁，一袭青衫的苏知微正替你温着一壶新焙桂花茶。虽已历经两百余载春秋，青囊证道的她眉眼仍清丽安然，望着漫天飘落的微暖星屑轻声一笑：“方才我用银针探过一星落灰，里头竟真藏着三千年前远行先贤报平安的灵墨。待你整顿好行囊，我陪你同去中州看看这场星海大潮。”',
+        text: (s) =>
+          `望天台青石案旁，一袭青衫的苏知微正替你温着一壶新焙桂花茶。虽已历经两百余载春秋，青囊证道的她眉眼仍清丽安然，望着漫天飘落的微暖星屑轻声一笑：“方才我用银针探过一星落灰，${
+            knowsStarSeaTruth(s)
+              ? '里头竟真藏着三千年前远行先贤报平安的灵墨。待你整顿好行囊，我陪你同去中州看看这场星海大潮。'
+              : '竟还是温的，不像寻常劫灰，来历我也说不准。待你整顿好行囊，我陪你同去中州看看这场大潮。'
+          }”`,
       },
       {
         when: (s) =>
@@ -396,8 +421,21 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
           };
         },
         outcome: [
-          '你深吸一口带着微暖星辉的山风，将五百里神识收回丹田。指尖拈起几片自云端飘落的灰白星屑细细感应，竟在焦黑微尘里辨出了三千年前远行前辈写下的温润墨意——所谓长生烬，原是一封封穿越域外罡风寄回故土的家书与星图！',
-          '五载整备悄然而过。中州天柱峰的青铜钟声已经传遍九州，各路元婴老祖、大宗掌门与问星同道正陆续汇聚，这三千年一遇的星海契机已在眼前。',
+          (s) => {
+            const lead = '你深吸一口带着微暖星辉的山风，将五百里神识收回丹田。';
+            if (knowsStarSeaTruth(s)) {
+              return knewAshLetters(s)
+                ? `${lead}从前经手的残笺不过零星几笔，这一回漫天落灰拼在一处，断开的字句头尾相接，竟连成了整封整封的信。有人问故乡的雨，有人画来时的路，也有人只写了一句平安。那些烧作长生烬的家书与星图，你终于头一回读全了。`
+                : `${lead}指尖拈起几片自云端飘落的灰白星屑细细感应，竟在焦黑微尘里辨出了三千年前远行前辈写下的温润墨意——所谓长生烬，原是一封封穿越域外罡风寄回故土的家书与星图！`;
+            }
+            return knewAshLetters(s)
+              ? `${lead}指尖拈起几片自云端飘落的灰白星屑，那点温润墨意你早已认得，正是远行前辈寄回故土的家书余烬。只是眼下残片太碎，仍拼不成句。`
+              : `${lead}指尖拈起几片自云端飘落的灰白星屑，触手微温，焦黑微尘里似有极淡的墨意一闪，未及细辨便散了。来历如何，你暂且记在心里。`;
+          },
+          (s) =>
+            `五载整备悄然而过。中州天柱峰的青铜钟声已经传遍九州，各路元婴老祖、大宗掌门与各方同道正陆续汇聚，这三千年一遇的${
+              knowsStarSeaTruth(s) ? '星海' : '天门'
+            }契机已在眼前。`,
         ],
         outcomeContinueLabel: '收神入局 · 步入星潮将起',
         bridgeNote: (s) =>
@@ -445,7 +483,16 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
         },
         outcome: [
           '五载御剑巡行，青云山松海在星辉下泛起久违的微翠，青州城外麦田炊烟袅袅，天生没有灵根的农家照旧春耕秋收。几片温热的灰白星屑轻轻落在稻穗上，竟化作一缕润泽草木的清露。',
-          '这一眼让你胸中再无迟疑。待回到观星高台，是时候替这三千年未归的星海长路续上回程之灯。',
+          (s) => {
+            if (!knowsStarSeaTruth(s)) return null;
+            return knewAshLetters(s)
+              ? '沿途拾得的落灰，你都收进一只玉匣。五载下来，零星字句竟拼出好几封首尾完整的家书，从前只闻其事，如今才算一字一句读过。'
+              : '沿途你随手拾起几片细看，焦痕底下竟是三千年前远行前辈报平安的字迹——所谓长生烬，原是一封封寄回故土的家书与星图。';
+          },
+          (s) =>
+            knowsStarSeaTruth(s)
+              ? '这一眼让你胸中再无迟疑。待回到观星高台，是时候替这三千年未归的星海长路续上回程之灯。'
+              : '这一眼让你胸中再无迟疑。待回到观星高台，是时候去弄清那道天门背后，究竟藏着什么。',
         ],
         outcomeContinueLabel: '落座高台 · 筹谋终局',
         bridgeNote: '巡罢青州山河归来，九霄星河愈发明亮，中州群雄会已在眉睫。',
@@ -1124,8 +1171,10 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
       {
         when: (s) => isLoyalCompanion(s, 'xie_wujiu'),
         text: (s) =>
-          s.truthClues.includes('clue_tianji_portal')
-            ? '风雪里响起熟悉的折扇轻敲木柱声。谢无咎按前日约好的时辰推门入内，手里拎着两坛封泥斑驳的老酒，往炭炉旁一坐，眉眼罕见地透出几分豪情：“九州商盟公仓和灵脉契我都压上去了，”他替你满上一碗，“当年我哥留下的两界星港草图，这一回，我陪你亲手把它修成九州第一座通往星海的明港。”'
+          s.flags.xie_new_order_founded
+            ? '风雪里响起熟悉的折扇轻敲木柱声。谢无咎按前日约好的时辰推门入内，手里拎着两坛封泥斑驳的老酒，往炭炉旁一坐，眉眼罕见地透出几分豪情：“九州商盟公仓和灵脉契我都压上去了，”他替你满上一碗，“我哥留下的那半幅星港草图，这一回，我陪你亲手把它修成九州第一座通往星海的明港。他当年从东海走的，总不能叫他再绕那么远的路回来。”'
+            : s.truthClues.includes('clue_tianji_portal')
+            ? '风雪里响起熟悉的折扇轻敲木柱声。谢无咎按前日约好的时辰推门入内，手里拎着两坛封泥斑驳的老酒，往炭炉旁一坐，眉眼罕见地透出几分豪情：“九州商盟公仓和灵脉契我都压上去了，”他替你满上一碗，“我哥拼死护下的只有半张星图残角，剩下那半张，这一回我陪你一道补全。天门若真开了，我头一件事，便是打听他的下落。”'
             : '风雪里响起熟悉的折扇轻敲木柱声。谢无咎按前日约好的时辰推门入内，手里拎着两坛封泥斑驳的老酒，往炭炉旁一坐，眉眼罕见地透出几分豪情：“九州商盟公仓和灵脉契我都压上去了，”他替你满上一碗，“三千年都没通开的两界商路，这一回，我陪你把这笔大账算明白。”',
       },
       {
@@ -1174,7 +1223,12 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
             const other = getPhysicalLoyalAllies(s).find((id) => id !== 'su_zhiwei');
             return `苏知微替${other ? companionDisplayName(other) : '你'}斟满一盏桂花热茶，轻声细语间冲淡了星夜的紧张。炉火映着几张历经风霜却依旧澄明的面庞，漫长仙途难得有此一夜松快。`;
           }
-          return `谢无咎麻利替苍溟满上一大碗老酒，摇扇笑道：“长明元年的古剑尊肯屈尊坐进我这俗人酒席，这坛酒怎么也得记在百宝斋头一页账上。”苍溟仰脖饮尽，抹去唇边酒渍冷哼：“少油嘴滑舌。${
+          const guards = String(s.flags.nascent_guardians_csv ?? '').split(',');
+          const oldDebt =
+            guards.includes('xie_wujiu') && guards.includes('cang_ming')
+              ? '那年{{name}}碎丹引雷，你我一左一右在雷圈外守到天明，我还欠前辈一坛好酒。今夜补上，不记账。'
+              : '前辈上回喝空的三坛陈酿，账还挂在百宝斋头一页。今夜这坛算我请，旧账照旧。';
+          return `谢无咎麻利替苍溟满上一大碗老酒，摇扇笑道：“${oldDebt}”苍溟仰脖饮尽，抹去唇边酒渍冷哼：“少油嘴滑舌。${
             knowsPivot
               ? '来日归航阵一开，你这商贾记得把灵石备足了。'
               : '来日天门一开，你这商贾记得把灵石备足了。'
@@ -1795,10 +1849,20 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
           },
         },
         outcome: [
-          '不过七日，百宝斋三辆玄铁马车趁夜驶到山下，卸下折合三百二十灵石的两箱纯净灵晶，另附谢无咎亲笔字条：“留着布阵渡劫，别替我省灵石。两界星港若能建成，日后沧溟航线我分你一半干股。”',
+          (s) =>
+            isDaoPartner(s, 'xie_wujiu')
+              ? '不过七日，三辆玄铁马车趁夜驶到山下，赶头一辆的竟是谢无咎本人。他卸下折合三百二十灵石的两箱灵晶，又把一叠写着你们两人名字的契纸压在箱底，说自家的本钱，用不着打借条。'
+              : '不过七日，百宝斋三辆玄铁马车趁夜驶到山下，卸下折合三百二十灵石的两箱纯净灵晶，另附谢无咎亲笔字条：“留着布阵渡劫，别替我省灵石。两界星港若能建成，日后沧溟航线我分你一半干股。”',
+          (s) =>
+            isDaoPartner(s, 'xie_wujiu')
+              ? '此后六载，他在总号与观星台之间两头跑，白日替你清点各路送来的阵材，夜里就着星光拨算珠，把破关要用的每一枚灵石都核了三遍。问他累不累，他只说：“亏了旁人的，我不心疼。亏了你，我睡不着。”'
+              : '此后六载，九州各路阵材循着百宝商路陆续送上山来。你逐一清点布设，观星台四周的护阵一层层厚实起来。',
         ],
         outcomeContinueLabel: '收妥筹资，重回观星台',
-        bridgeNote: '谢无咎送来三百二十灵石商路余利，终局资粮充足。',
+        bridgeNote: (s) =>
+          isDaoPartner(s, 'xie_wujiu')
+            ? '谢无咎亲自押来三百二十灵石，又陪你打理了六载阵材。'
+            : '谢无咎送来三百二十灵石商路余利，六载布设，护阵已成。',
         next: 'act5_hub',
       },
       {
@@ -2550,17 +2614,19 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
         label: (s) => {
           const def = getCultivationMethodDef(s);
           return def
-            ? `施展终身主修《${def.name}》至境解招【${def.tribulationMoveName}】，正面迎击九霄罡雷`
+            ? `施展本命功法《${def.name}》${
+                getMethodStage(s) >= 4 ? '至境' : ''
+              }解招【${def.tribulationMoveName}】，正面迎击九霄罡雷`
             : '催动平生修为迎击九霄罡雷';
         },
         subtext: (s) => {
           const def = getCultivationMethodDef(s);
           return def
-            ? `本命功法极致解招：${def.tribulationMoveDesc}${describeMethodAnswer(s)}`
+            ? `本命功法解招：${def.tribulationMoveDesc}${describeMethodAnswer(s)}`
             : '稳步抵御罡雷。';
         },
         visible: (s) => Boolean(getCultivationMethodDef(s)),
-        insightTags: (s) => ['本命功法至境破劫', getAnswerTag(s, 'deity_transform', getMethodAnswer(s))],
+        insightTags: (s) => [getMethodStage(s) >= 4 ? '本命功法至境破劫' : '本命功法破劫', getAnswerTag(s, 'deity_transform', getMethodAnswer(s))],
         effect: (s): ChoiceEffect => {
           const gain = 34 + getMethodTribulationBonus(s);
           const def = getCultivationMethodDef(s);
@@ -2571,15 +2637,19 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
               'deity_transform',
               getMethodAnswer(s),
               gain,
-              def ? `以至境【${def.tribulationMoveName}】破散九霄罡雷` : '稳接九霄罡雷'
+              def ? `以本命解招【${def.tribulationMoveName}】破散九霄罡雷` : '稳接九霄罡雷'
             ),
           };
         },
         outcome: [
           (s) => {
             const def = getCultivationMethodDef(s);
+            const lead =
+              getMethodStage(s) >= 3
+                ? '数百载参悟尽数倾注这一瞬！'
+                : '这部功法你参悟未深，此刻只能把平生修为一并压上！';
             return def
-              ? `数百载参悟尽数倾注这一瞬！《${def.name}》化作璀璨道光冲霄而起，一式【${def.tribulationMoveName}】正面迎上紫金罡雷，漫天流萤星雨随之炸开！`
+              ? `${lead}《${def.name}》化作璀璨道光冲霄而起，一式【${def.tribulationMoveName}】正面迎上紫金罡雷，漫天流萤星雨随之炸开！`
               : '你全力迎击九霄罡雷，将漫天雷威化作流萤星雨！';
           },
           (s) => describeAnswerEcho(s, 'deity_transform', getMethodAnswer(s)),

@@ -470,7 +470,21 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
         category: 'market',
         label: '入青岚大坊与百宝暗拍，查看行市或购置筑基丹与延寿露',
         subtext: '随时入坊查价不耗光阴，行市正随当前青岚与青州风波起伏。',
-        insightTags: ['坊市行商', '入坊不耗光阴', '可购筑基丹与延寿露'],
+        insightTags: (s) => {
+          const wares = [
+            ...(s.relics.includes('foundation_pill') ? [] : ['筑基丹']),
+            ...(s.relics.includes('longevity_dew') ||
+            s.flags.su_zhiwei_saved_longlife ||
+            s.flags.longevity_dew_self_used
+              ? []
+              : ['延寿露']),
+          ];
+          return [
+            '坊市行商',
+            '入坊不耗光阴',
+            ...(wares.length > 0 ? [`可购${wares.join('与')}`] : []),
+          ];
+        },
         next: 'act2_market_grand',
       },
       {

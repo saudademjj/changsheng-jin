@@ -2205,6 +2205,31 @@ button {
 }
 
 /* ==================== Intent-Based Controls (Desktop Hover / Focus Reveal) ==================== */
+/* 中等宽度：收紧顶栏间距，让年岁、境界与灵石留在同一行 */
+@media (min-width: 721px) and (max-width: 1280px) {
+  .top-bar {
+    gap: 12px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .top-bar-status {
+    gap: 4px 12px;
+    white-space: nowrap;
+  }
+  .top-bar-actions {
+    gap: 4px;
+  }
+  .top-bar-actions .nav-btn {
+    padding: 8px;
+  }
+}
+
+@media (min-width: 721px) and (max-width: 1000px) {
+  .top-bar-actions .nav-btn > .reicon-frame {
+    display: none;
+  }
+}
+
 @media (hover: hover) {
   .title-top-controls {
     opacity: 0.56;

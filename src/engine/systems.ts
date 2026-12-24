@@ -231,6 +231,18 @@ export function isDaoPartner(state: GameState, cid: CompanionId): boolean {
   );
 }
 
+/** 玩家是否已听说谢无咎有一位失踪的兄长（未听说前，任何界面与结局都不得提起） */
+export function knowsXieBrother(state: GameState): boolean {
+  return (
+    state.truthClues.includes('clue_blood_pill_dust') ||
+    state.truthClues.includes('clue_tianji_portal') ||
+    Boolean(state.flags.blood_arc_step1) ||
+    Boolean(state.flags.act3_chamber_step1) ||
+    Boolean(state.flags.xie_new_order_founded) ||
+    (state.companions.xie_wujiu.milestoneStage ?? 0) >= 1
+  );
+}
+
 export function isActiveDaoPartner(state: GameState, cid: CompanionId): boolean {
   return (
     isDaoPartner(state, cid) &&

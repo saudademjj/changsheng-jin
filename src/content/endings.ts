@@ -13,8 +13,9 @@ import {
   isGoldenCoreRealm,
   isNascentSoulRealm,
   isQiRealm,
+  knowsXieBrother,
 } from '../engine/systems';
-import { getCultivationMethodDef } from '../engine/cultivation';
+import { getCultivationMethodDef, getMethodStage } from '../engine/cultivation';
 
 const EARLY_ENDING_IDS = new Set([
   'ending_lifespan',
@@ -112,6 +113,43 @@ function daoHeartClosingLine(
   return '';
 }
 
+/** 谢无咎兄长的下落：从东海去了星海，天门重开后重逢或终于收到音信 */
+function xieBrotherLine(
+  s: GameState,
+  context:
+    | 'sky_broken'
+    | 'sky_broken_solo'
+    | 'mortal_era'
+    | 'gilded'
+    | 'demonic'
+    | 'hidden'
+    | 'ascended'
+): string {
+  const hasPendant = s.truthClues.includes('clue_tianji_portal');
+  switch (context) {
+    case 'sky_broken':
+      return hasPendant
+        ? '头一艘靠岸的星槎上走下一位两鬓微霜的远客，正是谢家失踪多年的兄长。他从怀里摸出半枚青玉，同弟弟手里那半枚焦裂的残佩拼成了一块。'
+        : '头一艘靠岸的星槎上走下一位两鬓微霜的远客，正是谢家失踪多年的兄长。兄弟俩对望半晌，算珠落了一地，谁也没去捡。';
+    case 'gilded':
+      return hasPendant
+        ? '开埠第一年，他兄长便随商槎回了乡。兄弟俩在账房对坐一夜，把两半青玉佩拼在一处，供回了祠堂。'
+        : '开埠第一年，他兄长便随商槎回了乡。兄弟俩在账房对坐一夜，把一坛老酒从月升喝到天明。';
+    case 'sky_broken_solo':
+      return '你后来寄回的信里还夹着旁人写的一页，开头只有四个字：“铺子还在？”那是他兄长的笔迹。';
+    case 'mortal_era':
+      return '灵潮回稳之后，天门落下的家书不再烧成灰烬，头一封送到他手里的，落款正是他兄长。';
+    case 'ascended':
+      return '后来他从一片没烧尽的残笺上认出半个“谢”字，笔锋与他兄长一般无二，才知道你已在彼岸替他寻到了人。';
+    case 'hidden':
+      return isDaoPartner(s, 'xie_wujiu')
+        ? '天门开过之后，他兄长报平安的信也辗转送到了山里。他念给你听，念到一半停住，只说风大，迷了眼。'
+        : '天门开过之后，他收到了兄长报平安的信，抄了一份夹在茶里寄给你看。';
+    default:
+      return '他兄长的归期，也一并压在了你那道星门关防之后。';
+  }
+}
+
 function buildCompanionAftermath(
   s: GameState,
   context:
@@ -167,7 +205,21 @@ function buildCompanionAftermath(
         );
       }
     } else if (context === 'demonic') {
-      notes.push('沈清霜望着你铁腕独掌的九州山河，轻叹一声归隐青云剑坪，不争亦不附。');
+      notes.push(
+        isDaoPartner(s, 'shen_qingshuang')
+          ? `沈清霜望着你铁腕独掌的九州山河，把当年结契的霜梅剑坠留在玄渊阶前，独自回了${
+              alreadyLeftSect ? '松崖' : '青云剑坪'
+            }。她没有回头，也没有再来取。`
+          : '沈清霜望着你铁腕独掌的九州山河，轻叹一声归隐青云剑坪，不争亦不附。'
+      );
+    } else if (context === 'gilded' && isDaoPartner(s, 'shen_qingshuang')) {
+      notes.push(
+        '沈清霜在星港灯塔下辟了一间剑庐，教往来商船的护航剑修辨风认阵。旁人只道她剑锋清冷，唯有你知道，她每晚收剑后总要绕去总楼，催你早些熄灯。'
+      );
+    } else if (context === 'hidden' && isDaoPartner(s, 'shen_qingshuang')) {
+      notes.push(
+        '沈清霜辞了旧日剑坛，与你同隐南岭。清晨她在溪边练剑，你在檐下温茶。偶有年轻剑客误闯山门，总被她用一根枯枝客客气气地送下山去。'
+      );
     } else if (context === 'ascended' && isFriendly(s, 'shen_qingshuang')) {
       notes.push('沈清霜仰望你踏入云海星门的背影，珍藏起你穿过天风飘落的半页星灰残笺，立誓他日化神亦赴沧溟星海寻你再论剑锋。');
     } else if (context === 'hidden' && isFriendly(s, 'shen_qingshuang')) {
@@ -188,18 +240,40 @@ function buildCompanionAftermath(
   }
 
   if (s.companions.xie_wujiu.met) {
+    const notesBeforeXie = notes.length;
+    const xiePartner = isDaoPartner(s, 'xie_wujiu');
     if (isXieHostile(s)) {
       notes.push('谢无咎合上玄铁扇彻底断了往来，独自在南疆商道另辟门庭。');
     } else if (context === 'demonic') {
-      notes.push('谢无咎合扇离了中州，临行将旧账封入铁匣，只在南疆冷眼旁观你执掌山河。');
-    } else if (context === 'gilded' && isFriendly(s, 'xie_wujiu')) {
-      notes.push('谢无咎出任两界通商星港总账房，逢人便笑谈当年同你以一纸公契连起九州与沧溟星海的豪举，兄长旧玉佩也安稳供回祠堂。');
+      notes.push(
+        xiePartner
+          ? '谢无咎合扇离了中州，临行把红烛下合契的那枚玄铁算珠留在你案头，一句话也没说。此后他人在南疆，再未回来。'
+          : '谢无咎合扇离了中州，临行将旧账封入铁匣，只在南疆冷眼旁观你执掌山河。'
+      );
+    } else if (context === 'gilded' && (xiePartner || isFriendly(s, 'xie_wujiu'))) {
+      notes.push(
+        xiePartner
+          ? '谢无咎出任两界通商星港总账房，总账头一页并排写着你和他的名字。旁人问起这桩买卖谁占了便宜，他摇扇只笑：“一家人的账，分什么你我。”'
+          : '谢无咎出任两界通商星港总账房，逢人便笑谈当年同你以一纸公契连起九州与沧溟星海的豪举。'
+      );
     } else if (context === 'sky_broken' && isBonded(s, 'xie_wujiu')) {
-      notes.push('双向星阵贯通那日，谢无咎摇扇大笑，当场把百宝斋的招牌挂到了星海驿口，说往后两界家书与灵材转运的头一份分红全算你的。');
+      notes.push(
+        xiePartner
+          ? '双向星阵贯通那日，谢无咎摇扇大笑，当场把百宝斋的招牌挂到了星海驿口，回头便牵住你的衣袖，说头一趟出港的星槎不载货，只载你我两个人。'
+          : '双向星阵贯通那日，谢无咎摇扇大笑，当场把百宝斋的招牌挂到了星海驿口，说往后两界家书与灵材转运的头一份分红全算你的。'
+      );
     } else if (context === 'sky_broken_solo' && isBonded(s, 'xie_wujiu')) {
-      notes.push('收到你自星海寄回的完好书信后，谢无咎拍案大笑，立刻调动百宝商盟筹资修建归航星港，信誓旦旦要早日把商船开到沧溟星海去见你。');
+      notes.push(
+        xiePartner
+          ? '收到你自星海寄回的完好书信那夜，谢无咎把信看了许多遍，天没亮便去船坞催工。旁人劝他缓些，他说缓不得，家里人在对岸等着。'
+          : '收到你自星海寄回的完好书信后，谢无咎拍案大笑，立刻调动百宝商盟筹资修建归航星港，信誓旦旦要早日把商船开到沧溟星海去见你。'
+      );
+    } else if (context === 'hidden' && xiePartner) {
+      notes.push(
+        '谢无咎把偌大商号交给掌柜，只背了一只小算盘随你隐入南岭。你说不问世事，他便只算柴米茶钱，算来算去，总要多算出一壶酒。'
+      );
     } else if (context === 'mortal_era') {
-      if (isDaoPartner(s, 'xie_wujiu')) {
+      if (xiePartner) {
         notes.push(
           '灵潮回涌、百业兴旺，谢无咎笑着将繁杂商号交予掌柜打理，把大半光阴留在了你的青州竹舍里。每逢秋雨，他总温一壶老酒拨弄那枚玄铁算珠，笑说这一世最赚的买卖，便是陪你游遍新世山河。'
         );
@@ -232,6 +306,9 @@ function buildCompanionAftermath(
           ? '谢无咎重整九州商路，把当年与你共立的仁商公契刻碑立在青岚街口。'
           : '谢无咎重整九州商路，把平价药粮一路送进七十二城的寻常街巷。'
       );
+    }
+    if (notes.length > notesBeforeXie && !isXieHostile(s) && knowsXieBrother(s)) {
+      notes[notes.length - 1] += xieBrotherLine(s, context);
     }
   }
 
@@ -346,7 +423,11 @@ function buildCompanionAftermath(
     } else if (context === 'ascended') {
       notes.push('焦黑断玉随你一同穿过古天门星雾，抵达沧溟星海那一瞬，玉中三千年老剑尊发出畅快至极的长笑。');
     } else if (context === 'hidden' && s.tags.includes('cangming_reborn')) {
-      notes.push('重塑真身的苍溟笑你这手逍遥避世倒也痛快，闲来常溜到南岭茶摊蹭你的陈酿，一醉便是三日。');
+      notes.push(
+        isDaoPartner(s, 'cang_ming')
+          ? '重塑真身的苍溟嘴上笑你胸无大志，人却先一步占了南岭最好的那间竹屋。夜里对饮，醉了便比剑，比到天明也没分出输赢。'
+          : '重塑真身的苍溟笑你这手逍遥避世倒也痛快，闲来常溜到南岭茶摊蹭你的陈酿，一醉便是三日。'
+      );
     } else if (s.tags.includes('cangming_reborn')) {
       notes.push('苍溟拎着旧剑云游九州与星港之间，替年轻剑修指点剑道，逢人便夸你们并肩闯荡的几百年佳话。');
     } else if (isFriendly(s, 'cang_ming')) {
@@ -363,12 +444,18 @@ function buildMethodLegacySuffix(s: GameState): string {
     (g) => g === 'flawless'
   ).length;
   if (!def && flawlessCount === 0) return '';
+  // 功法未到第三重，便不能写成毕生精研、开宗立派
+  const mastered = getMethodStage(s) >= 3;
   if (def && flawlessCount > 0) {
     const countCn = toChineseYearNumber(flawlessCount);
-    return `后世传记尤记其终生精研《${def.name}》，平生${countCn}度无瑕渡劫，开创一脉典范。`;
+    return mastered
+      ? `后世传记尤记其终生精研《${def.name}》，平生${countCn}度无瑕渡劫，开创一脉典范。`
+      : `后世传记尤记其平生${countCn}度无瑕渡劫；所修《${def.name}》虽未臻至境，亦由后人续研。`;
   }
   if (def) {
-    return `后世传记亦记其终生专修《${def.name}》，一脉法度流传百世。`;
+    return mastered
+      ? `后世传记亦记其终生专修《${def.name}》，一脉法度流传百世。`
+      : `后世传记亦记其以《${def.name}》入道，虽未臻至境，仍有后人循其旧路。`;
   }
   return `后世传记犹赞其${toChineseYearNumber(flawlessCount)}度无瑕渡劫，道基浑厚冠绝当代。`;
 }

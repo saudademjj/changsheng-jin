@@ -10,6 +10,7 @@ import {
   isCompanionHostile,
   isCompanionSealed,
   isMajorArcMissed,
+  knowsXieBrother,
   MAJOR_THREAD_LABELS,
   MAX_MAJOR_ARCS_PER_ACT,
 } from './systems';
@@ -507,16 +508,9 @@ export function getFactionStandings(state: GameState): FactionStandingItem[] {
     ? '青岚坊市消息与货殖枢纽'
     : '广结各地商帮 · 抗衡囤矿垄断';
 
-  const knowsXieBrother =
-    state.truthClues.includes('clue_blood_pill_dust') ||
-    state.truthClues.includes('clue_tianji_portal') ||
-    Boolean(state.flags.blood_arc_step1) ||
-    Boolean(state.flags.act3_chamber_step1) ||
-    (state.companions.xie_wujiu.milestoneStage ?? 0) >= 1;
-
   const bbSummary = state.flags.xie_new_order_founded
     ? '在谢无咎与你联手下颁行九州通兑公契，串联七十二城商帮筹资筑港，志在让九州与星海商路互通。'
-    : knowsXieBrother
+    : knowsXieBrother(state)
     ? '谢无咎执掌的精明商号，耳目遍布七十二城茶楼，既懂盈亏分寸，亦暗查兄长追索星灰秘档失踪之谜。'
     : '谢无咎执掌的精明商号，耳目遍布九州茶楼坊市，重利守信，背后却似另有所图。';
 

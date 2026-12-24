@@ -6,6 +6,7 @@ import {
 } from './types';
 import { getAgeYears, getSeason, toChineseYearNumber } from './time';
 import { interpolateText } from './template';
+import { getSanctuaryTalk } from './sanctuaryTalk';
 import {
   isActiveDaoPartner,
   isCompanionDeceased,
@@ -453,7 +454,11 @@ export function performSanctuaryActivity(
     activityId === 'su_hearth_pulse' ||
     activityId === 'cm_ancient_resonance';
 
-  const useKey = `${next.act}:${isBondAct ? 'sanctuary_bond' : 'sanctuary_act'}_${cid}`;
+  const useKind = `${isBondAct ? 'sanctuary_bond' : 'sanctuary_act'}_${cid}`;
+  const useKey = `${next.act}:${useKind}`;
+  const talkedInEarlierAct = Object.entries(next.actionUses).some(
+    ([key, uses]) => uses > 0 && key !== useKey && key.endsWith(`:${useKind}`)
+  );
   if ((next.actionUses[useKey] ?? 0) >= 1) {
     return {
       ok: false,
@@ -470,6 +475,7 @@ export function performSanctuaryActivity(
   let title = '';
   let paragraphs: string[] = [];
   let notice = '';
+  let cleansedLine = '';
 
   const isHighRealm =
     next.act === 'act3' || next.act === 'act4' || next.act === 'act5';
@@ -546,9 +552,15 @@ export function performSanctuaryActivity(
     next.flags.xie_deadman_switch = true;
     comp.affection = Math.min(500, comp.affection + 6);
     title = partner ? '红烛共算 · 百宝死手同契' : '暗网托底 · 死手密信互保';
+    const foePhrase =
+      next.act === 'act5'
+        ? '哪家闭关老祖'
+        : next.act === 'act4'
+        ? '哪个元婴老鬼'
+        : '哪个金丹老鬼';
     paragraphs = partner
       ? [
-          '红烛剪过两回花，谢无咎罕见地收起所有玩世不恭，把一枚双鱼合契的玄铁暗印推入你掌心：“百宝斋七十二城暗桩都认这半枚印。往后无论你撞上哪个金丹老鬼，只要我还在世上一日，他们动你一根指头，次日天明全九州茶楼就会贴满他们的祖宗脏账。”',
+          `红烛剪过两回花，谢无咎罕见地收起所有玩世不恭，把一枚双鱼合契的玄铁暗印推入你掌心：“百宝斋七十二城暗桩都认这半枚印。往后无论你撞上${foePhrase}，只要我还在世上一日，他们动你一根指头，次日天明全九州茶楼就会贴满他们的祖宗脏账。”`,
           '他笑着替你续满热酒，眼底亮得惊人：“我这辈子最划算的一笔买卖，就是把自己押给你。”',
         ]
       : [
@@ -595,6 +607,9 @@ export function performSanctuaryActivity(
     const cleansed = partner && next.tags.includes('blood_pill_tainted');
     if (cleansed) {
       next.tags = next.tags.filter((t) => t !== 'blood_pill_tainted');
+      cleansedLine = isRemoteSu
+        ? '药香伴着信纸上的叮咛散入灵台，你经脉深处早年沾染的残烬暗伤竟在这一片澄明暖意中悄然褪尽。'
+        : '两心澄澈相照之间，你经脉深处早年沾染的残烬暗伤竟悄然褪尽，灵台温润如玉。';
     }
     comp.affection = Math.min(500, comp.affection + 6);
     const cultPhrase =
@@ -615,7 +630,7 @@ export function performSanctuaryActivity(
         ? [
             '山风透窗，你拆开青州结发道侣托快马送来的旧木药匣。里头是一包刚焙透的秋桂安神散，并一封字迹清稳的长信：“外头风霜重，我守着药炉替你温着茶，替我照看好自己。莫为了早些赶回来，拿身子去硬顶那些雷火。”',
             cleansed
-              ? '药香伴着信纸上的叮咛散入灵台，你经脉深处早年沾染的残烬暗伤竟在这一片澄明暖意中悄然褪尽。'
+              ? cleansedLine
               : '千里之外杏林一灯如豆。你把回信连同护寒灵药一并封好交与驿卒，无论前路如何悠远，此心终归有了落处。',
           ]
         : [
@@ -625,7 +640,7 @@ export function performSanctuaryActivity(
       ? [
           `夜风凉透杏枝。你握住她微微发凉的手腕，将自身灵力敛成极柔和的一缕春息，顺着肺经缓缓替她驱散积年药寒。苏知微靠在你肩侧轻叹：“旁人修仙都盼着忘情绝念，偏你肯把${cultPhrase}拿来替我暖一双手。”`,
           cleansed
-            ? '两心澄澈相照之间，你经脉深处早年沾染的残烬暗伤竟悄然褪尽，灵台温润如玉。'
+            ? cleansedLine
             : '长夜无声，杏林一灯如豆。无论外头星河如何浩渺，此心终归有了落处。',
         ]
       : [
@@ -689,7 +704,7 @@ export function performSanctuaryActivity(
           ]
       : [
           knowsChangming
-            ? '苍溟将当年远航星海前研创的一式星锋古招拆给你研习，凌厉古意渗入丹田，令你面对高阶强敌亦多了一记杀手锏。'
+            ? '苍溟将长明元年送别老友前研创的一式星锋古招拆给你研习，凌厉古意渗入丹田，令你面对高阶强敌亦多了一记杀手锏。'
             : '苍溟将三千年前秘传的一式破境古锋拆给你研习，凌厉古意渗入丹田，令你面对高阶强敌亦多了一记杀手锏。',
         ];
     appendUniqueChronicle(
@@ -706,6 +721,16 @@ export function performSanctuaryActivity(
     notice = partner
       ? '道侣双锋：修为 +14 · 心境 +8 · 越阶杀伐大涨'
       : '挚交古意：修为 +11 · 心境 +5 · 越阶战力大涨';
+  }
+
+  // 前几卷已叙过的，换作本卷的新话；涤尽暗伤那一段属实际所得，须照实留下
+  const talk = getSanctuaryTalk(next, activityId, {
+    partner,
+    repeat: talkedInEarlierAct,
+    stones: next.spiritStones - state.spiritStones,
+  });
+  if (talk) {
+    paragraphs = cleansedLine ? [...talk, cleansedLine] : talk;
   }
 
   next.recentNotices = [notice];
@@ -944,8 +969,10 @@ export function triggerMilestone1(
     next.mind += 6;
     next.spiritStones += 80;
     title = '知交夜话 · 算盘背后';
-    const brotherFate = next.truthClues.includes('clue_tianji_portal')
-      ? '查到天机商行暗港私截星灰残笺的脏账后惨遭灭口，唯留半枚沾着星图残角的青玉佩'
+    const brotherFate = next.flags.xie_new_order_founded
+      ? '查到天机商行暗港私截星灰残笺的脏账后被人出卖，一路避到东海，又独自去了星海，唯留一封迟到许多年的家信'
+      : next.truthClues.includes('clue_tianji_portal')
+      ? '查到天机商行暗港私截星灰残笺的脏账后被人出卖，一头撞进古阵残光，唯留半枚沾着星图残角的青玉佩'
       : '奉命追查青州暗港的一批天门奇货后便音讯全无，生不见人、死不见尸';
     paragraphs = [
       '百宝斋二楼打烊后，谢无咎没再摇那柄玄铁折扇。他从暗匣里取出一张早已泛黄的旧契纸，纸角还留着幼时笨拙的墨迹。',
