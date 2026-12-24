@@ -1,4 +1,4 @@
-import { GameState, ParagraphBlock } from './types';
+import { GameState, ParagraphBlock, SceneDefinition } from './types';
 import {
   formatCalendarDate,
   getAgeYears,
@@ -29,7 +29,8 @@ export function interpolateText(raw: string, state: GameState): string {
 
 export function resolveParagraphs(
   blocks: ParagraphBlock[],
-  state: GameState
+  state: GameState,
+  revisit = false
 ): string[] {
   const output: string[] = [];
 
@@ -49,7 +50,8 @@ export function resolveParagraphs(
         }
       }
     } else if (block.when(state)) {
-      const val = typeof block.text === 'function' ? block.text(state) : block.text;
+      const source = revisit ? block.again ?? block.text : block.text;
+      const val = typeof source === 'function' ? source(state) : source;
       if (typeof val === 'string') {
         const text = interpolateText(val, state).trim();
         if (text) output.push(text);
@@ -63,6 +65,33 @@ export function resolveParagraphs(
   }
 
   return output;
+}
+
+export interface SceneProse {
+  /** 本次到访应展示的段落 */
+  shown: string[];
+  /** 完整正文 */
+  full: string[];
+  /** 枢纽再访时，是否有与上次相同的段落被收起 */
+  folded: boolean;
+}
+
+/**
+ * 首次到访给出完整正文；再访时换用简短开场，枢纽还会收起与上次离开时相同的段落。
+ */
+export function resolveSceneProse(scene: SceneDefinition, state: GameState): SceneProse {
+  const full = resolveParagraphs(scene.paragraphs, state);
+  const revisit = scene.isHub
+    ? state.hubSeen?.sceneId === scene.id
+    : state.completedScenes.includes(scene.id);
+  if (!revisit) return { shown: full, full, folded: false };
+
+  const current = resolveParagraphs(scene.paragraphs, state, true);
+  if (!scene.isHub) return { shown: current, full, folded: false };
+
+  const seen = new Set(state.hubSeen?.lines);
+  const shown = current.filter((line) => !seen.has(line));
+  return { shown, full, folded: shown.length < current.length };
 }
 
 export function resolveTextValue(

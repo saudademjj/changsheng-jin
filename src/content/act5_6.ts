@@ -419,8 +419,12 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
         when: (s) => Boolean(s.lastBridgeNote),
         text: (s) => s.lastBridgeNote ?? '',
       },
-      (s) =>
-        `转眼已是{{year}}，你今岁{{age}}岁，身具【${nascentRealmLabel(s.realm)}】法身，寿数可逾${toChineseYearNumber(s.lifespanYears)}载。苍穹正中那道星河霓光已宽如天川，每逢子夜便有细碎温热的星灰残笺随云飘落，九州九大古脉隐隐传出复苏的清越龙吟。`,
+      {
+        when: () => true,
+        text: (s) =>
+          `转眼已是{{year}}，你今岁{{age}}岁，身具【${nascentRealmLabel(s.realm)}】法身，寿数可逾${toChineseYearNumber(s.lifespanYears)}载。苍穹正中那道星河霓光已宽如天川，每逢子夜便有细碎温热的星灰残笺随云飘落，九州九大古脉隐隐传出复苏的清越龙吟。`,
+        again: '{{year}}，你今岁{{age}}岁。',
+      },
       (s) => {
         const lines: string[] = [];
         const spanZai = journeySpanZai(s);
@@ -476,7 +480,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
             : s.spiritStones >= 300
             ? '手头灵石尚可周转一二。'
             : '手头灵石所剩无几，每一步筹谋皆须落在实处。';
-        return `${clueMood}${wealthMood}【九州风声】${s.market.rumorText}`;
+        return [`${clueMood}${wealthMood}`, `【九州风声】${s.market.rumorText}`];
       },
     ],
     choices: [
@@ -1422,8 +1426,12 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
     subtitle: '终局谋划 · 闭关潜修',
     location: '观星静室 · 聚元石台',
     paragraphs: [
-      (s) =>
-        `元婴法身已可直接吞吐高空星辉与天地清气，每一重小境的打磨动辄以数十载计。你合目坐于石台，内视紫府中流光澄澈的【${nascentRealmLabel(s.realm)}】法身，盘算着在叩响化神天堑之前，再把这一身底蕴磨厚几分。`,
+      {
+        when: () => true,
+        text: (s) =>
+          `元婴法身已可直接吞吐高空星辉与天地清气，每一重小境的打磨动辄以数十载计。你合目坐于石台，内视紫府中流光澄澈的【${nascentRealmLabel(s.realm)}】法身，盘算着在叩响化神天堑之前，再把这一身底蕴磨厚几分。`,
+        again: '你合目坐于石台，内视紫府中那具流光澄澈的法身，盘算这番闭关如何打磨。',
+      },
     ],
     choices: [
       {
@@ -1539,10 +1547,15 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
       ],
     },
     paragraphs: [
-      '地底点着数百盏澄明灵灯。数十名黑袍元婴与金丹沉默穿行木台间，昔日秘藏宗门的重宝如今就摊在锦缎案上，无人喧哗。一颔首，一易主。',
+      {
+        when: () => true,
+        text: '地底点着数百盏澄明灵灯。数十名黑袍元婴与金丹沉默穿行木台间，昔日秘藏宗门的重宝如今就摊在锦缎案上，无人喧哗。一颔首，一易主。',
+        again: '地底灵灯澄明依旧，黑袍修士默然穿行，一颔首便是一桩易主。',
+      },
       {
         when: (s) => !s.relics.includes('severing_sword_embryo'),
         text: '最偏僻的石案后，一名自云岭远游归来的老剑修正低声暗拍一件私藏孤品——竟是一口尚无铭文的古剑胚，刃身隐隐共鸣着长明元年的星海剑意。',
+        again: '最偏僻的石案后，老剑修那口无铭古剑胚还未寻到买主。',
       },
       {
         when: (s) => s.relics.includes('baibao_token'),
@@ -1550,10 +1563,15 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
           isHostileCompanion(s, 'xie_wujiu')
             ? '你亮出【百宝斋玄铁令】，灰衣老掌柜只扫了一眼便冷冷摇头：“谢东家早传下死令，你这块铁令已废，易宝照原价算。”'
             : '你出示【百宝斋玄铁令】，坐镇高台的灰衣老掌柜立刻起身拱手。即便星潮将至，谢无咎定下的折让一成半规矩在这里依旧作数。',
+        again: (s) =>
+          isHostileCompanion(s, 'xie_wujiu')
+            ? '灰衣老掌柜冷冷推回你的【百宝斋玄铁令】：“谢东家有令，此令已废，照原价算。”'
+            : '灰衣老掌柜认得你的【百宝斋玄铁令】，起身拱手，依例折让一成半。',
       },
       {
         when: (s) => s.spiritStones >= 800,
         text: '你袖中成批聚拢的纯净灵石正是筹备渡劫与重启古阵的硬货。几位正筹措星港阵材的商盟管事频频向你投来敬畏目光。',
+        again: '你袖中灵石丰厚，几位筹措星港阵材的商盟管事频频望来。',
       },
     ],
     choices: [
@@ -2126,8 +2144,16 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
       stageLabel: '一阶 · 引动星潮',
     },
     paragraphs: [
-      '问道绝巅云海翻涌，九霄星辉如瀑倾泻在青石岩壁上。你盘膝落座，紫府内的元婴已丰满至极，只差一步便可神游太虚，令神魂与山河星辰相合，踏入寿逾两千载的【化神问道】之境。',
-      '踏入化神之后，你的神识便能直抵古天门星阵，成为三千年间唯一足以点亮归航星路或决定九州去向之人。此关雷火极烈，须经数十载稳境方成大道。',
+      {
+        when: () => true,
+        text: '问道绝巅云海翻涌，九霄星辉如瀑倾泻在青石岩壁上。你盘膝落座，紫府内的元婴已丰满至极，只差一步便可神游太虚，令神魂与山河星辰相合，踏入寿逾两千载的【化神问道】之境。',
+        again: '你再登问道绝巅，在九霄星辉下盘膝落座。',
+      },
+      {
+        when: () => true,
+        text: '踏入化神之后，你的神识便能直抵古天门星阵，成为三千年间唯一足以点亮归航星路或决定九州去向之人。此关雷火极烈，须经数十载稳境方成大道。',
+        again: '',
+      },
       {
         when: (s) => !s.truthClues.includes('clue_gate_weakness'),
         text: '心头隐隐闪过一丝警意：你尚未亲赴中州群雄会探明【天门归航古阵】的九座星标，此刻若径直破境叩门，待古天门重开之时，只怕难以借古阵重通两界。',

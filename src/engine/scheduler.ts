@@ -20,7 +20,12 @@ import {
   START_YEAR,
 } from './time';
 import { recalculateMarketPulse } from './economy';
-import { interpolateText, resolveParagraphs, resolveTextValue } from './template';
+import {
+  interpolateText,
+  resolveParagraphs,
+  resolveSceneProse,
+  resolveTextValue,
+} from './template';
 import {
   ACT_MAJOR_THREADS,
   isCompanionDeceased,
@@ -953,7 +958,7 @@ export function advanceChoice(
   }
 
   const chosenLabel = resolveTextValue(choice.label, state) ?? '';
-  const originParagraphs = resolveParagraphs(scene.paragraphs, state);
+  const prose = resolveSceneProse(scene, state);
   const effect =
     typeof choice.effect === 'function' ? choice.effect(state) : choice.effect;
 
@@ -981,6 +986,9 @@ export function advanceChoice(
       ...nextState,
       completedScenes: [...nextState.completedScenes, scene.id],
     };
+  }
+  if (scene.isHub) {
+    nextState = { ...nextState, hubSeen: { sceneId: scene.id, lines: prose.full } };
   }
 
   const defaultHubForAct = (act: ActId): string => {
@@ -1200,7 +1208,7 @@ export function advanceChoice(
       ...nextState,
       pendingTransition: {
         chosenLabel,
-        originParagraphs,
+        originParagraphs: prose.shown,
         paragraphs: outcomeParagraphs,
         continueLabel,
         nextSceneId,

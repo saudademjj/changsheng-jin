@@ -241,8 +241,12 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         when: (s) => Boolean(s.lastBridgeNote),
         text: (s) => s.lastBridgeNote ?? '',
       },
-      (s) =>
-        `转眼已是{{year}}，你今岁{{age}}岁，修为立于【${foundationRealmLabel(s.realm)}】。两百余载寿元让寒暑在眉宇间走得极缓，正好在洞府闭关打磨灵液，静观九州灵潮低谷里的各方风云。`,
+      {
+        when: () => true,
+        text: (s) =>
+          `转眼已是{{year}}，你今岁{{age}}岁，修为立于【${foundationRealmLabel(s.realm)}】。两百余载寿元让寒暑在眉宇间走得极缓，正好在洞府闭关打磨灵液，静观九州灵潮低谷里的各方风云。`,
+        again: '{{year}}，你今岁{{age}}岁。',
+      },
       (s) => {
         const lines: string[] = [];
         const remSlots = getRemainingMajorArcSlots(s, 'act3');
@@ -686,7 +690,11 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
     subtitle: '故人相会',
     location: '青州府 · 客馆清阶',
     paragraphs: [
-      '筑基岁月漫长，难得几日闲暇。你整了整衣袖，细数仍在青州与云岭间往来的故人旧交，思量先去见谁。',
+      {
+        when: () => true,
+        text: '筑基岁月漫长，难得几日闲暇。你整了整衣袖，细数仍在青州与云岭间往来的故人旧交，思量先去见谁。',
+        again: '又得几日清闲，你细数仍在往来的故人，思量先去见谁。',
+      },
     ],
     choices: [
       {
@@ -805,8 +813,16 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
     subtitle: '自主谋划 · 闭关潜修',
     location: '青州静室 · 聚灵石榻',
     paragraphs: [
-      '筑基之后，每一重小境都要以年岁计。丹田灵液若只靠平日吐纳，动辄十载难有寸进。唯借灵脉地气或静坐打磨，方能将灵液炼至如汞沉凝，为结丹铺平根骨。',
-      '静室禁制已闭，你盘算着这番闭关该投入几分财力与光阴。',
+      {
+        when: () => true,
+        text: '筑基之后，每一重小境都要以年岁计。丹田灵液若只靠平日吐纳，动辄十载难有寸进。唯借灵脉地气或静坐打磨，方能将灵液炼至如汞沉凝，为结丹铺平根骨。',
+        again: '静室禁制已闭，你内视丹田灵液，盘算这番闭关投入几分财力与光阴。',
+      },
+      {
+        when: () => true,
+        text: '静室禁制已闭，你盘算着这番闭关该投入几分财力与光阴。',
+        again: '',
+      },
     ],
     choices: [
       {
@@ -928,8 +944,16 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
     subtitle: '自主谋划 · 筑基行迹',
     location: '青州府 · 仙盟矿务司与古道长亭',
     paragraphs: [
-      '筑基真人在青州已算得上一号人物。矿务司大厅的紫铜榜上，专留着几桩连宗门外门执事都不敢轻易接下的重金委托，每单动辄二三百灵石。若无心接单，也可直接御剑巡游青州山川古道。',
-      '赏金丰厚，凶险也摆在明面上。你扫过几张朱批告示，权衡今日行踪。',
+      {
+        when: () => true,
+        text: '筑基真人在青州已算得上一号人物。矿务司大厅的紫铜榜上，专留着几桩连宗门外门执事都不敢轻易接下的重金委托，每单动辄二三百灵石。若无心接单，也可直接御剑巡游青州山川古道。',
+        again: '你又站到矿务司的紫铜榜前，逐张看过朱批告示。若无心接单，也可御剑巡游青州山川。',
+      },
+      {
+        when: () => true,
+        text: '赏金丰厚，凶险也摆在明面上。你扫过几张朱批告示，权衡今日行踪。',
+        again: '',
+      },
     ],
     choices: [
       {
@@ -1110,17 +1134,26 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
       ],
     },
     paragraphs: [
-      '奇珍楼三层铺着隔绝神识的寒玉地砖，席间坐着的尽是各宗执事与成名散修。高台上侍者每揭开一只紫檀匣，台下灵石牌价便是一阵无声厮杀。',
+      {
+        when: () => true,
+        text: '奇珍楼三层铺着隔绝神识的寒玉地砖，席间坐着的尽是各宗执事与成名散修。高台上侍者每揭开一只紫檀匣，台下灵石牌价便是一阵无声厮杀。',
+        again: '奇珍楼的寒玉地砖沁凉如旧，高台上侍者又揭开一只紫檀匣。',
+      },
       {
         when: (s) => s.relics.includes('baibao_token'),
         text: (s) =>
           isXieHostile(s)
             ? '你搁下【百宝斋玄铁令】，楼中管事瞥了一眼便神色一冷，将木牌推回案沿：“谢少东家早已销了阁下这块铁令的账，今日奇物一律照市价算。”'
             : '你随手将【百宝斋玄铁令】搁在茶案边，楼中管事神色一肃，亲自奉上明前灵茶，压低声音道：“谢少东家早有交代，阁下今日竞拍奇物，照旧享折让一成半礼遇。”',
+        again: (s) =>
+          isXieHostile(s)
+            ? '楼中管事推回你的【百宝斋玄铁令】：“谢少东家已销了这块令的账，奇物照市价算。”'
+            : '楼中管事认得你的【百宝斋玄铁令】，奉上灵茶，奇物依例折让一成半。',
       },
       {
         when: (s) => s.relics.includes('spirit_vein_deed'),
         text: '听说你手握青州灵脉地契，邻座几名丹铺大掌柜纷纷起身敬茶，言语间处处透着结交之意。',
+        again: '几名丹铺大掌柜知你手握青州灵脉地契，起身敬了一盏茶。',
       },
     ],
     choices: [
@@ -3233,8 +3266,16 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
       stageLabel: '一阶 · 灵液聚丹',
     },
     paragraphs: [
-      '{{year}}，你今岁{{age}}岁。石窟外三重禁制已闭。丹田内灵液沉如铅汞，只差最后一把烈火，便能坍缩成那一粒寿逾五百载的金丹。',
-      '丹成则足以左右一域风云，大宗与商行皆须以平礼相待。若炉毁丹碎，数十年苦修便一朝化灰。',
+      {
+        when: () => true,
+        text: '{{year}}，你今岁{{age}}岁。石窟外三重禁制已闭。丹田内灵液沉如铅汞，只差最后一把烈火，便能坍缩成那一粒寿逾五百载的金丹。',
+        again: '{{year}}，你今岁{{age}}岁。石窟禁制重新合拢，你再度内视丹田灵液。',
+      },
+      {
+        when: () => true,
+        text: '丹成则足以左右一域风云，大宗与商行皆须以平礼相待。若炉毁丹碎，数十年苦修便一朝化灰。',
+        again: '',
+      },
       {
         when: (s) => Boolean(s.flags.studied_core_failure),
         text: '脑海中浮现出南岭焦黑石崖那两片青铜手记，前人爆脉的每一处险穴历历在目，令你的呼吸愈发沉稳。',
