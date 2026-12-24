@@ -21,6 +21,12 @@ import {
 } from './time';
 import { recalculateMarketPulse } from './economy';
 import {
+  deriveTribulationOmen,
+  getStabilityAfterShock,
+  getTribulationOmen,
+  isOmenGate,
+} from './tribulation';
+import {
   interpolateText,
   resolveParagraphs,
   resolveSceneProse,
@@ -564,12 +570,19 @@ export function applyEffect(
         gate: tu.start.gate,
         step: 1,
         totalSteps: tu.start.totalSteps,
-        stability: tu.start.initialStability,
+        stability: getStabilityAfterShock(next, tu.start.gate, tu.start.initialStability),
         approach: tu.start.approach,
+        omen: isOmenGate(tu.start.gate)
+          ? deriveTribulationOmen(next, tu.start.gate, tu.start.approach)
+          : undefined,
         notes: tu.start.note ? [tu.start.note] : [],
       };
     }
     if (next.tribulation) {
+      const { gate, omen } = next.tribulation;
+      if (!omen && isOmenGate(gate)) {
+        next.tribulation.omen = getTribulationOmen(state, gate);
+      }
       if (tu.advanceStep !== undefined) {
         next.tribulation.step = Math.max(
           1,

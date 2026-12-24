@@ -35,6 +35,7 @@ import {
   resolveTextValue,
 } from '../template';
 import { validateAndNormalizeState } from '../storage';
+import { TRIBULATION_SHOCK } from '../tribulation';
 import {
   canCommitBond,
   canTriggerMilestone1,
@@ -66,6 +67,8 @@ import {
   GameState,
   Gender,
   PlayerProfile,
+  TribulationOmen,
+  TribulationState,
 } from '../types';
 
 const SRC_ROOT = `${ts.sys.getCurrentDirectory().replace(/\\/g, '/')}/src`;
@@ -3588,5 +3591,258 @@ describe('《长生烬》再访文本 · 枢纽只显示变化、再访开场变
       expect(prose.shown).toEqual(prose.full);
     }
     expect(reload({ ...back, hubSeen: { sceneId: hub.id, lines: 7 } }).hubSeen?.lines).toEqual([]);
+  });
+});
+
+describe('《长生烬》渡劫 · 劫象应对与末劫取舍', () => {
+  const scenes = CONTENT_REGISTRY.scenes;
+  const OMENS: TribulationOmen[] = ['blaze', 'crack', 'echo'];
+  const GATE_CASES = [
+    {
+      gate: 'golden_core',
+      act: 'act3',
+      gateScene: 'act3_golden_core_gate',
+      second: 'act3_core_trib_2',
+      last: 'act3_core_trib_3',
+      settle: 'core_trib3_dao_heart',
+      strive: ['core_trib3_strive', 'core_trib3_truth'],
+      retreat: 'core_trib3_retreat',
+      hub: 'act3_hub',
+    },
+    {
+      gate: 'nascent_soul',
+      act: 'act4',
+      gateScene: 'act4_nascent_gate',
+      second: 'act4_nascent_trib_2',
+      last: 'act4_nascent_trib_3',
+      settle: 'nascent_trib3_calm',
+      strive: ['nascent_trib3_strive', 'nascent_trib3_star'],
+      retreat: 'nascent_trib3_retreat',
+      hub: 'act4_hub',
+    },
+    {
+      gate: 'deity_transform',
+      act: 'act5',
+      gateScene: 'act5_deity_breakthrough',
+      second: 'act5_deity_trib_2',
+      last: 'act5_deity_trib_3',
+      settle: 'deity_trib3_hearth',
+      strive: ['deity_trib3_strive', 'deity_trib3_star_bridge'],
+      retreat: 'deity_trib3_retreat',
+      hub: 'act5_hub',
+    },
+  ] as const;
+  type GateCase = (typeof GATE_CASES)[number];
+
+  const base = createInitialState(makeProfile(), CONTENT_REGISTRY);
+  const at = (
+    c: GateCase,
+    sceneId: string,
+    tribulation: Partial<TribulationState> = {},
+    extra: Partial<GameState> = {}
+  ): GameState => ({
+    ...stateForScene(base, c.act, sceneId),
+    might: 120,
+    mind: 160,
+    truthClues: Array.from({ length: 8 }, (_, i) => `clue_${i}`),
+    tribulation: {
+      gate: c.gate,
+      step: sceneId === c.last ? 3 : 2,
+      totalSteps: 3,
+      stability: 40,
+      notes: [],
+      ...tribulation,
+    },
+    ...extra,
+  });
+  const choose = (s: GameState, choiceId: string) =>
+    advanceChoice(s, choiceId, CONTENT_REGISTRY).state;
+  const open = (s: GameState, insight: boolean) =>
+    getResolvedChoices(s, scenes[s.currentSceneId], CONTENT_REGISTRY, insight).filter(
+      (c) => !c.locked
+    );
+  const gradeOf = (s: GameState, c: GateCase): string =>
+    s.breakthroughGrades?.[c.gate] ?? 'fatal';
+
+  it('第二劫每种劫象都有不挑条件的对症之法；对症补得回所失稳度，不对症则补不回', () => {
+    for (const c of GATE_CASES) {
+      for (const omen of OMENS) {
+        // 没有功法、奇物、同道与灵石的人，也要有路可走
+        const poor = at(
+          c,
+          c.second,
+          { omen },
+          {
+            spiritStones: 0,
+            relics: [],
+            cultivation: undefined,
+            profile: { ...base.profile, cultivationMethodId: undefined },
+          }
+        );
+        const choices = open(poor, true);
+        const matched = choices.filter((x) => x.insightTags?.includes('正应此劫'));
+        expect(matched.length, `${c.gate}/${omen}`).toBeGreaterThan(0);
+        expect(matched.length, `${c.gate}/${omen}`).toBeLessThan(choices.length);
+        for (const x of choices) {
+          const after = choose(poor, x.id);
+          const gain = (after.tribulation?.stability ?? 0) - 40;
+          const label = `${c.gate}/${omen}/${x.id} ${gain}`;
+          if (matched.includes(x)) expect(gain, label).toBeGreaterThanOrEqual(TRIBULATION_SHOCK[c.gate]);
+          else expect(gain, label).toBeLessThan(TRIBULATION_SHOCK[c.gate]);
+        }
+      }
+    }
+  });
+
+  it('选项文字不泄露哪一项对症，线索只在正文；应对之后的回响分得出对错', () => {
+    for (const c of GATE_CASES) {
+      const texts = OMENS.map((omen) =>
+        open(at(c, c.second, { omen }), false).map((x) => `${x.id}|${x.label}|${x.subtext}`)
+      );
+      expect(texts[1]).toEqual(texts[0]);
+      expect(texts[2]).toEqual(texts[0]);
+      const proses = OMENS.map((omen) => {
+        const s = at(c, c.second, { omen });
+        return resolveParagraphs(scenes[c.second].paragraphs, s).join('\n');
+      });
+      expect(new Set(proses).size).toBe(OMENS.length);
+
+      for (const omen of OMENS) {
+        const s = at(c, c.second, { omen });
+        const echoes = new Map<string, Set<string>>();
+        for (const x of open(s, true)) {
+          const hit = x.insightTags?.includes('正应此劫') ? '对症' : '不对症';
+          const echo = choose(s, x.id).pendingTransition?.paragraphs[1] ?? '';
+          echoes.set(hit, (echoes.get(hit) ?? new Set()).add(echo));
+        }
+        const [hit] = [...(echoes.get('对症') ?? [])];
+        const [miss] = [...(echoes.get('不对症') ?? [])];
+        expect(echoes.get('对症')?.size).toBe(1);
+        expect(echoes.get('不对症')?.size).toBe(1);
+        expect(hit).not.toBe(miss);
+        expect(miss.startsWith('可')).toBe(true);
+      }
+    }
+  });
+
+  it('劫象由此世经历而定：起手方式、旧伤与故人各有其应，正文说得出来由', () => {
+    const c = GATE_CASES[0];
+    const rich: Partial<GameState> = {
+      relics: ['golden_core_elixir', 'spirit_vein_deed'],
+      spiritStones: 5000,
+      tribulation: undefined,
+    };
+    const begin = (choiceId: string, extra: Partial<GameState> = {}) => {
+      const s = { ...at(c, c.gateScene), ...rich, ...extra };
+      const next = choose(s, choiceId);
+      return next.pendingTransition ? commitTransition(next, CONTENT_REGISTRY).state : next;
+    };
+    const vein = begin('core_vein_array');
+    const bare = begin('core_bare_force', { might: 200 }); // 无伤起手
+    const estranged = begin('core_orthodox_elixir', {
+      flags: { missed_thread_a: true, missed_thread_b: true, missed_thread_c: true, missed_thread_d: true, missed_thread_e: true },
+      companions: {
+        ...base.companions,
+        shen_qingshuang: { ...base.companions.shen_qingshuang, met: true, stance: 'estranged' },
+      },
+    });
+    expect(vein.tribulation?.omen).toBe('blaze');
+    expect(bare.tribulation?.omen).toBe('crack');
+    expect(estranged.tribulation?.omen).toBe('echo');
+    const prose = (s: GameState) => resolveParagraphs(scenes[c.second].paragraphs, s).join('');
+    expect(prose(vein)).toContain('灵潮太猛');
+    expect(prose(bare)).toContain('没有借丹宝护持');
+    expect(prose(estranged)).toMatch(/反目的故人|没来得及插手的旧事/);
+
+    // 上回退关的人：旧伤成隙，却也摸清了关窍，起势更稳
+    const again = begin('core_vein_array', { breakthroughGrades: { golden_core: 'retreated' } });
+    expect(again.tribulation!.stability).toBeGreaterThan(vein.tribulation!.stability);
+  });
+
+  it('末劫：求稳至多平稳且绝不身陨；争上品四种结局皆可到达，稳度越高结局越好', () => {
+    const rank = ['fatal', 'retreated', 'scarred', 'steady', 'flawless'];
+    for (const c of GATE_CASES) {
+      for (const choiceId of [c.settle, ...c.strive]) {
+        const seen = new Map<string, string>();
+        let last = -1;
+        for (let stability = 0; stability <= 120; stability += 1) {
+          const s = at(c, c.last, { stability });
+          const after = choose(s, choiceId);
+          const grade = gradeOf(after, c);
+          expect(rank.indexOf(grade), `${choiceId}@${stability}`).toBeGreaterThanOrEqual(last);
+          last = rank.indexOf(grade);
+          seen.set(grade, after.pendingTransition?.paragraphs.join('\n') ?? '');
+          const done = commitTransition(after, CONTENT_REGISTRY).state;
+          expect(done.currentSceneId === c.hub, `${choiceId}@${stability}`).toBe(grade === 'retreated');
+
+          // 身陨只发生在写明“必致身陨”之后，两种模式都要说
+          for (const insight of [true, false]) {
+            const shown = open(s, insight).find((x) => x.id === choiceId)?.subtext ?? '';
+            expect(shown.includes('必致身陨'), `${choiceId}@${stability}`).toBe(grade === 'fatal');
+            if (!insight) expect(shown).not.toMatch(/[0-9%]/);
+            // 求稳本就不争上品，不能说成没争到
+            if (choiceId === c.settle) expect(shown).not.toContain('争不到');
+          }
+        }
+        const expected =
+          choiceId === c.settle
+            ? ['retreated', 'scarred', 'steady']
+            : ['retreated', 'scarred', 'steady', 'flawless'];
+        expect([...seen.keys()].filter((g) => g !== 'fatal')).toEqual(expected);
+        if (choiceId === c.settle) expect(seen.has('fatal')).toBe(false);
+        // 每种品阶各有各的演绎，不许带伤却写成平稳
+        expect(new Set(seen.values()).size, choiceId).toBe(seen.size);
+      }
+      // 会身陨的时候，求稳与退关两条活路都还在
+      const dire = open(at(c, c.last, { stability: 5 }), false).map((x) => x.id);
+      expect(dire).toEqual(expect.arrayContaining([c.settle, c.retreat]));
+    }
+  });
+
+  it('认准劫象才争得到上品：同一起手，对症可成上品，不对症再争只会带伤或退关', () => {
+    const starts = {
+      golden_core: 'core_vein_array',
+      nascent_soul: 'nascent_wealth_array',
+      deity_transform: 'deity_with_stones_array',
+    } as const;
+    for (const c of GATE_CASES) {
+      const s0 = {
+        ...at(c, c.gateScene),
+        relics: ['spirit_vein_deed'],
+        spiritStones: 5000,
+        mind: 264, // 心境深厚，但没有秘闻可借
+        truthClues: [],
+        tribulation: undefined,
+      };
+      const commit = (s: GameState) =>
+        s.pendingTransition ? commitTransition(s, CONTENT_REGISTRY).state : s;
+      const s1 = commit(choose(s0, starts[c.gate]));
+      const grades: Record<'hit' | 'miss', Set<string>> = { hit: new Set(), miss: new Set() };
+      for (const x of open(s1, true)) {
+        const s2 = commit(choose(s1, x.id));
+        const key = x.insightTags?.includes('正应此劫') ? 'hit' : 'miss';
+        grades[key].add(gradeOf(choose(s2, c.strive[0]), c));
+      }
+      expect(grades.hit.has('flawless'), c.gate).toBe(true);
+      expect([...grades.miss].every((g) => g === 'scarred' || g === 'retreated'), c.gate).toBe(true);
+    }
+  });
+
+  it('旧存档停在第二劫而无劫象记录时照常可渡；劫象存取一致，写坏的值会被丢弃', () => {
+    for (const c of GATE_CASES) {
+      const reload = (s: unknown) =>
+        validateAndNormalizeState(JSON.parse(JSON.stringify(s)), CONTENT_REGISTRY)!;
+      const old = reload(at(c, c.second, { stability: 70, approach: 'lotus' }));
+      expect(old.tribulation?.stability).toBe(70);
+      expect(old.tribulation?.omen).toBeUndefined();
+      const [hit] = open(old, true).filter((x) => x.insightTags?.includes('正应此劫'));
+      const next = choose(old, hit.id);
+      expect(next.tribulation?.omen).toBeDefined();
+      expect(next.tribulation!.stability).toBeGreaterThan(70);
+
+      expect(reload(at(c, c.second, { omen: 'echo' })).tribulation?.omen).toBe('echo');
+      const broken = at(c, c.second, { omen: 'zzz' as TribulationOmen });
+      expect(reload(broken).tribulation?.omen).toBeUndefined();
+    }
   });
 });

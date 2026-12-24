@@ -49,6 +49,9 @@ export type TribulationGrade =
   | 'scarred'
   | 'retreated';
 
+/** 第二劫的劫象：势头过旺、根基有隙、旧念反噬 */
+export type TribulationOmen = 'blaze' | 'crack' | 'echo';
+
 export interface CultivationState {
   /** 创角择定的终身本命功法；旧 v1/v2 存档迁移时暂为空，可在洞府一次性补选锁定 */
   methodId?: CultivationMethodId;
@@ -64,6 +67,8 @@ export interface TribulationState {
   totalSteps: number;
   stability: number;
   approach?: string;
+  /** 开劫时由此世经历定下的第二劫劫象 */
+  omen?: TribulationOmen;
   notes: string[];
 }
 

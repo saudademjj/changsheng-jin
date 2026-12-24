@@ -424,7 +424,8 @@ describe('《长生烬》v2.5「问道渡劫版」专项验证', () => {
     };
     const n1 = playStep(atNascentGate, 'nascent_lotus_path').afterCommit;
     expect(n1.currentSceneId).toBe('act4_nascent_trib_2');
-    const n2 = playStep(n1, 'nascent_trib2_method').afterCommit;
+    // 霜莲只护外层，劫象应在根基：须养隙，不宜以剑招强泄
+    const n2 = playStep(n1, 'nascent_trib2_mend').afterCommit;
     expect(n2.currentSceneId).toBe('act4_nascent_trib_3');
     const n3 = playStep(n2, 'nascent_trib3_star').afterCommit;
     expect(n3.currentSceneId).toBe('act5_opening');
@@ -452,7 +453,7 @@ describe('《长生烬》v2.5「问道渡劫版」专项验证', () => {
     };
     const d1 = playStep(atDeityGate, 'deity_with_lotus').afterCommit;
     expect(d1.currentSceneId).toBe('act5_deity_trib_2');
-    const d2 = playStep(d1, 'deity_trib2_method').afterCommit;
+    const d2 = playStep(d1, 'deity_trib2_mend').afterCommit;
     expect(d2.currentSceneId).toBe('act5_deity_trib_3');
     const d3 = playStep(d2, 'deity_trib3_star_bridge').afterCommit;
     expect(d3.currentSceneId).toBe('act6_sky_gate');
