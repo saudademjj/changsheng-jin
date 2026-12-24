@@ -543,7 +543,7 @@ describe('《长生烬》完整六幕核心引擎、限制机制与多结局验�
     step('eve_vow_mortal');
     step('hub5_deity_breakthrough');
     step('deity_pure_will');
-    step('deity_trib2_endure');
+    step('deity_trib2_mend'); // 带伤强起，根基有隙，须先养隙
     step('deity_trib3_hearth');
     step('act6_step_to_climax');
     step('final_mortal_new_era');
@@ -1032,7 +1032,7 @@ describe('《长生烬》完整六幕核心引擎、限制机制与多结局验�
     stepD('eve_confront_rival');
     stepD('hub5_deity_breakthrough');
     stepD('deity_pure_will');
-    stepD('deity_trib2_endure');
+    stepD('deity_trib2_mend'); // 带伤强起，根基有隙，须先养隙
     stepD('deity_trib3_hearth');
     stepD('act6_step_to_climax');
     stepD('final_demonic_devour');

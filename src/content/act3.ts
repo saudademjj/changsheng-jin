@@ -13,11 +13,23 @@ import {
   isMajorArcMissed,
 } from '../engine/systems';
 import {
-  evaluateTribulationResult,
   getCultivationMethodDef,
   getMaxNurturedRelicLevel,
   getMethodTribulationBonus,
 } from '../engine/cultivation';
+import {
+  answerTribulation,
+  describeAnswerEcho,
+  describeMethodAnswer,
+  describeTribulationOmen,
+  forecastTribulationFinale,
+  getAnswerTag,
+  getHeartSupport,
+  getMethodAnswer,
+  hintStriveFinale,
+  resolveTribulationFinale,
+  type FinaleStance,
+} from '../engine/tribulation';
 
 function foundationRealmLabel(realm: GameState['realm']): string {
   if (realm === 'foundation_mid') return '筑基中期';
@@ -109,6 +121,55 @@ function buildInitialAct3Threads(state: GameState): string[] {
     }
   }
   return threads;
+}
+
+/** 金丹末劫结算：品阶由末劫取舍与稳度而定 */
+function resolveCoreFinale(s: GameState, stance: FinaleStance, support = 0): ChoiceEffect {
+  const res = resolveTribulationFinale(s, 'golden_core', stance, support);
+  if (res === 'fatal') {
+    return {
+      timeMonths: 24,
+      setFlags: { core_trib_outcome: 'fatal' },
+      tribulationUpdate: null,
+      logSummary: '结丹末关气海将溃仍强争上品，丹胚轰然炸裂，惜陨青州石窟。',
+    };
+  }
+  if (res === 'retreated') {
+    return {
+      timeMonths: 48,
+      might: -6,
+      mind: 4,
+      setFlags: { core_trib_outcome: 'retreated' },
+      tribulationUpdate: {
+        recordGrade: { gate: 'golden_core', grade: 'retreated' },
+        clearAfterRecord: true,
+      },
+      logSummary: '结丹末关丹火欠稳，果断收势带伤退关，静养四载后再图破境。',
+    };
+  }
+  const extraTags: string[] = ['golden_core_dao'];
+  if (s.flags.golden_core_method === 'blood_demon') extraTags.push('demonic_sovereign');
+  if (s.flags.golden_core_method === 'cangming_sword_core') extraTags.push('sword_intent_seed');
+  return {
+    timeMonths: Number(s.flags.core_retreat_months ?? 144),
+    might: res === 'flawless' ? 18 : res === 'steady' ? 12 : 2,
+    mind: res === 'flawless' ? 14 : res === 'steady' ? 8 : 4,
+    renown: res === 'flawless' ? 16 : res === 'steady' ? 12 : 10,
+    setRealm: 'golden_core_early',
+    setAct: 'act4',
+    addTags: extraTags,
+    setFlags: { core_trib_outcome: res },
+    tribulationUpdate: {
+      recordGrade: { gate: 'golden_core', grade: res },
+      clearAfterRecord: true,
+    },
+    logSummary:
+      res === 'flawless'
+        ? '三劫皆稳，凝成上品无瑕金丹，踏入【金丹初期】！'
+        : res === 'scarred'
+        ? '带伤险渡金丹三劫，虽留暗伤仍咬牙凝丹踏入【金丹初期】。'
+        : '平稳度过金丹三劫，灵液凝丹成功，正式踏入【金丹初期】！',
+  };
 }
 
 export const ACT3_SCENES: Record<string, SceneDefinition> = {
@@ -3705,7 +3766,8 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
     },
     paragraphs: [
       '赤金丹胚在气海深处急速旋动，石窟四壁阵纹亮如白昼。炽烈丹火顺着奇经八脉倒冲而上，外头青州云麓风雷低沉，这是结丹最凶险的一重炼劫。',
-      '若任由燥火失控，丹胚便会炸成飞灰；若能借本命功法、温养奇物或灵阵稳住炉心，便能把狂暴丹火淬作无上金丹纹路。',
+      (s) => describeTribulationOmen(s, 'golden_core'),
+      '劫数当前，先要认准症结：势盛宜泄，有隙宜养，心乱宜守。若是认错了，再大的力气也只使得出一小半。',
     ],
     choices: [
       {
@@ -3719,30 +3781,33 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         subtext: (s) => {
           const def = getCultivationMethodDef(s);
           return def
-            ? `本命功法解招：${def.tribulationMoveDesc}大幅提升结丹稳度。`
+            ? `本命功法解招：${def.tribulationMoveDesc}${describeMethodAnswer(s)}`
             : '稳步收束丹火。';
         },
         visible: (s) => Boolean(getCultivationMethodDef(s)),
-        insightTags: ['本命功法破劫', '大幅增稳度'],
+        insightTags: (s) => ['本命功法破劫', getAnswerTag(s, 'golden_core', getMethodAnswer(s))],
         effect: (s): ChoiceEffect => {
-          const gain = 20 + getMethodTribulationBonus(s);
+          const gain = 28 + getMethodTribulationBonus(s);
           const def = getCultivationMethodDef(s);
           return {
             mind: 4,
-            tribulationUpdate: {
-              advanceStep: 3,
-              stabilityDelta: gain,
-              note: def ? `以【${def.tribulationMoveName}】炼化丹火` : '心法稳住丹火',
-            },
+            tribulationUpdate: answerTribulation(
+              s,
+              'golden_core',
+              getMethodAnswer(s),
+              gain,
+              def ? `以【${def.tribulationMoveName}】炼化丹火` : '心法稳住丹火'
+            ),
           };
         },
         outcome: [
           (s) => {
             const def = getCultivationMethodDef(s);
             return def
-              ? `你眸光澄澈，默运《${def.name}》催出【${def.tribulationMoveName}】！本命道韵如长河归海，将四散奔突的丹火一一驯服，在丹胚表面烙下细密赤金道纹。`
+              ? `你眸光澄澈，默运《${def.name}》催出【${def.tribulationMoveName}】！本命道韵如长河归海，朝四散奔突的丹火迎了上去。`
               : '你运转真元收束丹火，丹胚渐趋圆融。';
           },
+          (s) => describeAnswerEcho(s, 'golden_core', getMethodAnswer(s)),
           '丹火渐收，石窟忽静，最后一重问心定品之劫悄然浮现识海。',
         ],
         outcomeContinueLabel: '守心定鼎 · 迎问心定品',
@@ -3750,24 +3815,27 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
       },
       {
         id: 'core_trib2_relic',
-        label: '祭出洞府温养过的随身奇物悬顶镇炉，借温润器韵平抑丹火燥气',
-        subtext: '洞府温养灵韵专属：温养阶次愈高，镇炉护脉之效愈强。',
+        label: '祭出洞府温养过的随身奇物悬顶护炉，借温润器韵养住丹胚',
+        subtext: '养隙之法：洞府温养专属，温养阶次愈高，护持愈稳。',
         visible: (s) => getMaxNurturedRelicLevel(s).level >= 1,
-        insightTags: ['温养奇物护丹', '稳度大增'],
+        insightTags: (s) => ['温养奇物护丹', getAnswerTag(s, 'golden_core', 'crack')],
         effect: (s): ChoiceEffect => {
           const { level } = getMaxNurturedRelicLevel(s);
           return {
             mind: 3,
-            tribulationUpdate: {
-              advanceStep: 3,
-              stabilityDelta: 16 + level * 5,
-              note: '洞府温养奇物悬顶镇火',
-            },
+            tribulationUpdate: answerTribulation(
+              s,
+              'golden_core',
+              'crack',
+              28 + level * 5,
+              '洞府温养奇物悬顶护丹'
+            ),
           };
         },
         outcome: [
-          '经年温养的奇物腾空清鸣，洒下一片柔和清辉将整座气海护得密不透风。原本欲裂经脉的燥烈丹火被清辉徐徐抚平，乖乖汇回赤金丹胚。',
-          '外火既驯，内魔自生，最后一道问心定品之关已悬在眼前。',
+          '经年温养的奇物腾空清鸣，洒下一片柔和清辉，绕着丹胚一圈圈流转。',
+          (s) => describeAnswerEcho(s, 'golden_core', 'crack'),
+          '火声渐远，最后一道问心定品之关已悬在眼前。',
         ],
         outcomeContinueLabel: '收光凝神 · 迎问心定品',
         next: 'act3_core_trib_3',
@@ -3775,37 +3843,86 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
       {
         id: 'core_trib2_stones',
         label: '当机立断震碎八十枚灵石补入阵眼，借磅礴清气冲散丹火余燥',
-        subtext: '耗费灵石八十，换取稳妥护脉之效。',
+        subtext: '泄势之法：耗费灵石八十，比独自硬泄更稳妥。',
         requirement: { minSpiritStones: 80, lockReason: '需灵石 80 补阵' },
-        insightTags: ['耗灵石 80', '稳妥增稳度'],
-        effect: {
+        insightTags: (s) => ['耗灵石 80', getAnswerTag(s, 'golden_core', 'blaze')],
+        effect: (s): ChoiceEffect => ({
           spiritStones: -80,
-          tribulationUpdate: {
-            advanceStep: 3,
-            stabilityDelta: 16,
-            note: '震碎八十灵石补阵泄火',
-          },
-        },
+          tribulationUpdate: answerTribulation(
+            s,
+            'golden_core',
+            'blaze',
+            40,
+            '震碎八十灵石补阵泄火'
+          ),
+        }),
         outcome: [
-          '八十枚灵石应声化粉，充沛清凉的灵雾瞬间灌满石窟，把翻涌欲沸的经脉浇得通透清凉。丹胚旋转渐稳，迎向最后一道问心关。',
+          '八十枚灵石应声化粉，清凉灵雾瞬间灌满石窟，朝翻涌欲沸的经脉迎头浇下。',
+          (s) => describeAnswerEcho(s, 'golden_core', 'blaze'),
         ],
         outcomeContinueLabel: '平息入静 · 迎问心定品',
         next: 'act3_core_trib_3',
       },
       {
-        id: 'core_trib2_endure',
-        label: '不假外力，咬紧牙关以浑厚心境硬扛丹火淬炼经脉',
-        subtext: '零消耗硬抗丹火，心境愈深则稳度愈高。',
-        insightTags: ['零消耗硬扛', '依心境定稳度'],
+        id: 'core_trib2_vent',
+        label: '大开周身窍穴，把过盛的丹火一寸寸泄入石窟地脉',
+        subtext: '泄势之法：不费灵石，全凭自己承受灼痛。',
+        insightTags: (s) => ['独自承受灼痛', getAnswerTag(s, 'golden_core', 'blaze')],
         effect: (s): ChoiceEffect => ({
-          tribulationUpdate: {
-            advanceStep: 3,
-            stabilityDelta: 12 + Math.min(12, Math.floor(s.mind / 10)),
-            note: '凭心境硬扛丹火淬炼',
-          },
+          tribulationUpdate: answerTribulation(
+            s,
+            'golden_core',
+            'blaze',
+            34,
+            '大开窍穴泄去丹火'
+          ),
         }),
         outcome: [
-          '经脉灼痛如针扎，你却连眉梢都未动半分，硬生生任由丹火将气海寸寸洗练一遍。痛楚褪去时，丹胚已凝缩得沉实夺目，只差临门一念定品！',
+          '你松开压火的法诀，任丹火从周身窍穴涌出，沿着石窟阵纹没入地底。岩壁烫得发红，袖口也燎去了一截。',
+          (s) => describeAnswerEcho(s, 'golden_core', 'blaze'),
+        ],
+        outcomeContinueLabel: '敛息收火 · 迎问心定品',
+        next: 'act3_core_trib_3',
+      },
+      {
+        id: 'core_trib2_mend',
+        label: '放缓周天，以自身真元一遍遍温养丹胚',
+        subtext: '养隙之法：耗去少许修为，慢慢弥合。',
+        insightTags: (s) => ['略耗修为', getAnswerTag(s, 'golden_core', 'crack')],
+        effect: (s): ChoiceEffect => ({
+          might: -2,
+          tribulationUpdate: answerTribulation(
+            s,
+            'golden_core',
+            'crack',
+            36,
+            '以真元温养丹胚'
+          ),
+        }),
+        outcome: [
+          '你不再催火，只把真元化成细流，绕着丹胚一遍遍走。周天慢得近乎停住，额上的汗却一直没有干过。',
+          (s) => describeAnswerEcho(s, 'golden_core', 'crack'),
+        ],
+        outcomeContinueLabel: '收功凝神 · 迎问心定品',
+        next: 'act3_core_trib_3',
+      },
+      {
+        id: 'core_trib2_endure',
+        label: '不假外力，任丹火灼遍经脉，只守住灵台一点清明',
+        subtext: '守心之法：零消耗，心境愈深则稳度愈高。',
+        insightTags: (s) => ['零消耗守心', getAnswerTag(s, 'golden_core', 'echo')],
+        effect: (s): ChoiceEffect => ({
+          tribulationUpdate: answerTribulation(
+            s,
+            'golden_core',
+            'echo',
+            24 + Math.min(14, Math.floor(s.mind / 8)),
+            '守住灵台硬扛丹火淬炼'
+          ),
+        }),
+        outcome: [
+          '经脉灼痛如针扎，你却连眉梢都未动半分，任由丹火将气海寸寸洗练一遍。',
+          (s) => describeAnswerEcho(s, 'golden_core', 'echo'),
         ],
         outcomeContinueLabel: '沉心凝丹 · 迎问心定品',
         next: 'act3_core_trib_3',
@@ -3828,67 +3945,18 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
     paragraphs: [
       '赤金丹胚悬在丹田正中，表面流光将凝未凝。石窟之外天光微亮，你半生行迹在神识里一幕幕掠过：青岚寒灯、青州风云、仙盟旧议、故人音容。',
       '这一念落定，便是近五百载寿元的金丹大道；若心神游移、气海失衡，亦可趁丹胚未炸前散势退关、留得青山再战。',
+      '丹成在即，品相与安稳，眼下只能先顾一头。',
     ],
     choices: [
       {
         id: 'core_trib3_truth',
-        label: '以所证九州秘闻照彻灵台，凭见微知著之道心一举定丹',
-        subtext: '收集至少三卷秘闻残卷方可启用；稳度大增，极易凝成【上品无瑕】金丹。',
+        label: '以所证九州秘闻照彻灵台，借见微知著的道心争一炉上品金丹',
+        subtext: (s) =>
+          `集齐三卷秘闻方可启用。${forecastTribulationFinale(s, 'golden_core', 'strive', 18)}`,
+        blindSubtext: (s) => `有秘闻印证，把握更大。${hintStriveFinale(s, 'golden_core', 18)}`,
         visible: (s) => s.truthClues.length >= 3,
-        insightTags: ['秘闻证道心', '大幅增稳度 · 易成上品无瑕', '十余载稳丹'],
-        effect: (s): ChoiceEffect => {
-          const finalStab = (s.tribulation?.stability ?? 64) + 18;
-          const res = evaluateTribulationResult(finalStab, {
-            flawlessAt: 82,
-            steadyAt: 58,
-            scarredAt: 40,
-            fatalFloor: 18,
-          });
-          if (res === 'fatal') {
-            return {
-              timeMonths: 24,
-              setFlags: { core_trib_outcome: 'fatal' },
-              tribulationUpdate: null,
-              logSummary: '结丹末关稳度溃散，丹胚轰然炸裂，惜陨青州石窟。',
-            };
-          }
-          if (res === 'retreated') {
-            return {
-              timeMonths: 48,
-              might: -6,
-              mind: 4,
-              setFlags: { core_trib_outcome: 'retreated' },
-              tribulationUpdate: {
-                recordGrade: { gate: 'golden_core', grade: 'retreated' },
-                clearAfterRecord: true,
-              },
-              logSummary: '结丹末关丹火微颤，果断散势带伤退关，静养四载返归青州。',
-            };
-          }
-          const isDemonic = s.flags.golden_core_method === 'blood_demon';
-          const isSwordCore = s.flags.golden_core_method === 'cangming_sword_core';
-          const extraTags: string[] = ['golden_core_dao'];
-          if (isDemonic) extraTags.push('demonic_sovereign');
-          if (isSwordCore) extraTags.push('sword_intent_seed');
-          return {
-            timeMonths: Number(s.flags.core_retreat_months ?? 144),
-            might: res === 'flawless' ? 18 : res === 'steady' ? 12 : 4,
-            mind: res === 'flawless' ? 14 : res === 'steady' ? 8 : 4,
-            renown: res === 'flawless' ? 16 : 12,
-            setRealm: 'golden_core_early',
-            setAct: 'act4',
-            addTags: extraTags,
-            setFlags: { core_trib_outcome: res },
-            tribulationUpdate: {
-              recordGrade: { gate: 'golden_core', grade: res },
-              clearAfterRecord: true,
-            },
-            logSummary:
-              res === 'flawless'
-                ? '以九州秘闻照彻丹心，三劫皆稳，凝成上品无瑕金丹踏入【金丹初期】！'
-                : '历三劫问心定品，灵液凝丹成功，正式踏入【金丹初期】！',
-          };
-        },
+        insightTags: ['争上品 · 秘闻相助', '十余载稳丹'],
+        effect: (s) => resolveCoreFinale(s, 'strive', 18),
         outcome: [
           (s) => {
             const out = s.flags.core_trib_outcome;
@@ -3900,6 +3968,9 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
             }
             if (out === 'flawless') {
               return '九州脉络与星海旧闻在你识海豁然贯通！清越龙吟响彻石窟，赤金丹胚骤然收束成一粒圆润无瑕、宝光内蕴的绝品金丹！十余载闭关稳境而出，磅礴神识覆盖百里山河，你正式踏入近五百载寿元的【金丹初期】。';
+            }
+            if (out === 'scarred') {
+              return '秘闻照见了大道，却照不平丹胚深处那道裂纹。你强行收丹，灵丹虽成，经脉也留下一处暗伤。十余载调息后，你踏出石窟步入【金丹初期】。';
             }
             return '万千思绪归于澄明，赤金灵丹终于稳稳悬定气海。石窟外云气倒卷，你闭门十余载稳固金丹境界，推门望向波澜壮阔的中州天地。';
           },
@@ -3919,65 +3990,42 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
       },
       {
         id: 'core_trib3_dao_heart',
-        label: '合目守住十六岁那句道心初衷，顺应自然一举凝丹落定',
-        subtext: '以自身心境定力收束金丹，按三阶累计稳度评定品阶（稳度不足时自动留一线生机带伤退关）。',
-        insightTags: ['本心定丹', '按稳度评定金丹品阶', '十余载稳丹'],
-        effect: (s): ChoiceEffect => {
-          const finalStab =
-            (s.tribulation?.stability ?? 62) + 14 + Math.min(10, Math.floor(s.mind / 12));
-          const res = evaluateTribulationResult(finalStab, {
-            flawlessAt: 82,
-            steadyAt: 58,
-            scarredAt: 40,
-            fatalFloor: 18,
-          });
-          if (res === 'fatal') {
-            return {
-              timeMonths: 24,
-              setFlags: { core_trib_outcome: 'fatal' },
-              tribulationUpdate: null,
-              logSummary: '结丹末关底蕴溃散，丹胚碎裂，身陨石窟。',
-            };
-          }
-          if (res === 'retreated') {
-            return {
-              timeMonths: 48,
-              might: -6,
-              mind: 4,
-              setFlags: { core_trib_outcome: 'retreated' },
-              tribulationUpdate: {
-                recordGrade: { gate: 'golden_core', grade: 'retreated' },
-                clearAfterRecord: true,
-              },
-              logSummary: '结丹末关丹火欠稳，果断收势带伤退关，静养四载后再图破境。',
-            };
-          }
-          const isDemonic = s.flags.golden_core_method === 'blood_demon';
-          const isSwordCore = s.flags.golden_core_method === 'cangming_sword_core';
-          const extraTags: string[] = ['golden_core_dao'];
-          if (isDemonic) extraTags.push('demonic_sovereign');
-          if (isSwordCore) extraTags.push('sword_intent_seed');
-          return {
-            timeMonths: Number(s.flags.core_retreat_months ?? 144),
-            might: res === 'flawless' ? 16 : res === 'steady' ? 12 : 2,
-            mind: res === 'flawless' ? 12 : res === 'steady' ? 8 : 4,
-            renown: res === 'flawless' ? 14 : 10,
-            setRealm: 'golden_core_early',
-            setAct: 'act4',
-            addTags: extraTags,
-            setFlags: { core_trib_outcome: res },
-            tribulationUpdate: {
-              recordGrade: { gate: 'golden_core', grade: res },
-              clearAfterRecord: true,
-            },
-            logSummary:
-              res === 'flawless'
-                ? '守住道心初衷度过三阶金丹渡劫，上品无瑕凝丹踏入【金丹初期】！'
-                : res === 'scarred'
-                ? '带伤险渡金丹三劫，虽留暗伤仍咬牙凝丹踏入【金丹初期】。'
-                : '平稳度过金丹三劫，灵液凝丹成功，正式踏入【金丹初期】！',
-          };
+        label: '合目守住十六岁那句道心初衷，不争品相，只求平稳凝丹',
+        subtext: (s) => forecastTribulationFinale(s, 'golden_core', 'settle'),
+        blindSubtext: '求稳之选：不争上品。火候若差得太远，仍会落下暗伤或带伤退关。',
+        insightTags: ['求稳 · 至多平稳成境', '十余载稳丹'],
+        effect: (s) => resolveCoreFinale(s, 'settle'),
+        outcome: [
+          (s) => {
+            const out = s.flags.core_trib_outcome;
+            if (out === 'retreated') {
+              return '感到气海丹火暗暗不稳，你果断撤去收丹手法、吐血泄去狂暴灵流。蛰伏四载养伤之后，虽耗去光阴，性命与百年修为却得以保全。';
+            }
+            if (out === 'scarred') {
+              return '最后关头几缕余火震伤经脉，你唇角溢血死死箍住丹核！虽落下一分暗伤，一粒赤金灵丹到底稳稳凝成。十余载调息后，你踏出石窟步入【金丹初期】。';
+            }
+            return '心神宁静无波，赤金灵丹水到渠成般悬定丹田。十余载静修固境后推门而出，清风拂面，近五百载寿元的【金丹初期】大道已然在握。';
+          },
+        ],
+        outcomeContinueLabel: (s) => {
+          const out = s.flags.core_trib_outcome;
+          if (out === 'retreated') return '带伤退关 · 返归青州重整';
+          return '金丹初成 · 启卷四《沧海问星》';
         },
+        next: (s) => {
+          const out = s.flags.core_trib_outcome;
+          if (out === 'retreated') return 'act3_hub';
+          return 'act4_opening';
+        },
+      },
+      {
+        id: 'core_trib3_strive',
+        label: '趁丹火最盛再逼一分，将这炉金丹炼至上品',
+        subtext: (s) =>
+          forecastTribulationFinale(s, 'golden_core', 'strive', getHeartSupport(s, 'golden_core')),
+        blindSubtext: (s) => hintStriveFinale(s, 'golden_core', getHeartSupport(s, 'golden_core')),
+        insightTags: ['争上品 · 依稳度定成败', '十余载稳丹'],
+        effect: (s) => resolveCoreFinale(s, 'strive', getHeartSupport(s, 'golden_core')),
         outcome: [
           (s) => {
             const out = s.flags.core_trib_outcome;
@@ -3985,15 +4033,15 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
               return '强收丹核之际灵流轰然倒卷，丹胚崩碎成灰，这一世终究折在青州云麓石窟。';
             }
             if (out === 'retreated') {
-              return '感到气海丹火暗暗不稳，你果断撤去收丹手法、吐血泄去狂暴灵流。蛰伏四载养伤之后，虽耗去光阴，性命与百年修为却得以保全。';
+              return '再逼一分火，丹胚便簌簌作响。你知道再强求下去只剩一炉灰烬，只得撤诀散势，吐血倒在石窟里。四载养伤之后，经脉渐复，那一分火候却记得清清楚楚。';
             }
             if (out === 'flawless') {
               return '初衷澄澈如镜！丹田内传来一声清越龙吟，九道宝光收敛入丹，一粒圆润无瑕的金丹赫然成型。十余载固境而出，山河云海尽收眼底，你已踏入【金丹初期】！';
             }
             if (out === 'scarred') {
-              return '最后关头几缕余火震伤经脉，你唇角溢血死死箍住丹核！虽落下一分暗伤，一粒赤金灵丹到底稳稳凝成。十余载调息后，你踏出石窟步入【金丹初期】。';
+              return '你又逼了一分火，丹胚应声一颤，几道裂纹从深处透出来。你咬牙箍紧丹核，灵丹终究凝成，经脉却落下一处难愈的暗伤。十余载调息后，你踏出石窟步入【金丹初期】。';
             }
-            return '心神宁静无波，赤金灵丹水到渠成般悬定丹田。十余载静修固境后推门而出，清风拂面，近五百载寿元的【金丹初期】大道已然在握。';
+            return '丹火逼到极处，丹胚却在最后一线停住了。品相没能再进一步，灵丹倒也稳稳凝成。十余载静修固境后推门而出，你已踏入近五百载寿元的【金丹初期】。';
           },
         ],
         outcomeContinueLabel: (s) => {

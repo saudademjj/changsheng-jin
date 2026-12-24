@@ -475,6 +475,9 @@ export function validateAndNormalizeState(
         totalSteps,
         stability: clampInt(t.stability, 0, 120),
         approach: typeof t.approach === 'string' ? t.approach.slice(0, 60) : undefined,
+        ...(t.omen === 'blaze' || t.omen === 'crack' || t.omen === 'echo'
+          ? { omen: t.omen }
+          : {}),
         notes: toStringArray(t.notes).slice(-12),
       };
     }
