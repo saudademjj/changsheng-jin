@@ -3123,6 +3123,7 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
         id: 'nascent_slow_grind',
         label: '暂不引雷，在绝巅洞窟枯坐六十载，拿金丹寿元硬磨底蕴',
         subtext: '零灵石枯坐一甲子换取修为与心境各十点（本卷限一回）。若寿元耗尽仍未成婴，便会坐化老死。',
+        blindSubtext: '零灵石枯坐一甲子，修为与心境皆有所进益（本卷限一回）。若寿元耗尽仍未成婴，便会坐化老死。',
         requirement: {
           maxUsesInAct: {
             key: 'nascent_slow_grind',
