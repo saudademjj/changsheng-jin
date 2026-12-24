@@ -39,8 +39,16 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
     subtitle: '自主谋划 · 潜修',
     location: '青岚城西 · 租来的石室',
     paragraphs: [
-      '城外风声再乱，终究要靠自身底蕴压阵。你合上木栓，在蒲团上盘膝坐定，打算用这一季光阴先把气脉理顺。',
-      '凡胎开窍前，你可以省下灵石水磨硬熬，也可以花灵石焚香催窍；若身具剑意或沙场底子，亦可往城西荒坡以剑砺气。',
+      {
+        when: () => true,
+        text: '城外风声再乱，终究要靠自身底蕴压阵。你合上木栓，在蒲团上盘膝坐定，打算用这一季光阴先把气脉理顺。',
+        again: '你合上木栓，在蒲团上坐定，把呼吸一点点放缓。',
+      },
+      {
+        when: () => true,
+        text: '凡胎开窍前，你可以省下灵石水磨硬熬，也可以花灵石焚香催窍；若身具剑意或沙场底子，亦可往城西荒坡以剑砺气。',
+        again: '',
+      },
     ],
     choices: [
       {
@@ -120,7 +128,11 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
     subtitle: '自主谋划 · 打磨炼气气海',
     location: '静室蒲团',
     paragraphs: [
-      '筑基之前，炼气期的每一重小阶都决定着破关时的底气。你点起一盏青油灯，盘算这番闭关该如何打磨气海。',
+      {
+        when: () => true,
+        text: '筑基之前，炼气期的每一重小阶都决定着破关时的底气。你点起一盏青油灯，盘算这番闭关该如何打磨气海。',
+        again: '你点起青油灯，盘膝坐定，又一次内视气海。',
+      },
     ],
     choices: [
       {
@@ -238,7 +250,11 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
     subtitle: '自主谋划 · 坊市营生',
     location: '青岚城 · 散修互市木牌前',
     paragraphs: [
-      '老槐树下悬着油黑木牌。牌面贴满丹铺商行放出的零活，凡胎未入炼气接不得斩妖大单，可挣第一桶灵石的门路全钉在这块木板上。挑哪一桩？',
+      {
+        when: () => true,
+        text: '老槐树下悬着油黑木牌。牌面贴满丹铺商行放出的零活，凡胎未入炼气接不得斩妖大单，可挣第一桶灵石的门路全钉在这块木板上。挑哪一桩？',
+        again: '老槐树下的木牌照旧贴得满满当当。挑哪一桩？',
+      },
     ],
     choices: [
       {
@@ -331,7 +347,11 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
     subtitle: '自主谋划 · 高阶营生',
     location: '青岚城 · 仙盟执事堂与暗市牙行',
     paragraphs: [
-      '成了炼气修士，门路顿时宽了一大截。执事堂墙上挂着仙盟派发的清剿与护运单子，街尾暗市牙行里也有人高价请人鉴宝押货。',
+      {
+        when: () => true,
+        text: '成了炼气修士，门路顿时宽了一大截。执事堂墙上挂着仙盟派发的清剿与护运单子，街尾暗市牙行里也有人高价请人鉴宝押货。',
+        again: '执事堂的单子与暗市牙行的口信都摆在眼前。这回接哪一桩？',
+      },
     ],
     choices: [
       {
@@ -429,7 +449,11 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
     subtitle: '自主谋划 · 打探消息',
     location: '青岚城 · 听雨茶楼雅座',
     paragraphs: [
-      '青岚城最不缺的便是消息贩子。只要舍得请两壶好茶、塞十几块灵石，无论是坊市涨跌与宗门招考，还是青州的最新疫讯，都能提前钻进你的耳朵。',
+      {
+        when: () => true,
+        text: '青岚城最不缺的便是消息贩子。只要舍得请两壶好茶、塞十几块灵石，无论是坊市涨跌与宗门招考，还是青州的最新疫讯，都能提前钻进你的耳朵。',
+        again: '消息贩子见你又来，挪开半张长凳，等你开口。',
+      },
     ],
     choices: [
       {
@@ -485,7 +509,11 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
     subtitle: '自主谋划 · 撬动暗流',
     location: '青岚暗巷 · 听风酒肆',
     paragraphs: [
-      '青岚暗流交错，等风上门必慢半拍。听风酒肆掌柜只认灵石不认人，只要筹码砸得够响，连宗门禁地与地脉异动都能指条明路。一分灵石，一分活路。',
+      {
+        when: () => true,
+        text: '青岚暗流交错，等风上门必慢半拍。听风酒肆掌柜只认灵石不认人，只要筹码砸得够响，连宗门禁地与地脉异动都能指条明路。一分灵石，一分活路。',
+        again: '听风酒肆的掌柜抬眼认出了你，照旧只认灵石不认人。',
+      },
       (s) =>
         getRemainingMajorArcSlots(s, 'act2') === 0
           ? '掌柜拨着算盘提醒你：“你筑基前已将心力押在两件大风波上，天时不等人，其余城外大势纵买了风声也分身乏术了。眼下倒还能买一份坊市行价密报。”'
@@ -651,7 +679,11 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
     subtitle: '自主谋划 · 故人往来',
     location: '青岚城 · 访友动身前',
     paragraphs: [
-      '城内外几位相识或递过口讯之人各自守着一处清静去处。你整理衣袖，思量今日先去拜会哪一位。',
+      {
+        when: () => true,
+        text: '城内外几位相识或递过口讯之人各自守着一处清静去处。你整理衣袖，思量今日先去拜会哪一位。',
+        again: '你整理衣袖，思量今日先去拜会哪一位。',
+      },
     ],
     choices: [
       {
@@ -761,7 +793,11 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
     subtitle: '自主谋划 · 悬赏、听风与游历',
     location: '青岚城 · 长街茶坊与悬赏木牌',
     paragraphs: [
-      '城中风声日紧，执事堂悬赏榜、听风酒肆暗桩与城外荒野山道都在眼前铺开。此番出城落子，你打算先去哪一处？',
+      {
+        when: () => true,
+        text: '城中风声日紧，执事堂悬赏榜、听风酒肆暗桩与城外荒野山道都在眼前铺开。此番出城落子，你打算先去哪一处？',
+        again: '执事堂、听风酒肆与城外山道，这回你打算先去哪一处？',
+      },
     ],
     choices: [
       {
@@ -866,7 +902,11 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
     subtitle: '自主谋划 · 故人往来',
     location: '青岚界域 · 访友动身前',
     paragraphs: [
-      '修行之外，几位相识或递过门路之人各自守着一角风云。你清点手头门路与行囊，思量今日该往何处拜访。',
+      {
+        when: () => true,
+        text: '修行之外，几位相识或递过门路之人各自守着一角风云。你清点手头门路与行囊，思量今日该往何处拜访。',
+        again: '你清点手头门路与行囊，思量今日该往何处拜访。',
+      },
     ],
     choices: [
       {

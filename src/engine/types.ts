@@ -212,6 +212,8 @@ export interface GameState {
   pendingReturnSceneId?: string;
   pendingTransition?: PendingTransition;
   lastBridgeNote?: string;
+  /** 上次离开枢纽时的完整正文，再访时据此只展示有变化的段落 */
+  hubSeen?: { sceneId: string; lines: string[] };
   recentNotices: string[];
   historyLog: HistoryEntry[];
   endingId?: string;
@@ -328,6 +330,8 @@ export type ParagraphBlock =
   | {
       when: (state: GameState) => boolean;
       text: string | string[] | ((state: GameState) => string | string[]);
+      /** 再访同一场景时改用的简短文本；空串表示再访时略去本段 */
+      again?: string | ((state: GameState) => string);
     };
 
 export interface MarketSceneConfig {

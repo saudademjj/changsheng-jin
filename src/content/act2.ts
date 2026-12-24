@@ -164,16 +164,20 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
         when: (s) => Boolean(s.lastBridgeNote),
         text: (s) => s.lastBridgeNote ?? '',
       },
-      (s) =>
-        `光阴似水，转眼已是{{year}}，你今岁已{{age}}岁，修为已至【${
-          s.realm === 'qi_peak'
-            ? '炼气圆满'
-            : s.realm === 'qi_late'
-            ? '炼气后期'
-            : s.realm === 'qi_mid'
-            ? '炼气中期'
-            : '炼气初期'
-        }】。青岚界域的风浪正围绕着你做过的选择悄然合拢。`,
+      {
+        when: () => true,
+        text: (s) =>
+          `光阴似水，转眼已是{{year}}，你今岁已{{age}}岁，修为已至【${
+            s.realm === 'qi_peak'
+              ? '炼气圆满'
+              : s.realm === 'qi_late'
+              ? '炼气后期'
+              : s.realm === 'qi_mid'
+              ? '炼气中期'
+              : '炼气初期'
+          }】。青岚界域的风浪正围绕着你做过的选择悄然合拢。`,
+        again: '{{year}}，你今岁{{age}}岁。',
+      },
       (s) => {
         const lines: string[] = [];
         const remSlots = getRemainingMajorArcSlots(s, 'act2');
@@ -596,7 +600,11 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
       ],
     },
     paragraphs: [
-      '聚宝阁内檀香缭绕，玉牌翻动间便是数百灵石易主。隔着一层珠帘，散修们低声交换着青云试剑、暗市封查与青州怪疫的最新风声，每一次消息落地，牌价便随之微颤。',
+      {
+        when: () => true,
+        text: '聚宝阁内檀香缭绕，玉牌翻动间便是数百灵石易主。隔着一层珠帘，散修们低声交换着青云试剑、暗市封查与青州怪疫的最新风声，每一次消息落地，牌价便随之微颤。',
+        again: '聚宝阁檀香依旧，珠帘那头的议价低语时断时续。',
+      },
       {
         when: (s) => s.relics.includes('baibao_token'),
         text: (s) =>
@@ -604,10 +612,16 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
           s.companions.xie_wujiu.stance === 'estranged'
             ? '你亮出【百宝斋玄铁令】，管事瞥了一眼便神色一冷，将木牌推回案沿：“谢少东家早已销了阁下这块铁令的账，今日奇物一律照市价算。”'
             : '你亮出怀中【百宝斋玄铁令】，管事立刻满脸堆笑地奉上香茗，全场奇物按谢少东家吩咐一律予你折让一成半礼遇。',
+        again: (s) =>
+          s.companions.xie_wujiu.stance === 'rival' ||
+          s.companions.xie_wujiu.stance === 'estranged'
+            ? '管事推回你的【百宝斋玄铁令】：“谢少东家已销了这块令的账，奇物照市价算。”'
+            : '管事认得你怀中的【百宝斋玄铁令】，奇物依例折让一成半。',
       },
       {
         when: (s) => s.spiritStones >= 600,
         text: '你袖中灵石之丰厚，已令阁中几位筑基执事暗暗侧目。放眼整个青岚炼气修士，能握着这等身家谈笑自若的屈指可数。',
+        again: '你袖中灵石丰厚，引得阁中几位筑基执事暗暗侧目。',
       },
     ],
     choices: [
@@ -2068,8 +2082,16 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
       stageLabel: '一阶 · 聚灵叩关',
     },
     paragraphs: [
-      '{{year}}，你今岁已{{age}}岁。丹田气海胀满如欲决的春湖，经脉隐隐发痛。十之八九的炼气修士，终老一生都折在这道「筑基天堑」前。',
-      '气海液化成功，寿元立跃至二百四十载，可御剑穿云踏入九州大局。若功败垂成，轻则道基崩裂，重则爆体身陨。',
+      {
+        when: () => true,
+        text: '{{year}}，你今岁已{{age}}岁。丹田气海胀满如欲决的春湖，经脉隐隐发痛。十之八九的炼气修士，终老一生都折在这道「筑基天堑」前。',
+        again: '{{year}}，你今岁已{{age}}岁。你又一次站到「筑基天堑」前，细察丹田气海。',
+      },
+      {
+        when: () => true,
+        text: '气海液化成功，寿元立跃至二百四十载，可御剑穿云踏入九州大局。若功败垂成，轻则道基崩裂，重则爆体身陨。',
+        again: '',
+      },
       '石室厚门缓缓合拢。你审视着这些年攒下的灵石奇物与自身底气，决意如何叩关？',
     ],
     choices: [

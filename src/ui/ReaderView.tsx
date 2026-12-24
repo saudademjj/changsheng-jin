@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ChoiceCategory,
   ContentRegistry,
@@ -9,7 +9,7 @@ import {
 import {
   formatLockReasonForMode,
   formatNoticeForMode,
-  resolveParagraphs,
+  resolveSceneProse,
   resolveTextValue,
 } from '../engine/template';
 import { getResolvedChoices } from '../engine/scheduler';
@@ -50,6 +50,9 @@ interface ReaderViewProps {
   onOpenWorld?: () => void;
   onOpenCave?: () => void;
 }
+
+/** 正文已全部展开；同场景内段落再增减也不重新逐段浮现 */
+const ALL_REVEALED = Number.MAX_SAFE_INTEGER;
 
 const CN_NUM = ['一', '二', '三', '四', '五', '六', '七', '八', '九'];
 
@@ -94,13 +97,16 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
     [scene.isHub, state]
   );
 
-  const paragraphs = useMemo(
-    () =>
-      pending
-        ? pending.originParagraphs
-        : resolveParagraphs(scene.paragraphs, state),
+  const [showFullProse, setShowFullProse] = useState(false);
+  const prose = useMemo(
+    () => (pending ? null : resolveSceneProse(scene, state)),
     [pending, scene, state]
   );
+  const paragraphs = useMemo(() => {
+    if (pending) return pending.originParagraphs;
+    if (!prose) return [];
+    return prose.folded && showFullProse ? prose.full : prose.shown;
+  }, [pending, prose, showFullProse]);
   const title = resolveTextValue(scene.title, state) ?? scene.title;
   const location = resolveTextValue(scene.location, state);
   const choices = useMemo(
@@ -127,18 +133,23 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   const instantTextRef = useRef(instantText);
   instantTextRef.current = instantText;
   const [visibleCount, setVisibleCount] = useState<number>(
-    instantText || pending ? paragraphs.length : 1
+    instantText || pending || paragraphs.length <= 1 ? ALL_REVEALED : 1
   );
   const [outcomeVisibleCount, setOutcomeVisibleCount] = useState<number>(
     instantText ? (pending?.paragraphs.length ?? 0) : 1
   );
 
+  // 赶在绘制之前重置，免得新场景的全文与抉择先闪现一帧
+  useLayoutEffect(() => {
+    setShowFullProse(false);
+    setVisibleCount(
+      instantTextRef.current || pending || paragraphs.length <= 1 ? ALL_REVEALED : 1
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sceneKey]);
+
   useEffect(() => {
-    if (pending) {
-      setVisibleCount(paragraphs.length);
-      return;
-    }
-    setVisibleCount(instantTextRef.current ? paragraphs.length : 1);
+    if (pending) return;
     if (typeof window !== 'undefined') {
       window.scrollTo({
         top: 0,
@@ -160,7 +171,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   useEffect(() => {
     if (pending || instantText || visibleCount >= paragraphs.length) return;
     const timer = window.setTimeout(() => {
-      setVisibleCount((c) => Math.min(paragraphs.length, c + 1));
+      setVisibleCount((c) => (c + 1 >= paragraphs.length ? ALL_REVEALED : c + 1));
     }, 380);
     return () => window.clearTimeout(timer);
   }, [pending, visibleCount, paragraphs.length, instantText]);
@@ -174,7 +185,8 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
       setOutcomeVisibleCount(0);
       return;
     }
-    setVisibleCount(paragraphs.length);
+    setShowFullProse(false);
+    setVisibleCount(ALL_REVEALED);
     setOutcomeVisibleCount(instantTextRef.current ? pending.paragraphs.length : 1);
     const scrollTimer = window.setTimeout(() => {
       outcomeAnchorRef.current?.scrollIntoView({
@@ -188,7 +200,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
 
   useEffect(() => {
     if (!instantText) return;
-    setVisibleCount(paragraphs.length);
+    setVisibleCount(ALL_REVEALED);
     if (pending) {
       setOutcomeVisibleCount(pending.paragraphs.length);
     }
@@ -257,7 +269,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
 
       if (!sceneRevealed && (e.key === ' ' || e.key === 'Enter')) {
         e.preventDefault();
-        setVisibleCount(paragraphs.length);
+        setVisibleCount(ALL_REVEALED);
         return;
       }
 
@@ -367,7 +379,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
           className={`prose-flow ${pending ? 'prose-settled' : ''}`}
           onClick={() => {
             if (!pending && !sceneRevealed) {
-              setVisibleCount(paragraphs.length);
+              setVisibleCount(ALL_REVEALED);
             }
           }}
         >
@@ -377,6 +389,20 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
             </p>
           ))}
         </article>
+
+        {prose?.folded && sceneRevealed && (
+          <div className="prose-fold">
+            {!showFullProse && <span>其余局势如旧。</span>}
+            <button
+              type="button"
+              className="mini-btn"
+              aria-expanded={showFullProse}
+              onClick={() => setShowFullProse((v) => !v)}
+            >
+              {showFullProse ? '收起旧闻' : '重看全文'}
+            </button>
+          </div>
+        )}
 
         {!pending && !sceneRevealed && (
           <div className="prose-hint-skip intent-secondary">

@@ -698,7 +698,11 @@ export const ACT1_SCENES: Record<string, SceneDefinition> = {
         when: (s) => Boolean(s.lastBridgeNote),
         text: (s) => s.lastBridgeNote ?? '',
       },
-      '{{year}}，你年方{{age}}岁。青岚城青石长街两侧，左面挂着丹炉幌子，右面飘着热汤饼香气。街边老修士抿着浊茶摇头，说灵气一年比一年稀薄。',
+      {
+        when: () => true,
+        text: '{{year}}，你年方{{age}}岁。青岚城青石长街两侧，左面挂着丹炉幌子，右面飘着热汤饼香气。街边老修士抿着浊茶摇头，说灵气一年比一年稀薄。',
+        again: '{{year}}，你年方{{age}}岁。',
+      },
       (s) => {
         const ember = s.profile.pastLifeEmberId
           ? PAST_LIFE_EMBERS[s.profile.pastLifeEmberId]
@@ -855,7 +859,11 @@ export const ACT1_SCENES: Record<string, SceneDefinition> = {
       ],
     },
     paragraphs: [
-      '青岚南市人声鼎沸，空气里飘着劣质丹香与潮湿草木味。十块碎灵石足够凡人一家衣食无忧一年，在这里却连一张破障符的边角都买不起。',
+      {
+        when: () => true,
+        text: '青岚南市人声鼎沸，空气里飘着劣质丹香与潮湿草木味。十块碎灵石足够凡人一家衣食无忧一年，在这里却连一张破障符的边角都买不起。',
+        again: '南市照旧人声鼎沸，熟面孔的摊主抬手同你打了个招呼。',
+      },
       {
         when: (s) => Boolean(s.flags.ev_merchant_manual),
         text: (s) => {
@@ -874,15 +882,21 @@ export const ACT1_SCENES: Record<string, SceneDefinition> = {
           }
           return '你对照着《灵市货殖考》扫了一圈摊面，心里渐渐有了底。眼下青岚街市还算太平，可按商经旧例，凡遇疫病或丹坊生变，如今不起眼的清心草与符箓便会身价翻番。';
         },
+        again: '《灵市货殖考》上的旧例你已烂熟：疫病或丹坊一生变，清心草与符箓便要身价翻番。',
       },
       {
         when: (s) => s.relics.includes('baibao_token'),
         text: '你袖口微露那枚乌沉沉的【百宝斋玄铁令】，奇物摊主瞥见后顿时换了副殷勤笑脸，低声道南市奇物照百宝斋旧例一律折让一成半。',
+        again: '奇物摊主认得你袖口的【百宝斋玄铁令】，依例折让一成半。',
       },
-      (s) =>
-        s.flags.act1_crossroads_done
-          ? '你可以在此自由置办些行市货品或奇物，亦可直接离开坊市，返回青岚街市筹备引气破境或另寻机缘。'
-          : '你可以在此自由置办些行市货品或奇物，亦可直接离开坊市，前往城中茶肆打探拜师与引气门路。',
+      {
+        when: () => true,
+        text: (s) =>
+          s.flags.act1_crossroads_done
+            ? '你可以在此自由置办些行市货品或奇物，亦可直接离开坊市，返回青岚街市筹备引气破境或另寻机缘。'
+            : '你可以在此自由置办些行市货品或奇物，亦可直接离开坊市，前往城中茶肆打探拜师与引气门路。',
+        again: '',
+      },
     ],
     choices: [
       {
@@ -1060,8 +1074,16 @@ export const ACT1_SCENES: Record<string, SceneDefinition> = {
     subtitle: '卷一 · 凡仙一隔',
     location: '青岚城西 · 租来的静室',
     paragraphs: [
-      '这些时日你在青岚城西租了一间僻静石室，日夜推演手中引气诀。经脉隐隐发胀，你终于摸到了“引气入体”的门槛。',
-      '灵潮低谷年景里天地清气本就缓薄，凡胎开窍从来不是轻省事。空手苦熬便多耗几年阳寿，舍得砸灵石或借聚灵阵盘，便能抢出先机。',
+      {
+        when: () => true,
+        text: '这些时日你在青岚城西租了一间僻静石室，日夜推演手中引气诀。经脉隐隐发胀，你终于摸到了“引气入体”的门槛。',
+        again: '你重回城西那间僻静石室，再度推演手中引气诀。',
+      },
+      {
+        when: () => true,
+        text: '灵潮低谷年景里天地清气本就缓薄，凡胎开窍从来不是轻省事。空手苦熬便多耗几年阳寿，舍得砸灵石或借聚灵阵盘，便能抢出先机。',
+        again: '',
+      },
       {
         when: (s) => s.companions.cang_ming.met,
         text: '识海里，苍溟懒洋洋打了个哈欠：“本座教你一招逆转三脉的古法，可省你两年苦功，只是疼得像刀刮骨，且要你许我日后替我寻一味‘养魂木’。”',

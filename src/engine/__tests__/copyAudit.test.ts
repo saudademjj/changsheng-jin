@@ -31,8 +31,10 @@ import { recalculateMarketPulse } from '../economy';
 import {
   formatLockReasonForMode,
   resolveParagraphs,
+  resolveSceneProse,
   resolveTextValue,
 } from '../template';
+import { validateAndNormalizeState } from '../storage';
 import {
   canCommitBond,
   canTriggerMilestone1,
@@ -3353,5 +3355,238 @@ describe('《长生烬》三层防线 · Layer 2B 固定种子多路径六幕蒙
     expect(totalStepsExecuted).toBeGreaterThan(500);
     expect(reachedActs.size).toBeGreaterThanOrEqual(4);
     expect(reachedEndings.size).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('《长生烬》再访文本 · 枢纽只显示变化、再访开场变短', () => {
+  const HUB_IDS = [
+    'act1_qinglan_arrival',
+    'act2_hub',
+    'act3_hub',
+    'act4_hub',
+    'act5_hub',
+  ];
+  const scenes = CONTENT_REGISTRY.scenes;
+  const base = createInitialState(makeProfile(), CONTENT_REGISTRY);
+  const step = (s: GameState, choiceId: string): GameState => {
+    const next = advanceChoice(s, choiceId, CONTENT_REGISTRY).state;
+    return next.pendingTransition ? commitTransition(next, CONTENT_REGISTRY).state : next;
+  };
+  /** 走真实流程：从卷一枢纽逛一趟南市再回来 */
+  const backFromMarket = (): GameState =>
+    step(
+      step({ ...base, currentSceneId: 'act1_qinglan_arrival' }, 'go_first_market'),
+      'leave_first_market'
+    );
+  const renderReader = (state: GameState): string =>
+    renderToStaticMarkup(
+      React.createElement(ReaderView, {
+        state,
+        scene: scenes[state.currentSceneId],
+        registry: CONTENT_REGISTRY,
+        tianjiInsight: false,
+        instantText: true,
+        drawerOpen: false,
+        loadNonce: 0,
+        onSelectChoice: () => {},
+        onCommitTransition: () => {},
+        onUpdateState: () => {},
+      })
+    );
+
+  it('首次进枢纽给全文；再访只留年岁与新的承接余韵，未变段落收起且可重看', () => {
+    const first = { ...base, currentSceneId: 'act1_qinglan_arrival' };
+    const firstProse = resolveSceneProse(scenes.act1_qinglan_arrival, first);
+    expect(firstProse.folded).toBe(false);
+    expect(firstProse.shown).toEqual(firstProse.full);
+    expect(firstProse.shown.join('')).toContain('青岚城青石长街两侧');
+    expect(renderReader(first)).not.toContain('其余局势如旧');
+
+    const back = backFromMarket();
+    expect(back.currentSceneId).toBe('act1_qinglan_arrival');
+    const prose = resolveSceneProse(scenes.act1_qinglan_arrival, back);
+    expect(prose.folded).toBe(true);
+    expect(prose.shown[0]).toBe('你收起坊市账目走出南市，青岚城各处仍在运转。');
+    expect(prose.shown[1]).toMatch(/^[^，]+，你年方[^，。]+岁。$/);
+    expect(prose.shown).toHaveLength(2);
+    expect(prose.full.join('')).toContain('青岚城青石长街两侧');
+    expect(prose.full.join('')).toContain('你尚未引气入体');
+
+    const html = renderReader(back);
+    expect(html).toContain('其余局势如旧');
+    expect(html).toContain('重看全文');
+    expect(html).not.toContain('你尚未引气入体');
+  });
+
+  it('五大枢纽：变了的段落照常展示，没变的才收起', () => {
+    const acts: ActId[] = ['act1', 'act2', 'act3', 'act4', 'act5'];
+    HUB_IDS.forEach((hubId, i) => {
+      const s = { ...stateForScene(base, acts[i], hubId), lastBridgeNote: undefined };
+      const full = resolveSceneProse(scenes[hubId], s).full;
+      const again: GameState = { ...s, hubSeen: { sceneId: hubId, lines: full } };
+
+      const same = resolveSceneProse(scenes[hubId], again);
+      expect(same.shown, hubId).toHaveLength(1);
+      expect(same.shown[0], hubId).toMatch(/岁。$/);
+      expect(same.folded, hubId).toBe(true);
+
+      const moved = resolveSceneProse(scenes[hubId], {
+        ...again,
+        market: { ...again.market, rumorText: '南来的商队今晨才到。' },
+      });
+      expect(moved.shown, hubId).toHaveLength(2);
+      expect(moved.shown[1], hubId).toMatch(/^【[^】]+】南来的商队今晨才到。$/);
+    });
+  });
+
+  it('原地往返只剩年岁一行；换了枢纽则重新给全文', () => {
+    const twice = step(step(backFromMarket(), 'go_first_market'), 'leave_first_market');
+    const same = resolveSceneProse(scenes.act1_qinglan_arrival, twice);
+    expect(same.shown).toHaveLength(1);
+    expect(same.shown[0]).toMatch(/^[^，]+，你年方[^，。]+岁。$/);
+    expect(same.folded).toBe(true);
+
+    const nextAct = { ...stateForScene(base, 'act2', 'act2_hub'), hubSeen: twice.hubSeen };
+    const prose = resolveSceneProse(scenes.act2_hub, nextAct);
+    expect(prose.folded).toBe(false);
+    expect(prose.shown).toEqual(prose.full);
+  });
+
+  it('选定行动后，上方留下的原文与刚才所见一致', () => {
+    const back = backFromMarket();
+    const shown = resolveSceneProse(scenes.act1_qinglan_arrival, back).shown;
+    const withOutcome = scenes.act1_qinglan_arrival.choices.find(
+      (c) =>
+        c.outcome &&
+        getResolvedChoices(back, scenes.act1_qinglan_arrival, CONTENT_REGISTRY).some(
+          (r) => r.id === c.id && !r.locked
+        )
+    );
+    if (withOutcome) {
+      const pending = advanceChoice(back, withOutcome.id, CONTENT_REGISTRY).state.pendingTransition;
+      expect(pending?.originParagraphs).toEqual(shown);
+    }
+
+    const market = step(back, 'go_first_market');
+    const cultivate = { ...market, currentSceneId: 'act1_action_cultivate' };
+    const seenOnce = {
+      ...cultivate,
+      completedScenes: [...cultivate.completedScenes, 'act1_action_cultivate'],
+    };
+    const pick = getResolvedChoices(
+      seenOnce,
+      scenes.act1_action_cultivate,
+      CONTENT_REGISTRY
+    ).find(
+      (r) =>
+        !r.locked && scenes.act1_action_cultivate.choices.find((c) => c.id === r.id)?.outcome
+    );
+    expect(pick).toBeDefined();
+    const pending = advanceChoice(seenOnce, pick!.id, CONTENT_REGISTRY).state.pendingTransition;
+    expect(pending?.originParagraphs).toEqual(['你合上木栓，在蒲团上坐定，把呼吸一点点放缓。']);
+  });
+
+  it('坊市、委托、闭关、访友、打探与破境关口：首次给全文，再访换短开场', () => {
+    const withAgain = Object.values(scenes).filter((scene) =>
+      scene.paragraphs.some((p) => typeof p === 'object' && p.again !== undefined)
+    );
+    expect(withAgain.map((scene) => scene.id).sort()).toEqual(
+      [
+        ...HUB_IDS,
+        'act1_first_market',
+        'act2_market_grand',
+        'act3_market',
+        'act4_market',
+        'act5_market',
+        'act1_action_commission',
+        'act2_action_commission',
+        'act3_action_commission',
+        'act4_action_commission',
+        'act1_action_cultivate',
+        'act2_action_cultivate',
+        'act3_action_cultivate',
+        'act4_action_cultivate',
+        'act5_action_cultivate',
+        'act1_companion_visit',
+        'act2_companion_visit',
+        'act3_companion_visit',
+        'act4_companion_visit',
+        'act1_action_intel',
+        'act2_action_intel',
+        'act2_action_errands',
+        'act1_breakthrough_prep',
+        'act2_foundation_gate',
+        'act3_golden_core_gate',
+        'act4_nascent_gate',
+        'act5_deity_breakthrough',
+      ].sort()
+    );
+    for (const scene of withAgain.filter((x) => !x.isHub)) {
+      const s = stateForScene(base, scene.act, scene.id);
+      const first = resolveSceneProse(scene, s);
+      const again = resolveSceneProse(scene, { ...s, completedScenes: [scene.id] });
+      expect(first.shown, scene.id).toEqual(first.full);
+      expect(again.folded, scene.id).toBe(false);
+      expect(again.shown.length, scene.id).toBeGreaterThan(0);
+      expect(again.shown[0], scene.id).not.toBe(first.shown[0]);
+      expect(again.shown.join('').length, scene.id).toBeLessThan(first.shown.join('').length);
+      expect(collectRuntimeTextIssues(scene.id, again.shown.join('\n'))).toEqual([]);
+    }
+  });
+
+  it('再访坊市仍说清铁令折让与否；段落逐条都比首次短', () => {
+    const token = 'baibao_token';
+    for (const id of ['act1_first_market', 'act2_market_grand', 'act3_market', 'act4_market', 'act5_market']) {
+      const scene = scenes[id];
+      for (const stance of ['confidant', 'rival'] as const) {
+        const s: GameState = {
+          ...stateForScene(base, scene.act, id),
+          relics: [token, 'spirit_vein_deed'],
+          spiritStones: 9999,
+          flags: { ...base.flags, ev_merchant_manual: true, act4_chamber_collapsed: true },
+          completedScenes: [id],
+          companions: {
+            ...base.companions,
+            xie_wujiu: { ...base.companions.xie_wujiu, met: true, stance },
+          },
+        };
+        const again = resolveSceneProse(scene, s).shown;
+        const line = again.find((p) => p.includes('【百宝斋玄铁令】'));
+        expect(line, `${id}/${stance}`).toBeDefined();
+        if (stance === 'rival' && id !== 'act1_first_market') {
+          expect(line, id).toMatch(/照(?:市价|原价)算/);
+        } else {
+          expect(line, id).toContain('折让一成半');
+        }
+        for (const block of scene.paragraphs) {
+          const [long] = resolveParagraphs([block], s);
+          const [short = ''] = resolveParagraphs([block], s, true);
+          if (long) expect(short.length, `${id}: ${short}`).toBeLessThan(long.length);
+        }
+      }
+    }
+  });
+
+  it('存档：枢纽记忆随档保留；旧存档或损坏字段按首次到访给全文', () => {
+    const back = backFromMarket();
+    const reload = (raw: unknown) =>
+      validateAndNormalizeState(JSON.parse(JSON.stringify(raw)), CONTENT_REGISTRY)!;
+    const hub = scenes.act1_qinglan_arrival;
+
+    expect(reload(back).hubSeen).toEqual(back.hubSeen);
+    expect(resolveSceneProse(hub, reload(back)).shown).toEqual(resolveSceneProse(hub, back).shown);
+
+    const { hubSeen: _dropped, ...oldSave } = back;
+    for (const raw of [
+      oldSave,
+      { ...back, hubSeen: 'x' },
+      { ...back, hubSeen: { lines: ['x'] } },
+    ]) {
+      const loaded = reload(raw);
+      expect(loaded.hubSeen).toBeUndefined();
+      const prose = resolveSceneProse(hub, loaded);
+      expect(prose.shown).toEqual(prose.full);
+    }
+    expect(reload({ ...back, hubSeen: { sceneId: hub.id, lines: 7 } }).hubSeen?.lines).toEqual([]);
   });
 });

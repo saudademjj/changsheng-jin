@@ -728,6 +728,16 @@ export function validateAndNormalizeState(
       typeof raw.lastBridgeNote === 'string'
         ? raw.lastBridgeNote.slice(0, 300)
         : undefined,
+    ...(isPlainObject(raw.hubSeen) && typeof raw.hubSeen.sceneId === 'string'
+      ? {
+          hubSeen: {
+            sceneId: raw.hubSeen.sceneId,
+            lines: toStringArray(raw.hubSeen.lines)
+              .slice(0, 24)
+              .map((line) => line.slice(0, 600)),
+          },
+        }
+      : {}),
     recentNotices: recentNotices.slice(0, 5).map((n) => n.slice(0, 200)),
     historyLog: cappedHistoryLog,
     endingId,
