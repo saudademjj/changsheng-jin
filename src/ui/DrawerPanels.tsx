@@ -16,6 +16,7 @@ import {
   getCompanionStatusBadge,
   getInvestigationProgress,
   getOvermatchProfile,
+  getRelicUseHint,
   getRemainingMajorArcSlots,
   isActiveDaoPartner,
   isCompanionDeceased,
@@ -663,7 +664,7 @@ export const DrawerPanels: React.FC<DrawerPanelsProps> = ({
                           {r.storyUseHint && (
                             <div className="overmatch-row">
                               <strong>用途：</strong>
-                              {r.storyUseHint}
+                              {getRelicUseHint(state, r)}
                             </div>
                           )}
                         </div>

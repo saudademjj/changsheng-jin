@@ -25,14 +25,18 @@ import {
 import {
   answerTribulation,
   describeAnswerEcho,
+  describeForcedRetreat,
   describeMethodAnswer,
   describeTribulationOmen,
   forecastTribulationFinale,
   getAnswerTag,
   getHeartSupport,
   getMethodAnswer,
+  hintBareStart,
+  hintSettleFinale,
   hintStriveFinale,
   resolveTribulationFinale,
+  TRIBULATION_SHOCK,
   type FinaleStance,
 } from '../engine/tribulation';
 
@@ -176,6 +180,7 @@ function nascentRetreatMonths(minMonths: number): number {
 
 function formatNascentSpan(state: GameState): string {
   const months = Number(state.flags.nascent_retreat_months ?? 300);
+  if (months >= 360) return '三十载';
   if (months >= 240) return '二十余载';
   if (months >= 120) return '十余载';
   return '数载';
@@ -237,6 +242,11 @@ function getGuardianDisplayName(id: NascentGuardianId): string {
   if (id === 'shen_qingshuang') return '沈清霜';
   if (id === 'su_zhiwei') return '青囊证道的苏知微';
   return '谢无咎';
+}
+
+/** 无宝硬扛天雷的起手稳度：选项提示与实际结算共用一处 */
+function getNascentBareStart(s: GameState, strong: boolean): number {
+  return (strong ? 50 : 34) + (s.flags.read_thunder_notes ? 6 : 0);
 }
 
 /** 元婴末劫结算：品阶由末劫取舍与稳度而定 */
@@ -975,7 +985,13 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
       },
       {
         id: 'a4_cult_relic',
-        label: '借手头【长明古剑胚】或【千年养魂木】引气磨元十五载',
+        label: (s) => {
+          const treasures = [
+            s.relics.includes('severing_sword_embryo') ? '【长明古剑胚】' : '',
+            s.relics.includes('soul_nourishing_wood') ? '【千年养魂木】' : '',
+          ].filter(Boolean);
+          return `借手头${treasures.join('或') || '秘宝'}引气磨元十五载`;
+        },
         visible: (s) =>
           s.relics.includes('severing_sword_embryo') ||
           s.relics.includes('soul_nourishing_wood'),
@@ -1731,7 +1747,7 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
                 setStance: trusted ? 'bonded' : hostile ? 'rival' : 'confidant',
                 setStage: 4,
                 chronicle: trusted
-                  ? '寒渊雷夜，你以千年养魂木替他重凝真身。三千年前留守下界的古剑尊再度踏足人间，立誓与你平肩共启天门归航星路。'
+                  ? '寒渊雷夜，你以千年养魂木替他重凝真身。三千年前留守下界的古剑尊再度踏足人间，立誓与你并肩共启天门归航星路。'
                   : hostile
                   ? '借养魂木重凝真身那夜，旧怨尽数翻涌，他反手挥出一记冷剑震碎石岸，拂袖远去誓于天门之下清算前账。'
                   : '养魂木塑躯成型的刹那，他曾以剑念袭入你识海欲夺主导，却被你金丹道心迎面劈碎。败后他大笑服输，自此以平辈之礼相待。',
@@ -1749,7 +1765,7 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
               ? '苍溟低头看着生出温热脉搏的双手。许久无言。他抬眼与你平视，郑重抱拳：“三千年前没人替我收尸，三千年后倒叫你拉回阳间。命归我自持。剑永不背你。”'
               : s.flags.cm_rebirth_mode === 'hostile'
               ? '苍溟刚站稳脚跟，并指便朝你斩出一道割裂雨幕的青色剑罡！你仓促横剑格挡，右臂发麻、掌心震裂退开七步。他甩了甩新生的指骨，眼底寒意彻骨：“你一路防贼似的压我算计我，这具身子就算抵消早年指点之恩。从此两不相欠，待天门将开那夜，再看看谁的剑更硬！”话音未落，青影已化剑虹没入夜雨。'
-              : '刚踏上湿滑石岸，苍溟眼底骤现千年未磨的锋芒，一缕凌厉剑念如雷刺入你识海，企图反客为主压服你的神魂！生死瞬息，你金丹道心轰然绽光，反手将那道剑影寸寸碾碎。苍溟闷哼退后半步，擦去唇边新血，忽地仰天大笑：“好硬的骨头！难怪能活到金丹！罢，从今往后本座认你作平肩道友，再不耍花招。”',
+              : '刚踏上湿滑石岸，苍溟眼底骤现千年未磨的锋芒，一缕凌厉剑念如雷刺入你识海，企图反客为主压服你的神魂！生死瞬息，你金丹道心轰然绽光，反手将那道剑影寸寸碾碎。苍溟闷哼退后半步，擦去唇边新血，忽地仰天大笑：“好硬的骨头！难怪能活到金丹！罢，从今往后本座认你作平辈道友，再不耍花招。”',
         ],
         outcomeContinueLabel: (s) =>
           s.flags.cm_rebirth_mode === 'hostile'
@@ -2236,8 +2252,8 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
         visible: (s) => isSuAliveAndHealthyInAct4(s),
         subtext: (s) =>
           isSuImmortalInAct4(s)
-            ? '她以医道长生常伴左右，共参《青囊医典》与太古古碑，定下携手重唤灵潮之约。'
-            : '她神智清朗，已将药田与医典托付徒弟阿芸，与你许下青州药炉留茶之约。',
+            ? '她以医道长生常伴左右，共参《青囊医典》与太古古碑，定下携手重唤灵潮之约（耗时十载）。'
+            : '她神智清朗，已将药田与医典托付徒弟阿芸，与你许下青州药炉留茶之约（耗时十载）。',
         insightTags: ['得秘闻【太古灵潮盛衰碑】', '苏知微深情相约', '命格【红尘守灯人】'],
         effect: (s) => {
           const hadSeal = s.relics.includes('mortal_hearth_talisman');
@@ -2346,7 +2362,7 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
             ? '握紧她微凉枯瘦的手陪到天明，接过手抄遗册立誓守住人间火种'
             : '握紧她微凉枯瘦的手陪到天明，接过【藏息古印】立誓守住人间火种',
         visible: (s) => isSuFarewellInAct4(s),
-        subtext: '与银发苏知微度过最后一个安静长夜，承接红尘守灯人之志。',
+        subtext: '与银发苏知微度过最后一个安静长夜，承接红尘守灯人之志（此后守碑十载）。',
         insightTags: ['得秘闻【太古灵潮盛衰碑】', '红尘守灯人', '心境升华'],
         effect: (s) => {
           const hadSeal = s.relics.includes('mortal_hearth_talisman');
@@ -2398,7 +2414,7 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
         id: 'mortal_su_farewell_quiet',
         label: '不发沉重豪誓，只替她续满最后一盏热桂花茶，静静送故人走完最后一程',
         visible: (s) => isSuFarewellInAct4(s),
-        subtext: '淡然澄明，心境升华，静送故人长眠老桂树下。',
+        subtext: '淡然澄明，心境升华，静送故人长眠老桂树下（此后守碑十载）。',
         insightTags: ['得秘闻【太古灵潮盛衰碑】', '心境大圆满'],
         effect: (s) => {
           const hadSeal = s.relics.includes('mortal_hearth_talisman');
@@ -2451,7 +2467,7 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
         label: '细拓青州古碑全文并在谷口设下护脉雾阵，护住这座山村净土',
         visible: (s) =>
           !isSuAliveAndHealthyInAct4(s) && !isSuFarewellInAct4(s),
-        subtext: '以金丹之力庇护槐阴村，铭记【太古灵潮盛衰碑】与人间灯火。',
+        subtext: '以金丹之力庇护槐阴村，铭记【太古灵潮盛衰碑】与人间灯火（耗时十载）。',
         insightTags: ['得秘闻【太古灵潮盛衰碑】', '红尘守灯人'],
         effect: (s) => {
           const hadSeal = s.relics.includes('mortal_hearth_talisman');
@@ -3153,14 +3169,14 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
         label: '不假丹宝阵势，独身碎丹硬扛元婴天雷，全凭自身底蕴争一条生路',
         subtext: (s) => {
           const req = s.flags.read_thunder_notes ? 325 : 340;
-          return `零消耗硬冲：修为与心境满 500 起势稳健，${req} 至 499 须带伤强渡，低于 ${req} 则碎丹身陨（当前 ${s.might + s.mind}）。`;
+          return `零消耗硬冲：修为与心境满 500 起手不受伤，${req} 至 499 须带伤强渡，低于 ${req} 则碎丹身陨（当前 ${s.might + s.mind}）。次劫压势，稳度先折 ${TRIBULATION_SHOCK.nascent_soul}。`;
         },
         blindSubtext: (s) => {
           const req = s.flags.read_thunder_notes ? 325 : 340;
           const total = s.might + s.mind;
           return `零消耗硬冲：${
             total >= 500
-              ? '以你眼下的修为与心境，起势可保稳健。'
+              ? hintBareStart(s, 'nascent_soul', getNascentBareStart(s, true))
               : total >= req
               ? '你眼下底蕴只够带伤强渡，凶险未卜。'
               : '你眼下底蕴尚浅，贸然强冲必致碎丹身陨。'
@@ -3170,7 +3186,7 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
           const req = s.flags.read_thunder_notes ? 325 : 340;
           return [
             '零消耗硬冲',
-            `稳势≥500 / ${req}~499险起（当前${s.might + s.mind}）`,
+            `无伤≥500 / ${req}~499险起（当前${s.might + s.mind}）`,
             ...(s.flags.read_thunder_notes ? ['赤岭手札助劫'] : ['背水强冲']),
           ];
         },
@@ -3187,7 +3203,6 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
           }
           const strong = total >= 500;
           const retreatMonths = nascentRetreatMonths(360);
-          const thunderBonus = s.flags.read_thunder_notes ? 6 : 0;
           return {
             timeMonths: 0,
             might: strong ? 8 : -2,
@@ -3202,7 +3217,7 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
               start: {
                 gate: 'nascent_soul',
                 totalSteps: 3,
-                initialStability: (strong ? 50 : 34) + thunderBonus,
+                initialStability: getNascentBareStart(s, strong),
                 approach: strong ? 'bare_force' : 'bare_force_injured',
                 note: strong ? '孤身硬扛初雷碎丹起势' : '带伤硬撼初雷，经脉微颤',
               },
@@ -3467,7 +3482,7 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
           `集齐五卷秘闻方可启用。${forecastTribulationFinale(s, 'nascent_soul', 'strive', 20)}`,
         blindSubtext: (s) => `有秘闻印证，把握更大。${hintStriveFinale(s, 'nascent_soul', 20)}`,
         visible: (s) => s.truthClues.length >= 5,
-        insightTags: ['争上品 · 秘闻相助', '闭关稳境'],
+        insightTags: ['争上品 · 秘闻相助'],
         effect: (s) => resolveNascentFinale(s, 'strive', 20),
         outcome: [
           (s) => {
@@ -3493,6 +3508,7 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
           if (out === 'retreated') return '带伤退关 · 返归别院重整';
           return '元婴出关 · 启卷五《星潮将起》';
         },
+        bridgeNote: (s) => describeForcedRetreat(s, 'nascent_soul'),
         next: (s) => {
           const out = s.flags.nascent_trib_outcome;
           if (out === 'fatal') return 'ending_fallen_path';
@@ -3504,8 +3520,8 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
         id: 'nascent_trib3_calm',
         label: '守住灵台一念清明，不争法身无瑕，只求元婴安稳落定',
         subtext: (s) => forecastTribulationFinale(s, 'nascent_soul', 'settle'),
-        blindSubtext: '求稳之选：不争上品。火候若差得太远，仍会落下暗伤或带伤退关。',
-        insightTags: ['求稳 · 至多平稳成境', '闭关稳境'],
+        blindSubtext: hintSettleFinale('nascent_soul'),
+        insightTags: ['求稳 · 至多平稳成境'],
         effect: (s) => resolveNascentFinale(s, 'settle'),
         outcome: [
           (s) => {
@@ -3524,6 +3540,7 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
           if (out === 'retreated') return '带伤退关 · 返归别院重整';
           return '元婴出关 · 启卷五《星潮将起》';
         },
+        bridgeNote: (s) => describeForcedRetreat(s, 'nascent_soul'),
         next: (s) => {
           const out = s.flags.nascent_trib_outcome;
           if (out === 'retreated') return 'act4_hub';
@@ -3536,7 +3553,7 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
         subtext: (s) =>
           forecastTribulationFinale(s, 'nascent_soul', 'strive', getHeartSupport(s, 'nascent_soul')),
         blindSubtext: (s) => hintStriveFinale(s, 'nascent_soul', getHeartSupport(s, 'nascent_soul')),
-        insightTags: ['争上品 · 依稳度定成败', '闭关稳境'],
+        insightTags: ['争上品 · 依稳度定成败'],
         effect: (s) => resolveNascentFinale(s, 'strive', getHeartSupport(s, 'nascent_soul')),
         outcome: [
           (s) => {
@@ -3562,6 +3579,7 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
           if (out === 'retreated') return '带伤退关 · 返归别院重整';
           return '元婴出关 · 启卷五《星潮将起》';
         },
+        bridgeNote: (s) => describeForcedRetreat(s, 'nascent_soul'),
         next: (s) => {
           const out = s.flags.nascent_trib_outcome;
           if (out === 'fatal') return 'ending_fallen_path';
@@ -3590,7 +3608,7 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
           '你不肯拿百载心血去赌一时之险，果断撤去引雷之势护住神魂退下雷台。六载静养后经脉渐复，这一遭亲历天雷反让你摸清了成婴关窍。',
         ],
         outcomeContinueLabel: '敛伤下台 · 返归别院重整',
-        bridgeNote: '元婴天劫未竞而带伤退关，六载疗养后气脉渐复，待洞府再修便可重登雷台。',
+        bridgeNote: '元婴天劫未竟而带伤退关，六载疗养后气脉渐复，待洞府再修便可重登雷台。',
         next: 'act4_hub',
       },
     ],

@@ -2,12 +2,18 @@ import { CompanionDefinition, CompanionId, CompanionStance, GameState } from '..
 import { getAgeYears } from '../engine/time';
 import { isSuZhiweiDeceased } from '../engine/systems';
 
-function shenLeftSect(s: GameState): boolean {
-  return Boolean(
-    s.flags.shen_left_sect ||
-      s.flags.shen_freed_from_sect ||
-      s.flags.shen_saved_from_sect
-  );
+/**
+ * 沈清霜是否已经离开青云。
+ * 卷二护她闯出禁地只算暂避；卷三她又被长老留置云岭，直到秘阁之夜才真正离宗；卷四以后，当年那次出走便作离宗论。
+ */
+export function hasShenLeftSect(s: GameState): boolean {
+  if (s.flags.shen_left_sect || s.flags.shen_freed_from_sect) return true;
+  return Boolean(s.flags.shen_saved_from_sect) && s.act !== 'act2' && s.act !== 'act3';
+}
+
+/** 卷二闯出禁地之后，她正避着执法堂的耳目，名义上仍是青云首座 */
+export function isShenInHiding(s: GameState): boolean {
+  return Boolean(s.flags.shen_saved_from_sect) && s.act === 'act2' && !hasShenLeftSect(s);
 }
 
 export function isSuZhiweiAlive(s: GameState): boolean {
@@ -25,17 +31,18 @@ export const COMPANIONS: Record<CompanionId, CompanionDefinition> = {
     title: (s) => {
       if (s.companions.shen_qingshuang.stance === 'estranged') {
         const foughtTogetherOnce =
-          shenLeftSect(s) &&
+          hasShenLeftSect(s) &&
           !s.flags.betrayed_shen_at_stele &&
           (Boolean(s.flags.shen_saved_from_sect) || s.flags.act3_sect_plan === 'heist');
         if (foughtTogetherOnce) return '独行剑客 · 昔年故交';
-        if (shenLeftSect(s)) return '独行剑客 · 宿怨故敌';
+        if (hasShenLeftSect(s)) return '独行剑客 · 宿怨故敌';
         return '青云执剑者 · 陌路旧人';
       }
       if (s.companions.shen_qingshuang.stance === 'rival') {
-        return shenLeftSect(s) ? '独行剑客 · 锋芒相向' : '青云执剑者 · 锋芒相向';
+        return hasShenLeftSect(s) ? '独行剑客 · 锋芒相向' : '青云执剑者 · 锋芒相向';
       }
-      if (shenLeftSect(s)) return '寻星剑客 · 拓荒独行者';
+      if (hasShenLeftSect(s)) return '寻星剑客 · 拓荒独行者';
+      if (isShenInHiding(s)) return '青云首座 · 避祸山外';
       return '青云剑宗内门首座';
     },
     genderLabel: '女',
@@ -44,24 +51,30 @@ export const COMPANIONS: Record<CompanionId, CompanionDefinition> = {
     bio: (s) => {
       if (s.companions.shen_qingshuang.stance === 'estranged') {
         const foughtTogetherOnce =
-          shenLeftSect(s) &&
+          hasShenLeftSect(s) &&
           !s.flags.betrayed_shen_at_stele &&
           (Boolean(s.flags.shen_saved_from_sect) || s.flags.act3_sect_plan === 'heist');
         if (foughtTogetherOnce) {
           return '曾与你共探星途旧案，终因道途分歧割袍断义。她独自仗剑游历北麓山雪，再不肯与你同路。';
         }
-        if (shenLeftSect(s)) {
+        if (hasShenLeftSect(s)) {
           return '早已远离青云，旧年嫌隙未曾淡去。她独自仗剑游历北麓山雪，如今相逢只余冷锋与戒备。';
         }
         return '白衣霜剑依旧凛冽，旧年裂痕再难弥合。如今相逢，她眼底只余冷锋与戒备。';
       }
       if (s.companions.shen_qingshuang.stance === 'rival') {
-        return shenLeftSect(s)
+        return hasShenLeftSect(s)
           ? '虽已暂离青云独自寻路，却与你道途相左。相逢之际霜剑半出，彼此皆留着三分警醒与锋芒。'
           : '白衣霜剑凛冽如昔，因旧事分歧与你锋芒相向。道途未明前，她始终对你存着戒备与审视。';
       }
-      if (shenLeftSect(s)) {
+      if (hasShenLeftSect(s) && s.act === 'act3') {
+        return '仙盟秘阁之夜当众斩断禁阁玉牌，自此卸下首座之位离了青云。她避着仙盟耳目行走云岭内外，仍在追查历代飞升前辈一去无音的旧案。';
+      }
+      if (hasShenLeftSect(s)) {
         return '婉辞仙盟封脉旧议、暂卸首座之位独自寻路的拓荒剑客。多年游历磨去拘泥，掌中霜剑始终遥指沧溟星海归途。';
+      }
+      if (isShenInHiding(s)) {
+        return '白衣佩寒剑，性情清朗正直。飞升崖那夜与你一同闯出禁地后，她避开执法堂耳目隐于山外，暗中联络宗内愿意查明旧案的师长。';
       }
       if (s.truthClues.includes('clue_stele_gap')) {
         return '白衣佩寒剑，性情清朗正直。自从飞升崖夜见碑背前代掌门遗字后，她立志查清三千年飞升无归音的真相，替师门前辈寻回归家之路。';

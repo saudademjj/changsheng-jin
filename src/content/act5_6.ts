@@ -24,14 +24,18 @@ import {
 import {
   answerTribulation,
   describeAnswerEcho,
+  describeForcedRetreat,
   describeMethodAnswer,
   describeTribulationOmen,
   forecastTribulationFinale,
   getAnswerTag,
   getHeartSupport,
   getMethodAnswer,
+  hintBareStart,
+  hintSettleFinale,
   hintStriveFinale,
   resolveTribulationFinale,
+  TRIBULATION_SHOCK,
   type FinaleStance,
 } from '../engine/tribulation';
 
@@ -220,6 +224,11 @@ function formatNameList(names: string[]): string {
   return names.join('、');
 }
 
+/** 无宝硬渡化神的起手稳度：选项提示与实际结算共用一处 */
+function getDeityBareStart(strong: boolean): number {
+  return strong ? 52 : 34;
+}
+
 /** 化神末劫结算：品阶由末劫取舍与稳度而定 */
 function resolveDeityFinale(s: GameState, stance: FinaleStance, support = 0): ChoiceEffect {
   const res = resolveTribulationFinale(s, 'deity_transform', stance, support);
@@ -375,8 +384,8 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
             s.completedThreads.includes('thread_qingzhou_plague') ||
             s.completedThreads.includes('thread_act3_hearth');
           return knowsLore
-            ? `你低头触碰怀中旧物，${itemLabel}还残留着极淡的干桂花气。算来距初见青州杏林已过百余春秋，凡人一生不过寒暑几十回，唯有她留下的那部《青囊医典》与温脉医理，在这星潮翻涌的夜色里仍透着一丝令人心安的暖意。`
-            : `你低头触碰怀中旧物，${itemLabel}还残留着极淡的干桂花气。算来距初见青州杏林已过百余春秋，凡人一生不过寒暑几十回，唯当年杏林那盏暖黄药火，在这星潮夜色里仍透着一丝令人心静的余温。`;
+            ? `你低头触碰怀中旧物，${itemLabel}还残留着极淡的干桂花气。算来自青州杏林初见，早已隔了几世光阴。凡人一生不过寒暑几十回，唯有她留下的那部《青囊医典》与温脉医理，在这星潮翻涌的夜色里仍透着一丝令人心安的暖意。`
+            : `你低头触碰怀中旧物，${itemLabel}还残留着极淡的干桂花气。算来自青州杏林初见，早已隔了几世光阴。凡人一生不过寒暑几十回，唯当年杏林那盏暖黄药火，在这星潮夜色里仍透着一丝令人心静的余温。`;
         },
       },
     ],
@@ -576,10 +585,12 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
       },
       (s) => {
         const clueMood =
-          s.truthClues.length >= 6
+          s.truthClues.length >= 10
             ? '袖中积攒的星海秘闻已近乎拼全三千年真相，'
+            : s.truthClues.length >= 6
+            ? '袖中积攒的星海秘闻已拼出三千年旧事的大半轮廓，'
             : s.truthClues.length >= 3
-            ? '案头零散旧录已串起大半脉络，'
+            ? '案头零散旧录已串起几段脉络，'
             : '三千年天门旧事仍笼在薄雾之中，';
         const wealthMood =
           s.spiritStones >= 800
@@ -802,10 +813,10 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
         },
         subtext: (s) => {
           const prog = getInvestigationProgress(s);
-          return `须诸般实证齐备（至少 6 卷秘闻，或持【长明三千年星账总录】且 ≥ 4 卷秘闻；当前 ${prog.totalClues} 卷 · ${prog.tierLabel}），方能折服三十余位元婴老祖。`;
+          return `须诸般实证齐备（至少 6 卷秘闻，或持【长明三千年星账总录】且 ≥ 4 卷秘闻；当前 ${prog.totalClues} 卷 · ${prog.tierLabel}），方能折服三十余位元婴老祖（前后耗时十载）。`;
         },
         blindSubtext: (s) =>
-          `须诸般实证齐备（至少六卷秘闻，或持【长明三千年星账总录】且有四卷秘闻；眼下${getInvestigationProgress(s).tierLabel}），方能折服三十余位元婴老祖。`,
+          `须诸般实证齐备（至少六卷秘闻，或持【长明三千年星账总录】且有四卷秘闻；眼下${getInvestigationProgress(s).tierLabel}），方能折服三十余位元婴老祖（前后耗时十载）。`,
         requirement: {
           custom: (s) => {
             const ok =
@@ -954,8 +965,8 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
         label: '废话多说无益，以元婴法身悍然镇压高坛，硬取铜鼎中的星枢阵器',
         subtext: (s) =>
           isLoyalCompanion(s, 'shen_qingshuang') || isLoyalCompanion(s, 'xie_wujiu')
-            ? '以绝对实力强夺高坛重宝与九阵星图，却会令正气大损、同场旧友寒心疏离。'
-            : '以绝对实力硬夺高坛重宝与九阵星图，此举行事酷烈、正气大损。',
+            ? '以绝对实力强夺高坛重宝与九阵星图，却会令正气大损、同场旧友寒心疏离（前后耗时十载）。'
+            : '以绝对实力硬夺高坛重宝与九阵星图，此举行事酷烈、正气大损（前后耗时十载）。',
         requirement: {
           custom: (s) =>
             s.might >= 235 ||
@@ -1059,7 +1070,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
       {
         id: 'summit_stealth_copy',
         label: '避开正面争执，趁午时撞钟潜入高坛后殿拓下九座归航古阵方位',
-        subtext: '稳妥周全之策，不引发九州内耗，同样可摸清【天门归航古阵】星标。',
+        subtext: '稳妥周全之策，不引发九州内耗，同样可摸清【天门归航古阵】星标（前后耗时十载）。',
         insightTags: ['潜行拓图', '得【天门归航古阵】', '免于内耗'],
         effect: (s) => ({
           timeMonths: 120,
@@ -1117,7 +1128,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
       {
         id: 'summit_observe_orthodox',
         label: '不动声色旁听三日，私下结交心向星海的宗门宿老探听古阵秘闻',
-        subtext: '进退自如，既得【天门归航古阵】情报，亦能收拢一笔灵石人脉。',
+        subtext: '进退自如，既得【天门归航古阵】情报，亦能收拢一笔灵石人脉（前后耗时十载）。',
         insightTags: ['稳健观局', '得灵石与声望', '得【天门归航古阵】'],
         effect: {
           timeMonths: 120,
@@ -1272,7 +1283,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
           getPhysicalLoyalAllies(s).length > 0
             ? '举盏敬漫天星雪，与知己立誓共启归航古阵、同迎星海归人'
             : '举盏敬漫天星雪，与玉中苍溟立誓来日点亮归航古阵了结三千年旧约',
-        subtext: '深化挚友羁绊，定下心许同行之誓，为【双星通长明】奠定道心。',
+        subtext: '深化挚友羁绊，定下心许同行之誓，来日天门之前便不是孤身一人。',
         visible: (s) =>
           isLoyalCompanion(s, 'shen_qingshuang') ||
           isLoyalCompanion(s, 'xie_wujiu') ||
@@ -1495,7 +1506,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
           getPhysicalLoyalAllies(s).length > 0
             ? '送别炉边故人后独坐拭剑至天明，决意孤舟探星海、独担罡风之险'
             : '独对孤灯拭剑至天明，立誓纵使举世无伴亦凭一剑渡沧溟',
-        subtext: '孤勇问道，修为与心境双增，为【孤舟渡沧溟】积蓄锋芒。',
+        subtext: '孤勇问道，修为与心境双增，来日天门之前只凭自己这一剑。',
         insightTags: ['孤舟问道', '修为与心境双涨'],
         effect: {
           might: 12,
@@ -1785,6 +1796,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
           isShenLeftSect(s)
             ? '借旧日剑印传讯沈清霜，合演星海御风双剑式'
             : '以青云剑意传讯沈清霜，借寒锋合演星海御风双剑式',
+        subtext: '双剑合演、磨砺剑气，耗时六载。',
         visible: (s) => isLoyalCompanion(s, 'shen_qingshuang'),
         insightTags: (s) => [
           '沈清霜专属',
@@ -1833,6 +1845,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
             ? '以玄铁令印信联络谢无咎，结清九州商路最后一批红利与阵材'
             : '托百宝斋旧识传讯谢无咎，结清九州商路最后一批红利与阵材',
         visible: (s) => isLoyalCompanion(s, 'xie_wujiu'),
+        subtext: '九州商路逐处清账、调集阵材，耗时六载。',
         insightTags: ['谢无咎专属', '大额灵石与声望'],
         effect: {
           timeMonths: 72,
@@ -1869,6 +1882,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
         id: 'parley_cang',
         label: '请教苍溟长明元年九剑星阵古式，淬炼横渡罡风之锋',
         visible: (s) => isLoyalCompanion(s, 'cang_ming'),
+        subtext: '九剑古式非朝夕可成，须苦练六载。',
         insightTags: ['苍溟专属', '修为暴涨'],
         effect: {
           timeMonths: 72,
@@ -1930,6 +1944,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
           }
           return '致信青州杏林药庐，请守灯后人寄来续写的《青囊医典》细读';
         },
+        subtext: '医理草木须静心参悟，前后耗时六载。',
         visible: (s) => isSuWarm(s),
         insightTags: (s) => [
           isSuImmortal(s) ? '苏知微青囊同行' : '青州杏林传灯',
@@ -2485,12 +2500,12 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
         id: 'deity_pure_will',
         label: (s) => `不借外物丹药，凭${journeySpanZai(s)}磨砺出的修为与道心硬渡化神天劫`,
         subtext: (s) =>
-          `无丹无阵孤身迎雷：修为+心境≥620 稳健起势，320 至 619 且心境≥110 带伤强起，不足则雷劫道消（当前修为+心境 ${s.might + s.mind}，心境 ${s.mind}）。`,
+          `无丹无阵孤身迎雷：修为+心境≥620 起手不受伤，320 至 619 且心境≥110 带伤强起，不足则雷劫道消（当前修为+心境 ${s.might + s.mind}，心境 ${s.mind}）。次劫压势，稳度先折 ${TRIBULATION_SHOCK.deity_transform}。`,
         blindSubtext: (s) => {
           const total = s.might + s.mind;
           return `无丹无阵孤身迎雷：${
             total >= 620
-              ? '以你眼下的修为与心境，起势可保稳健。'
+              ? hintBareStart(s, 'deity_transform', getDeityBareStart(true))
               : total >= 320 && s.mind >= 110
               ? '你眼下底蕴只够带伤强起，凶险未卜。'
               : '你眼下底蕴尚浅，贸然迎雷必致雷劫道消。'
@@ -2498,7 +2513,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
         },
         insightTags: (s) => [
           '孤身强渡',
-          `稳势≥620 / 320~619且心境≥110险起（当前${s.might + s.mind}，心境${s.mind}）`,
+          `无伤≥620 / 320~619且心境≥110险起（当前${s.might + s.mind}，心境${s.mind}）`,
         ],
         effect: (s): ChoiceEffect => {
           const strong = s.might + s.mind >= 620;
@@ -2526,7 +2541,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
               start: {
                 gate: 'deity_transform',
                 totalSteps: 3,
-                initialStability: strong ? 52 : 34,
+                initialStability: getDeityBareStart(strong),
                 approach: strong ? 'pure_will' : 'pure_will_injured',
                 note: strong ? '孤身硬撼星潮起势' : '带伤硬撼初雷，灵光微颤',
               },
@@ -2824,6 +2839,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
           if (out === 'retreated') return '带伤退关 · 返回观星台重整';
           return '化神圆满 · 启卷六《叩天门》';
         },
+        bridgeNote: (s) => describeForcedRetreat(s, 'deity_transform'),
         next: (s) => {
           const out = s.flags.deity_trib_outcome;
           if (out === 'fatal') return 'ending_fallen_path';
@@ -2835,7 +2851,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
         id: 'deity_trib3_hearth',
         label: '心怀数百载山河灯火，不求无瑕，从容散去元婴桎梏合道化神',
         subtext: (s) => forecastTribulationFinale(s, 'deity_transform', 'settle'),
-        blindSubtext: '求稳之选：不争上品。火候若差得太远，仍会落下暗伤或带伤退关。',
+        blindSubtext: hintSettleFinale('deity_transform'),
         insightTags: ['求稳 · 至多平稳成境', '启卷六《叩天门》'],
         effect: (s) => resolveDeityFinale(s, 'settle'),
         outcome: [
@@ -2855,6 +2871,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
           if (out === 'retreated') return '带伤退关 · 返回观星台重整';
           return '踏入化神 · 启卷六《叩天门》';
         },
+        bridgeNote: (s) => describeForcedRetreat(s, 'deity_transform'),
         next: (s) => {
           const out = s.flags.deity_trib_outcome;
           if (out === 'retreated') return 'act5_hub';
@@ -2893,6 +2910,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
           if (out === 'retreated') return '带伤退关 · 返回观星台重整';
           return '踏入化神 · 启卷六《叩天门》';
         },
+        bridgeNote: (s) => describeForcedRetreat(s, 'deity_transform'),
         next: (s) => {
           const out = s.flags.deity_trib_outcome;
           if (out === 'fatal') return 'ending_fallen_path';
@@ -2921,7 +2939,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
           '纵距化神只差半步，你仍保有一份清醒从容。逆收元婴退下问道台，八载静养平复暗伤后，对九霄罡雷的脉动反倒胸有成竹。',
         ],
         outcomeContinueLabel: '敛伤下巅 · 返回观星台重整',
-        bridgeNote: '化神大劫未竞而带伤退关，八载调息后元婴渐复，待补足丹宝或心法便可再登绝巅。',
+        bridgeNote: '化神大劫未竟而带伤退关，八载调息后元婴渐复，待补足丹宝或心法便可再登绝巅。',
         next: 'act5_hub',
       },
     ],

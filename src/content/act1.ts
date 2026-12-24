@@ -647,7 +647,7 @@ export const ACT1_SCENES: Record<string, SceneDefinition> = {
           s.tags.includes('origin_orphan')
             ? '敛去心绪，沿南门石阶回城静待风起'
             : '敛去心绪，从容步入青岚城',
-        subtext: '不动声色收拢异兆思绪，以清净心境应对将至的风波。',
+        subtext: '不动声色收拢心绪，以清净心境应对将至的风波。',
         insightTags: ['心境', '稳健入局'],
         effect: {
           mind: 4,
@@ -661,7 +661,7 @@ export const ACT1_SCENES: Record<string, SceneDefinition> = {
           s.tags.includes('origin_orphan')
             ? '借熟门熟路在南门茶棚打听近来丹符行情，再回街市'
             : '顺道在城门茶棚落脚，先摸清青岚灵市风向与暗流',
-        subtext: '既见异兆，不如先听听往来散修口中的真实市价与忌讳。',
+        subtext: '不如先听听往来散修口中的真实市价与忌讳。',
         insightTags: ['入世', '灵石微利', '暗市风声'],
         effect: {
           worldly: 5,

@@ -140,7 +140,7 @@ export const PAST_LIFE_EMBERS: Record<EmberId, PastLifeEmberDef> = {
     id: 'ember_star_sword',
     name: '星剑宿痕',
     shortTag: '剑意承传',
-    unlockHint: '曾抵达【双星通长明】或【孤舟渡沧溟】终局',
+    unlockHint: '曾有一世点亮归航古阵，亲手接通两界星路',
     effectSummary: '开局修为 +4 · 永久自带越阶锋芒底蕴',
     blindDesc: '掌心隐存一缕前世剑鸣余韵，初入仙途便觉出剑格外顺手。',
     openingEcho: '抬手拂过袖角时，指腹隐隐残留着一缕穿越星河般的清越剑鸣，似是前世未尽的余温。',
@@ -152,7 +152,7 @@ export const PAST_LIFE_EMBERS: Record<EmberId, PastLifeEmberDef> = {
     id: 'ember_merchant_ledger',
     name: '百宝旧账',
     shortTag: '商道眼力',
-    unlockHint: '曾抵达【灵石通神】或【万金通万界】终局',
+    unlockHint: '曾有一世以商道立身，走到终局',
     effectSummary: '开局灵石 +50 · 奇物购置与售货盈利略有加成',
     blindDesc: '梦中常现九州商路旧账，初抵青岚便携有一笔余资与辨货眼力。',
     openingEcho: '怀中那袋细碎灵石摸起来分外熟稔，仿佛无数个潮起潮落的市井晨昏早已刻进骨血。',
@@ -164,7 +164,7 @@ export const PAST_LIFE_EMBERS: Record<EmberId, PastLifeEmberDef> = {
     id: 'ember_apricot_hearth',
     name: '杏林余温',
     shortTag: '红尘暖灯',
-    unlockHint: '曾抵达【青州烟火】或【灵潮归人间】终局',
+    unlockHint: '曾有一世把心力都留给人间，走到终局',
     effectSummary: '开局自带一株清心草 · 初遇苏知微更有旧识之亲',
     blindDesc: '行囊角落沾着几缕陈年桂花药香，见青州杏林灯火总觉似曾相识。',
     openingEcho: '背囊里那株清心草不知何时沾了淡淡桂花气，令你望向青州方向时心口莫名一暖。',
@@ -186,7 +186,7 @@ export const PAST_LIFE_EMBERS: Record<EmberId, PastLifeEmberDef> = {
     id: 'ember_ancient_jade',
     name: '古玉先鸣',
     shortTag: '器韵共鸣',
-    unlockHint: '曾抵达【红尘逍遥仙】、【云海远行客】或【玄渊独尊】终局',
+    unlockHint: '曾有一世不走归航之路，另择去处走到终局',
     effectSummary: '开局心境 +3 · 温养古玉灵石耗费减免且更易得苍溟赏识',
     blindDesc: '对前朝古玉与旧剑残意格外敏锐，洞府温养灵器事半功倍。',
     openingEcho: '行过山风凛冽处，你下意识按了按腰畔空处，总觉某段三千年前的古剑笑声正候在前方。',
@@ -529,6 +529,8 @@ export function formatChroniclePlainText(
           ? '推心知己'
           : comp.stance === 'rival' || comp.stance === 'estranged'
           ? '道途分歧'
+          : comp.affection >= 12
+          ? '渐生默契'
           : '一面之缘';
       return `${def.name}（${rel}）`;
     });

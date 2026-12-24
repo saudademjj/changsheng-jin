@@ -48,6 +48,30 @@ export function formatCalendarDate(year: number, seasonIndex: number): string {
   return `长明${toChineseYearNumber(year)}年 · ${getSeason(seasonIndex)}`;
 }
 
+/** 故人纪事的条目：年份一律用汉字，与正文、终局编年同一写法 */
+export function formatChronicleEntry(year: number, body: string): string {
+  return `长明${toChineseYearNumber(year)}年 · ${body}`;
+}
+
+/** 旧存档里的纪事年份曾写作阿拉伯数字，读档时一并换成汉字 */
+export function normalizeChronicleEntry(entry: string): string {
+  return entry.replace(/^长明(\d{1,4})年 · /, (_, year: string) => formatChronicleEntry(Number(year), ''));
+}
+
+function countInChinese(n: number): string {
+  return n === 2 ? '两' : toChineseYearNumber(n);
+}
+
+/** 正文里的时长用汉字；带数字的短写法只留给提示条 */
+export function formatProseSpan(months: number): string {
+  if (months <= 0) return '须臾';
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+  if (years === 0) return `${countInChinese(rest)}个月`;
+  if (rest === 0) return `${countInChinese(years)}载`;
+  return `${countInChinese(years)}载零${countInChinese(rest)}个月`;
+}
+
 export function formatTimeSpan(months: number): string {
   if (months <= 0) return '须臾';
   const years = Math.floor(months / 12);

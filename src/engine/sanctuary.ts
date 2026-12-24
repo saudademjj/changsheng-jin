@@ -4,7 +4,7 @@ import {
   ContentRegistry,
   GameState,
 } from './types';
-import { getAgeYears, getSeason, toChineseYearNumber } from './time';
+import { formatChronicleEntry, getAgeYears, getSeason, toChineseYearNumber } from './time';
 import { interpolateText } from './template';
 import { getSanctuaryTalk } from './sanctuaryTalk';
 import {
@@ -164,7 +164,7 @@ function appendUniqueChronicle(
   body: string
 ): void {
   const resolved = interpolateText(body, state);
-  const entry = `长明${state.year}年 · ${resolved}`;
+  const entry = formatChronicleEntry(state.year, resolved);
   const list = state.companions[cid].chronicle;
   if (!list.some((x) => x === entry || x.endsWith(` · ${resolved}`))) {
     list.push(entry);
@@ -1269,7 +1269,7 @@ export function commitCompanionBond(
         : [
             '焦黑断玉凌空清鸣，一道凌厉青辉与你丹田剑意遥遥相击。苍溟哼笑一声，嗓音难得收起刻薄：“三千年前那帮老友远航星海，没想到今世还能撞见个骨头一样硬的小辈。这声同道，本座认了！”',
           ];
-      letterTitle = '长明剑盟 · 平肩同往';
+      letterTitle = '长明剑盟 · 并肩同往';
       letterBody = '三千年孤魂不轻易许人。既认你作生死同道，此后破关问道、远赴星海，本座剑锋必随君侧。';
     }
     bonusText = '修为 +6 · 心境 +8 · 启高阶挚交雅叙与破境护法';

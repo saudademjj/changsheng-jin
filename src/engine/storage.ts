@@ -20,7 +20,7 @@ import {
   TribulationGrade,
   TribulationState,
 } from './types';
-import { formatCalendarDate, getAgeYears } from './time';
+import { formatCalendarDate, getAgeYears, normalizeChronicleEntry } from './time';
 import { SCHEMA_VERSION } from './scheduler';
 import { VALID_EMBER_IDS, VALID_METHOD_IDS } from './cultivation';
 
@@ -256,7 +256,7 @@ function normalizeCompanion(raw: unknown): CompanionRuntimeState {
     stage: isFiniteNum(raw.stage) ? clampInt(raw.stage, 0, 10) : 0,
     chronicle: toStringArray(raw.chronicle)
       .slice(-100)
-      .map((s) => s.slice(0, 260)),
+      .map((s) => normalizeChronicleEntry(s).slice(0, 260)),
     deceased: Boolean(raw.deceased),
     deceasedYear: isFiniteNum(raw.deceasedYear)
       ? clampInt(raw.deceasedYear, 1, 99999)

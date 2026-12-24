@@ -101,7 +101,7 @@ export const CavePanel: React.FC<CavePanelProps> = ({
             灵石 <strong>{state.spiritStones}</strong>
           </span>
           <span>
-            闭关 <strong>{state.cave?.retreatCount ?? 0}</strong> 次
+            洞府闭关 <strong>{state.cave?.retreatCount ?? 0}</strong> 次
           </span>
           <span>
             成丹 <strong>{state.cave?.alchemyCount ?? 0}</strong> 炉
@@ -286,7 +286,7 @@ export const CavePanel: React.FC<CavePanelProps> = ({
                 <span className="stance-badge warm">可冲大关</span>
               </div>
               <div className="overmatch-row">
-                当前大境四小阶已尽数修至圆满，可于主线枢纽择机冲击下一大境天堑。
+                当前大境四小阶已尽数修至圆满，可择机叩问下一大境天堑。
               </div>
             </div>
           )}

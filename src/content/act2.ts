@@ -21,6 +21,16 @@ function nextQiRealm(state: GameState) {
   return state.realm;
 }
 
+/** 自上次别过算起，隔了多久再见她病倒 */
+function describeSuParting(state: GameState): string {
+  const yrs = yearsSinceAgeMonths(
+    state.ageMonths,
+    state.companions.su_zhiwei.lastSeenAgeMonths
+  );
+  if (yrs < 1) return '别后又是数月。';
+  return yrs === 1 ? '一别又是一年有余。' : `一别已是${yrs === 2 ? '两' : toChineseYearNumber(yrs)}年。`;
+}
+
 const ACT2_THREAD_IDS = [
   'thread_sword_trial',
   'thread_blood_pill',
@@ -154,7 +164,9 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
         : '卷二 · 暗流并发，择机而行',
     location: (s) =>
       s.flags.act2_primary_route === 'qingyun'
-        ? '青云山麓 · 听松居'
+        ? s.flags.qingyun_elders_hostile
+          ? '青岚外麓 · 山间客舍'
+          : '青云山麓 · 听松居'
         : s.flags.act2_primary_route === 'darkmarket'
         ? '青岚暗市 · 百宝别院'
         : '青州城外 · 客舍青灯',
@@ -216,8 +228,8 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
           lines.push(
             s.flags.sword_arc_step1
               ? shenHostile
-                ? `【青云试剑案】${missingLabel}的线索直指后山禁地飞升古碑，寒松林既已不欢而散，月晦之夜你便只凭自己摸上禁地。`
-                : `【青云试剑案】你已摸清${missingLabel}的线索指向后山禁地，沈清霜正暗中约你一探飞升古碑。`
+                ? `【青云试剑案】${missingLabel}究竟去了何处，线索直指后山禁地飞升古碑。寒松林既已不欢而散，月晦之夜你便只凭自己摸上禁地。`
+                : `【青云试剑案】${missingLabel}究竟去了何处，线索已指向后山禁地，沈清霜正暗中约你一探飞升古碑。`
               : '【青云试剑案】外门试剑大典渐近，几名待筑基弟子的离奇伤病与隐匿令山中人心浮动。'
           );
         }
@@ -1505,7 +1517,11 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
             setRealm: nextQiRealm(s),
             addTags: ['qingzhou_guardian'],
             addTruthClues: ['clue_mortal_blindspot'],
-            setFlags: { plague_arc_step1: true, plague1_used_needle: hasNeedle },
+            setFlags: {
+              plague_arc_step1: true,
+              plague1_used_needle: hasNeedle,
+              plague1_already_peak: s.realm === 'qi_peak',
+            },
             companionUpdates: {
               su_zhiwei: {
                 meet: true,
@@ -1521,8 +1537,12 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
         outcome: [
           (s) =>
             s.flags.plague1_used_needle
-              ? '你解下剑囊，取出她早年相赠的【杏林银针匣】按穴渡气。银针引脉极省灵力，不过四月便稳住了大半重症药棚，气海反在反复温养间水磨般跨过一重炼气关隘。'
-              : '你解下剑囊，换上粗布衣裳在药棚一住便是整整半载。白日煎药抬水，夜里与苏知微对着油灯一页页核对脉案。在反复以灵力替人祛寒的过程里，你的气海竟也水磨般跨过了一重炼气关隘。',
+              ? `你解下剑囊，取出她早年相赠的【杏林银针匣】按穴渡气。银针引脉极省灵力，不过四月便稳住了大半重症药棚，气海反在反复温养间${
+                  s.flags.plague1_already_peak ? '又沉实了几分' : '水磨般跨过一重炼气关隘'
+                }。`
+              : `你解下剑囊，换上粗布衣裳在药棚一住便是整整半载。白日煎药抬水，夜里与苏知微对着油灯一页页核对脉案。在反复以灵力替人祛寒的过程里，你的气海竟也${
+                  s.flags.plague1_already_peak ? '磨得愈发沉实' : '水磨般跨过了一重炼气关隘'
+                }。`,
           '瘴势稍缓，苏知微眼里却多了一抹难以化开的疲惫。临别时她塞给你一份亲手抄录的《青囊医案》，嘱咐你千万保重，自己却仍坚持守在最后几间病棚不肯歇息。',
         ],
         outcomeContinueLabel: (s) =>
@@ -1615,7 +1635,7 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
     paragraphs: [
       (s) =>
         isSuZhiweiAlive(s)
-          ? '又过数月。青州北麓那股怪异山瘴随着上游暗坊被封查而缓缓散去，可连年操劳加上为护住几名垂死孩童强行吸出寒毒，苏知微终究倒在了药炉旁。'
+          ? `${describeSuParting(s)}青州北麓那股怪异山瘴总算缓缓散去，可连年操劳加上为护住几名垂死孩童强行吸出寒毒，苏知微终究倒在了药炉旁。`
           : '石门开合之间，数十年光阴无声倾泻。当你再度回到青州城外杏林，昔日山瘴早已消散多年，只剩一间打扫得干干净净的空草庐与树下一抔青冢。',
       (s) => {
         if (!isSuZhiweiAlive(s)) {
@@ -1693,7 +1713,7 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
         subtext: (s) =>
           s.flags.funded_qingzhou_clinic
             ? '你先前已掷百石捐药，丹阁老医感念义举仅收药材成本百石。'
-            : '以重金请动丹阁老医并耗真元护脉，替她稳住十余载安宁光阴。',
+            : '以重金请动丹阁老医并耗真元护脉，替她争回往后的安稳岁月。',
         visible: (s) => isSuZhiweiAlive(s),
         requirement: {
           custom: (s) => {
@@ -1728,8 +1748,8 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
               },
             },
             logSummary: s.flags.funded_qingzhou_clinic
-              ? '再出百石请名医并耗真元稳住苏知微沉疴，暂留她十余载安宁光阴。'
-              : '散财百八十灵石并耗费真元稳住苏知微沉疴，暂留她十余载安宁光阴。',
+              ? '再出百石请名医并耗真元稳住苏知微沉疴，替她争回往后的安稳岁月。'
+              : '散财百八十灵石并耗费真元稳住苏知微沉疴，替她争回往后的安稳岁月。',
           };
         },
         outcome: [
@@ -2540,11 +2560,11 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
         subtext: (s) => {
           const def = getCultivationMethodDef(s);
           return def
-            ? `本命功法专属破劫：${def.tribulationMoveDesc}大幅提升稳度，极易铸就【上品无瑕】筑基道基。`
-            : '以稳健真元护住灵台。';
+            ? `本命功法专属破劫：${def.tribulationMoveDesc}大幅提升稳度，极易铸就【上品无瑕】筑基道基。事后稳固道基五载。`
+            : '以稳健真元护住灵台，事后稳固道基五载。';
         },
         visible: (s) => Boolean(getCultivationMethodDef(s)),
-        insightTags: ['本命功法专属破劫', '大幅增稳度 · 易成上品无瑕', '稳固道基五载'],
+        insightTags: ['本命功法专属破劫', '大幅增稳度 · 易成上品无瑕'],
         effect: (s): ChoiceEffect => {
           const def = getCultivationMethodDef(s);
           const stab = (s.tribulation?.stability ?? 56) + 24 + getMethodTribulationBonus(s);
@@ -2590,9 +2610,9 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
       {
         id: 'demon_answer_relic',
         label: '引动洞府温养过的随身奇物护住识海，借器韵清鸣震散幻境',
-        subtext: '洞府温养灵韵专属：借温养奇物稳住心神，有效平抑气海震荡。',
+        subtext: '洞府温养灵韵专属：借温养奇物稳住心神，有效平抑气海震荡。事后稳固道基五载。',
         visible: (s) => getMaxNurturedRelicLevel(s).level >= 1,
-        insightTags: ['温养奇物护道', '稳度大增', '稳固道基五载'],
+        insightTags: ['温养奇物护道', '稳度大增'],
         effect: (s): ChoiceEffect => {
           const { level } = getMaxNurturedRelicLevel(s);
           const stab = (s.tribulation?.stability ?? 56) + 18 + level * 5;
@@ -2635,7 +2655,8 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
             : s.truthClues.includes('clue_stele_gap')
             ? '“三千年无归音又如何，我手中之剑、脚下之路却是真！正因前路迷雾未散，才更要破境去亲眼看清！”'
             : '“前路浩渺未明，我手中之剑、脚下之路却是真！管它九霄罡风几重，破境去看便是！”',
-        insightTags: ['心境圆满', '铸就筑基道基', '稳固道基五载'],
+        subtext: '以剑意破妄，事后稳固道基五载。',
+        insightTags: ['心境圆满', '铸就筑基道基'],
         effect: (s): ChoiceEffect => {
           const stab = (s.tribulation?.stability ?? 56) + 16 + Math.min(10, Math.floor(s.mind / 8));
           const res = evaluateTribulationResult(stab, {
@@ -2675,7 +2696,8 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
       {
         id: 'demon_answer_cherish',
         label: '“长生纵冷，但只要我还活着，便总有再见、守护与改写结局的可能。”',
-        insightTags: ['红尘道心', '铸就筑基道基', '稳固道基五载'],
+        subtext: '以牵挂定心，事后稳固道基五载。',
+        insightTags: ['红尘道心', '铸就筑基道基'],
         effect: (s): ChoiceEffect => {
           const stab = (s.tribulation?.stability ?? 56) + 16 + Math.min(10, Math.floor(s.mind / 8));
           const res = evaluateTribulationResult(stab, {
@@ -2714,7 +2736,8 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
           s.truthClues.includes('clue_changming_night')
             ? '“灵潮盈亏本是天地常态，只要筹码足够厚、修为足够高，两界航路便由我掌舵。”'
             : '“仙途争渡本凭本事，只要筹码足够厚、修为足够高，九州规矩便由我定。”',
-        insightTags: ['冷峻道心', '修为精进', '铸就筑基道基', '稳固道基五载'],
+        subtext: '以权衡镇心，事后稳固道基五载。',
+        insightTags: ['冷峻道心', '修为精进', '铸就筑基道基'],
         effect: (s): ChoiceEffect => {
           const stab = (s.tribulation?.stability ?? 56) + 15 + Math.min(10, Math.floor(s.might / 10));
           const res = evaluateTribulationResult(stab, {
@@ -2751,7 +2774,7 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
       {
         id: 'demon_answer_retreat',
         label: '察觉灵脉震颤过剧，果断散去未稳灵液、带伤退关留得青山',
-        subtext: '【留一线生机】耗两载光阴疗伤并略折修为，安稳退回青岚枢纽再筹备丹药与洞府潜修。',
+        subtext: '【留一线生机】耗两载光阴疗伤并略折修为，安稳退回青岚再筹备丹药与洞府潜修。',
         visible: (s) => Boolean(s.tribulation && s.tribulation.stability < 45),
         insightTags: ['带伤退关 · 留一线生机', '耗时两载疗伤', '返回青岚重整'],
         effect: {
@@ -2769,7 +2792,7 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
           '石室静养两载后，经脉暗伤终究愈合。虽折了几分修为与光阴，却也亲身摸透了筑基天堑的深浅——留得青山，再叩此关便是。',
         ],
         outcomeContinueLabel: '敛伤出关 · 返归青岚重整',
-        bridgeNote: '筑基未竞而带伤退关，两载疗养后气脉渐复，待筹足丹药或洞府再修便可重叩天堑。',
+        bridgeNote: '筑基未竟而带伤退关，两载疗养后气脉渐复，待筹足丹药或洞府再修便可重叩天堑。',
         next: 'act2_hub',
       },
     ],
