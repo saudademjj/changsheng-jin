@@ -4,6 +4,7 @@ import { isSuZhiweiAlive } from './companions';
 import {
   canCommitMajorArc,
   getRemainingMajorArcSlots,
+  isDaoPartner,
   isMajorArcMissed,
 } from '../engine/systems';
 
@@ -1053,25 +1054,38 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
           return '素衣医女听见脚步声微怔片刻，很快垂下眉眼，礼数周全地递来一只粗瓷茶盏：“仙师今日怎么又绕回这小小医馆来了？”';
         }
         const repeatVisit = (s.actionUses[`${s.act}:visit_su`] ?? 0) > 0;
+        const partner = isDaoPartner(s, 'su_zhiwei');
         const yrs = yearsSinceAgeMonths(s.ageMonths, s.companions.su_zhiwei.lastSeenAgeMonths);
         if (s.act === 'act4' && Boolean(s.flags.su_zhiwei_immortal_dao)) {
           return repeatVisit
             ? '再入药香小院，檐下新晒出两竹匾陈皮与桂花。以草木医道延寿数百载的苏知微容颜清润如昔，正递来一碗清甜热粥：“又抽空绕回来了？正好陪我试一试新配的百草安神汤。”'
+            : partner
+            ? '推开竹扉，檐下药香与灵草清息相融。借【星海青囊丹】悟通草木生息之道的苏知微容光温润，正与徒弟阿芸整理手抄医册，抬头见是你，便把手里的活计交给了阿芸：“回来了？茶在炉上。先坐下，让我看看你的脉。”'
             : '推开竹扉，檐下药香与灵草清息相融。借【星海青囊丹】悟通草木生息之道的苏知微容光温润，正与徒弟阿芸整理手抄医册，抬头笑道：“贵为金丹真人，倒还惦记着我这碗粗茶？坐罢，刚温好的。”';
         }
         if (s.act === 'act4' && Boolean(s.flags.act4_mortal_truth_found)) {
           return repeatVisit
             ? '再入槐阴茅舍，院檐下已新晒出两竹匾陈皮。两鬓斑白的苏知微递来一只补过口的青瓷碗，笑着招呼：“又抽空绕回来了？阿芸刚熬好小米山药粥，快趁热喝一碗。”'
+            : partner
+            ? '穿过山坳推开竹扉，檐下晒满新采的甘草与橘皮。两鬓斑白的苏知微正领着徒弟阿芸整理手抄医册，头也没抬便先笑了：“这脚步声我听了几十年，闭着眼也认得。茶刚温好，先坐，别忙着帮我翻册子。”'
             : '穿过山坳推开竹扉，檐下晒满新采的甘草与橘皮。两鬓斑白的苏知微正领着徒弟阿芸整理手抄医册，听见脚步声便笑着招呼：“贵为金丹真人，倒还抽得出空来喝碗粗茶？坐罢，刚温好的。”';
         }
         if (s.act === 'act4') {
           return repeatVisit
             ? '杏林竹扉未闩，药碾声在院里笃笃作响。两鬓霜白的苏知微见你又来，顺手添了半勺陈皮入壶：“前日刚配好的润肺汤，正好替你散散路途风尘。”'
+            : partner
+            ? '再回青州城外杏林，老杏树已荫蔽半院。两鬓霜白的苏知微正低头核对各地捎来的凡人脉案，听见竹门响便搁了笔，拍拍身旁的竹凳：“你那只茶杯，我天天都洗。快坐下歇歇。”'
             : '再回青州城外杏林，老杏树已荫蔽半院。两鬓霜白的苏知微正低头核对各地捎来的凡人脉案，见你推门便眉眼舒展：“贵为金丹真人，倒还记得这座旧院？快进屋暖暖手。”';
         }
         if (s.act === 'act3') {
           return repeatVisit
             ? '青州杏林的篱笆墙边新晒着一排姜片。苏知微见你折返，放下药杵浅笑：“怎么又绕路过来了？灶上正煨着红枣粥，坐下歇歇脚罢。”'
+            : partner
+            ? `多年风雨过去，青州杏林的竹篱修补过几回，${
+                s.flags.su_zhiwei_immortal_dao
+                  ? '悟通青囊医道的苏知微却依旧神采澄澈'
+                  : '苏知微鬓边也添了几缕银丝'
+              }。听见熟悉脚步，她笑着放下药碾：“{{name}}回来了？那只桂花锦囊还带在身上么？带着就好。先进屋，灶上有热的。”`
             : Boolean(s.flags.su_zhiwei_immortal_dao)
             ? '多年风雨过去，青州杏林的竹篱修补过几回，悟通青囊医道的苏知微却依旧神采澄澈。听见熟悉脚步，她笑着放下药碾：“{{name}}来了？九州风声这样紧，难得你还记得城外这炉热茶。”'
             : '多年风雨过去，青州杏林的竹篱修补过几回，苏知微鬓边也添了几缕银丝。听见熟悉脚步，她笑着放下药碾：“{{name}}来了？九州风声这样紧，难得你还记得城外这炉热茶。”';
@@ -1085,8 +1099,11 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
         ) {
           return '竹门半掩，屋内药炉小火微温。苏知微披着厚棉袄靠在榻边调息，见你来时唇边只牵起一丝倦意浅笑：“身子尚虚，招待不周，坐下喝杯温水罢。”';
         }
-        if (repeatVisit && yrs < 1) {
+        if (repeatVisit && yrs < 1 && !partner) {
           return '推开竹门时药碾刚停，苏知微抬头见又是你，眼角弯起一分：“才隔几月便又登门，可是近日吐纳太急了？坐下罢，我刚煮了一壶陈皮姜汤。”';
+        }
+        if (partner && yrs < 1) {
+          return '竹篱小院里弥漫着熟悉的当归与陈皮香。苏知微听见门响便知是你，眉眼弯起，把早已温着的那盏茶递到你手里：“今日回来得早。”';
         }
         return yrs >= 1
           ? `距上次来杏林转眼又过了${toChineseYearNumber(yrs)}年。推开竹门时药炉正冒着轻烟，苏知微认出你的脚步声，笑着放下药碾：“{{name}}回来了？桂花茶刚温好。”`
@@ -1470,6 +1487,29 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
         const yrs = yearsSinceAgeMonths(s.ageMonths, s.companions.xie_wujiu.lastSeenAgeMonths);
         const revisitGap =
           yrs >= 1 ? `一别${toChineseYearNumber(yrs)}载又登门` : '才隔一阵便又登门';
+        if (isDaoPartner(s, 'xie_wujiu')) {
+          // 道侣登门是回家，不是客人上门谈买卖
+          const homecoming =
+            yrs >= 1 ? `走了${toChineseYearNumber(yrs)}载，还知道回来？` : '才走几日便回来了？';
+          if (s.act === 'act4' && repeatVisit) {
+            return `再进${
+              s.flags.act4_chamber_collapsed ? '总号' : ''
+            }暗楼，灯下早摆了两只茶盏。谢无咎头也没抬，先往里挪了半个座位：“${homecoming}坐这儿，行价图刚换过，我正愁没人替我拿主意。”`;
+          }
+          if (s.act === 'act4') {
+            return s.flags.act4_chamber_collapsed
+              ? '总号暗楼里堆满九州各路矿报与新换的契印。谢无咎听见脚步便搁了算盘，起身替你解下沾尘的外袍：“囤矿截信的那伙人一倒，九州矿账总算清爽了大半，我哥那封信也算送到了。你回来得正好，账先不看，陪我把这壶茶喝完。”'
+              : '暗楼里堆满九州各路矿报与银票存根。谢无咎听见脚步便搁了算盘，先把你从头到脚打量一遍，见没添新伤，才笑着推过一盏温茶：“矿报堆成山了，我一个人看得眼花。坐近些，陪我看两页。”';
+          }
+          if (s.act === 'act3') {
+            return repeatVisit
+              ? `伙计尚未通传，谢无咎已推开雕花木窗朝你招手：“${homecoming}炉上温着你爱喝的那壶，上来罢。刚截下一批外郡急货，正好一道拆。”`
+              : '分号管事见是你，连通传都省了。谢无咎正对着九州舆图拨弄算珠，抬眼便笑，把手边那盏还没动过的茶推给你：“都是筑基真人了，上楼还是没个声响。坐近些，青州这两笔急单，我想先听你的主意。”';
+          }
+          return repeatVisit
+            ? `谢无咎瞥见你上楼，随手把账本合到一边：“${homecoming}坐这边。上回你说茶淡，我换了一种。”`
+            : '伙计远远望见你，笑着让开了楼梯。谢无咎正拨弄着一只鎏金小算盘，抬眼见是你，算珠也不拨了：“今日不谈买卖，茶给你留着。若实在想谈，我给你算便宜些。”';
+        }
         if (s.act === 'act4' && Boolean(s.flags.act4_chamber_collapsed)) {
           return repeatVisit
             ? `再进百宝总号暗楼，谢无咎连茶杯都已替你倒好，指着墙上新换的九州行价图笑道：“${revisitGap}，看来{{name}}手头又攒下新筹码了？”`
@@ -1559,7 +1599,7 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
           };
         },
         outcome: [
-          '谢无咎接过残简细看半晌，嘴角惯常挂着的懒散笑意顿时收了起来：“你在哪儿收的？纸背落款与昔年我哥应召入光前留下的手记同出一脉。”',
+          '谢无咎接过残简细看半晌，嘴角惯常挂着的懒散笑意顿时收了起来：“你在哪儿收的？纸背落款与昔年我哥失踪前留下的手记同出一脉。”',
           '他郑重收好残简，替你斟满一盏陈年灵茶，话里少了七分试探，多了几分真交情。',
         ],
         outcomeContinueLabel: '饮尽灵茶，辞别百宝斋',
@@ -1859,6 +1899,13 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
           if (repeatVisit) {
             return '寒风拂过石案，沈清霜见你再度御剑登崖，反手将半壶清泉推至桌沿：“上回拆的剑路可消化透了？正好再印证一二。”';
           }
+          if (isDaoPartner(s, 'shen_qingshuang')) {
+            return `${
+              leftSect
+                ? '山风卷落松针，沈清霜正于崖边石案擦拭霜剑。'
+                : '{{season}}风掠过松岭石亭，沈清霜收剑入鞘。'
+            }见你御剑落定，她往旁边让出半个位置，又伸手替你拂去肩上沾的松针：“九州灵脉将枯，你少赶些夜路。”她顿了顿，“先坐一会儿。剑，等你歇过了再拆。”`;
+          }
           return leftSect
             ? '山风卷落松针，褪去青云旧袍的沈清霜正于崖边石案擦拭霜剑。见你御剑落定，她抬眸微颔：“{{name}}，九州灵脉将枯，近日可曾探得新消息？”'
             : '{{season}}风掠过松岭石亭，沈清霜收剑入鞘，眼底比昔年更添沉静：“{{name}}，如今踏入金丹，这一剑的去处你我心里都更明晰了。”';
@@ -1866,6 +1913,13 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
         if (s.act === 'act3') {
           if (repeatVisit) {
             return '松影斑驳，沈清霜见你复登云岭，霜剑轻振三寸：“步法比前阵稳了。今日仍旧拆招，还是议一议九州局势？”';
+          }
+          if (isDaoPartner(s, 'shen_qingshuang')) {
+            return `${
+              leftSect
+                ? '云岭僻静松崖间，早已斩去青云旧名的沈清霜收剑望来'
+                : '{{season}}风拂过云岭偏亭，沈清霜收了手中枯枝望来'
+            }，清冽眉目先松了三分。她的目光落在你腰间那枚霜梅剑坠上，停了一停：“云岭风声紧，我算着你也该到了。先拆两招，还是先喝口泉水？”`;
           }
           return leftSect
             ? '云岭僻静松崖间，早已斩去青云旧名的沈清霜收剑望来，眉目清冽却无半分生分：“{{name}}，眼下仙盟耳目四布，你还能抽空上山坐坐，倒真沉得住气。”'
@@ -2261,6 +2315,9 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
       (s) => {
         if (s.tags.includes('cangming_reborn')) return null;
         const repeatVisit = (s.actionUses[`${s.act}:visit_cm`] ?? 0) > 0;
+        if (repeatVisit && isDaoPartner(s, 'cang_ming')) {
+          return '断玉青影浮现得比往常快些。苍溟残魂哼了一声，语气却软了半截：“刚敲过一回又来。罢了，既认了你这一诺，本座这点清梦，不要也罢。说，又遇上什么事了？”';
+        }
         if (repeatVisit) {
           return '断玉青影才刚浮现，苍溟残魂便冷冷嗤笑：“刚敲过一回又来扰本座清梦。说罢，是带了灵石，还是又想听老家伙扯陈年旧账？”';
         }

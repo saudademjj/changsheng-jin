@@ -279,7 +279,7 @@ export function getTribulationStabilityPhrase(
   if (stability >= 75) return { label: '气海澄明 · 势如破竹', tone: 'calm' };
   if (stability >= 55) return { label: '道基安稳 · 进退有度', tone: 'calm' };
   if (stability >= 38) return { label: '灵脉微颤 · 尚可支撑', tone: 'warm' };
-  return { label: '险象环生 · 亟须稳守', tone: 'danger' };
+  return { label: '险象环生 · 摇摇欲坠', tone: 'danger' };
 }
 
 export function evaluateTribulationResult(

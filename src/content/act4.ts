@@ -1,11 +1,13 @@
 import {
   ChoiceEffect,
   GameState,
+  MarketSceneConfig,
   RandomEventDefinition,
   RealmId,
   SceneDefinition,
 } from '../engine/types';
 import { getAgeYears, toChineseYearNumber } from '../engine/time';
+import { RELICS } from './world';
 import {
   canCommitMajorArc,
   getRemainingMajorArcSlots,
@@ -33,6 +35,38 @@ import {
   resolveTribulationFinale,
   type FinaleStance,
 } from '../engine/tribulation';
+
+/** 黑市秘宝：集市货架与枢纽小注共用一份，避免小注写着已买过或买不到的东西 */
+const ACT4_MARKET_RELICS: MarketSceneConfig['relicOffers'] = [
+  {
+    relicId: 'nascent_lotus',
+    basePrice: 600,
+    category: 'elixir',
+    when: (s) => !s.relics.includes('nascent_lotus'),
+  },
+  {
+    relicId: 'broken_sky_seal',
+    basePrice: 660,
+    category: 'curio',
+    when: (s) => !s.relics.includes('broken_sky_seal'),
+  },
+  {
+    relicId: 'soul_nourishing_wood',
+    basePrice: 540,
+    category: 'curio',
+    when: (s) =>
+      !s.relics.includes('soul_nourishing_wood') && !s.flags.act4_cangming_reborn,
+  },
+  {
+    relicId: 'longevity_dew',
+    basePrice: 340,
+    category: 'elixir',
+    when: (s) =>
+      !s.relics.includes('longevity_dew') &&
+      !s.flags.su_zhiwei_saved_longlife &&
+      !s.flags.longevity_dew_self_used,
+  },
+];
 
 type NascentGuardianId = 'cang_ming' | 'shen_qingshuang' | 'xie_wujiu' | 'su_zhiwei';
 
@@ -308,7 +342,7 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
           s.relics.includes('soul_nourishing_wood') &&
           s.companions.cang_ming.met &&
           !isCangMingBlocked(s),
-        text: '储物囊中那截【千年养魂木】近日愈发温热，隔着衣襟与焦黑断玉遥遥呼应。苍溟沉默了整整一季，昨晚终于在识海里开口，说六十年一遇的寒渊雷潮将至，重塑肉身的契机就在今岁。',
+        text: '储物囊中那截【千年养魂木】近日愈发温热，隔着衣襟与焦黑断玉遥遥呼应。苍溟沉默了整整一季，昨晚终于在识海里开口，说寒渊古潭六十年一轮的雷潮又要到了，重塑肉身的契机，就在这一轮里。',
       },
       '石案摆着三封急报。北麓绝渊现出「问星会」遗窟，中州赤阳灵矿商战将起，青州旧药农更捎来口信，说槐阴深山冲出一通镌着太古石篆的青州古碑。九州风云已起。先落哪一子，全凭你定。',
     ],
@@ -576,10 +610,14 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
         id: 'hub4_market',
         category: 'market',
         label: '踏入九州黑市秘拍，查验牌价、倒卖灵砂琥珀或竞购结婴重宝',
-        subtext: (s) =>
-          s.flags.su_zhiwei_saved_longlife || s.flags.longevity_dew_self_used
-            ? '可购【太阴育婴莲】【天门星枢残印】【千年养魂木】等稀缺奇珍，随时可入殿查价。'
-            : '可购【太阴育婴莲】【天门星枢残印】【千年养魂木】【九转延寿露】，随时可入殿查价。',
+        subtext: (s) => {
+          const wares = ACT4_MARKET_RELICS.filter((offer) => !offer.when || offer.when(s)).map(
+            (offer) => `【${RELICS[offer.relicId].name}】`
+          );
+          return wares.length > 0
+            ? `可购${wares.join('')}，随时可入殿查价。`
+            : '殿中重宝你已无所缺，仍可倒卖灵砂琥珀，随时可入殿查价。';
+        },
         insightTags: ['九州黑市', '自由入殿不耗光阴'],
         next: 'act4_market',
       },
@@ -1139,37 +1177,7 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
         'spirit_marrow_oil',
         'ancient_rubbing',
       ],
-      relicOffers: [
-        {
-          relicId: 'nascent_lotus',
-          basePrice: 600,
-          category: 'elixir',
-          when: (s) => !s.relics.includes('nascent_lotus'),
-        },
-        {
-          relicId: 'broken_sky_seal',
-          basePrice: 660,
-          category: 'curio',
-          when: (s) => !s.relics.includes('broken_sky_seal'),
-        },
-        {
-          relicId: 'soul_nourishing_wood',
-          basePrice: 540,
-          category: 'curio',
-          when: (s) =>
-            !s.relics.includes('soul_nourishing_wood') &&
-            !s.flags.act4_cangming_reborn,
-        },
-        {
-          relicId: 'longevity_dew',
-          basePrice: 340,
-          category: 'elixir',
-          when: (s) =>
-            !s.relics.includes('longevity_dew') &&
-            !s.flags.su_zhiwei_saved_longlife &&
-            !s.flags.longevity_dew_self_used,
-        },
-      ],
+      relicOffers: ACT4_MARKET_RELICS,
     },
     paragraphs: [
       {
@@ -2015,7 +2023,7 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
           logSummary: '联手谢无咎颁行九州通兑公契击溃天机囤矿黑幕，截获铁证【长明三千年星账总录】与三百四十灵石。',
         }),
         outcome: [
-          '公契号令既出，中州三十六大城联动九州七十二重镇齐开公仓，以实存灵矿药田作抵，按限额阶梯兑付平价丹粮与真灵石，当街焚尽高利苛契；赤阳战区反水宗门同时倒戈突袭天机总号行营，三百年囤矿霸脉一夕倾颓！丹剑凌空而下，赤阳行营玄铁车应锋剖裂。总执事沈砚舟欲护匣突围，被你一剑震碎护身阵器，同随行金丹遥见大势已去，遂弃匣奔亡。谢无咎自断辕间拾得那部详录三百年截灰囤矿与历代星灰来历的母本【长明三千年星账总录】。展卷视之，不仅记全了各地聚灰高塔如何私截先贤家书研炼劣丹，末页竟还附着他兄长当年悄悄抄录的半幅星港草图与“已借暗港残阵安然避走东海”的暗记！',
+          '公契号令既出，中州三十六大城联动九州七十二重镇齐开公仓，以实存灵矿药田作抵，按限额阶梯兑付平价丹粮与真灵石，当街焚尽高利苛契；赤阳战区反水宗门同时倒戈突袭天机总号行营，三百年囤矿霸脉一夕倾颓！丹剑凌空而下，赤阳行营玄铁车应锋剖裂。总执事沈砚舟欲护匣突围，被你一剑震碎护身阵器，同随行金丹遥见大势已去，遂弃匣奔亡。谢无咎自断辕间拾得那部详录三百年截灰囤矿与历代星灰来历的母本【长明三千年星账总录】。展卷视之，不仅记全了各地聚灰高塔如何私截先贤家书研炼劣丹，末页竟还夹着一封当年被商行截下、从未送到的家信：半幅手绘的星港草图，背面是他兄长的字——“已借暗港残阵脱身，避走东海。外岛另有一座旧阵尚能渡人，我往星海去寻那些家书的来处。勿念。”谢无咎把这几行字来回看了三遍。',
           '细雨入残营，烽烟渐息；三十里外，中州城头却灯火如昼，皆废契之民彻夜燃烛相庆。谢无咎阖卷奉于你手，敛玄铁扇，注视良久，淡然道：“旧案大白，旧霸已倾。谢某幸未效旧主之恶，再以苛契役人。{{name}}，自此以往，任凭世事风云翻覆，人间这一卷公账，我自替你守之。”',
         ],
         outcomeContinueLabel: '携总录与公盟之信 · 步出烽火',
@@ -2804,7 +2812,7 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
     paragraphs: [
       {
         when: () => true,
-        text: '{{year}}，今岁{{age}}岁的{{name}}独坐绝巅青石台。丹田之内，那粒温养数十载的金丹嗡鸣震颤，表面已浮出第一道细密金纹，炽热元气几欲破壳而出。',
+        text: '{{year}}，今岁{{age}}岁的{{name}}独坐绝巅青石台。丹田之内，那粒温养多年的金丹嗡鸣震颤，表面已浮出第一道细密金纹，炽热元气几欲破壳而出。',
         again: '{{year}}，今岁{{age}}岁的{{name}}再登绝巅青石台，凝神内视丹田金丹。',
       },
       {

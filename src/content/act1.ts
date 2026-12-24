@@ -777,7 +777,10 @@ export const ACT1_SCENES: Record<string, SceneDefinition> = {
         id: 'go_first_market',
         category: 'market',
         label: '前往青岚南市查看行市牌价，交易货品与奇物',
-        subtext: '看行情不耗光阴，可低买高卖清心草与破障符，或购下【残缺聚灵阵盘】。',
+        subtext: (s) =>
+          s.relics.includes('broken_gathering_array')
+            ? '看行情不耗光阴，可低买高卖清心草、破障符与前朝残简。'
+            : '看行情不耗光阴，可低买高卖清心草与破障符，或购下【残缺聚灵阵盘】。',
         insightTags: ['坊市行商', '看价不耗光阴'],
         next: 'act1_first_market',
       },

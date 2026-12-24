@@ -95,11 +95,11 @@ export const COMPANIONS: Record<CompanionId, CompanionDefinition> = {
       }
       if (s.flags.act4_chamber_collapsed) {
         return s.flags.xie_new_order_founded
-          ? '颁行九州通兑公契、串联七十二城筹建两界星港的仁商魁首。兄长旧案昭雪后，他仍摇着那柄玄铁扇，笑看商旅往来、民心所向。'
-          : '击溃囤矿垄断、执掌九州商路总账的商道魁首。兄长旧案昭雪后，他仍摇着那柄玄铁扇，笑看世间灵石起落。';
+          ? '颁行九州通兑公契、串联七十二城筹建两界星港的仁商魁首。兄长那封迟来的家信说，人已去了星海；他仍摇着那柄玄铁扇，一心要把港口修到天门跟前，接人回家。'
+          : '击溃囤矿垄断、执掌九州商路总账的商道魁首。兄长旧案昭雪，他仍摇着那柄玄铁扇，笑看世间灵石起落。';
       }
       if (s.truthClues.includes('clue_tianji_portal')) {
-        return '常摇一柄玄铁折扇，笑意温和，话锋总落回筹码与盈亏。暗港残佩查清了天机执事截留星灰残笺、暗害兄长的黑幕，他执算盘的手愈发沉稳笃定。';
+        return '常摇一柄玄铁折扇，笑意温和，话锋总落回筹码与盈亏。暗港残佩查清了天机执事截留星灰残笺、逼得兄长撞入古阵的黑幕。人还没有下落，他执算盘的手却愈发沉稳笃定。';
       }
       if (
         s.truthClues.includes('clue_blood_pill_dust') ||
