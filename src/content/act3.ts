@@ -5,7 +5,7 @@ import {
   SceneDefinition,
 } from '../engine/types';
 import { getAgeYears, toChineseYearNumber, yearsSinceAgeMonths } from '../engine/time';
-import { isSuZhiweiAlive } from './companions';
+import { hasShenLeftSect, isSuZhiweiAlive } from './companions';
 import {
   canCommitMajorArc,
   evaluateCoercion,
@@ -20,14 +20,18 @@ import {
 import {
   answerTribulation,
   describeAnswerEcho,
+  describeForcedRetreat,
   describeMethodAnswer,
   describeTribulationOmen,
   forecastTribulationFinale,
   getAnswerTag,
   getHeartSupport,
   getMethodAnswer,
+  hintBareStart,
+  hintSettleFinale,
   hintStriveFinale,
   resolveTribulationFinale,
+  TRIBULATION_SHOCK,
   type FinaleStance,
 } from '../engine/tribulation';
 
@@ -36,6 +40,15 @@ function foundationRealmLabel(realm: GameState['realm']): string {
   if (realm === 'foundation_late') return '筑基后期';
   if (realm === 'foundation_peak') return '筑基圆满';
   return '筑基初期';
+}
+
+/** 秘阁之夜与仙盟守旧派撕破脸的人，名字已在斥逐榜上 */
+function isWantedByAlliance(state: GameState): boolean {
+  return (
+    state.completedThreads.includes('thread_act3_sect') &&
+    Boolean(state.flags.qingyun_elders_hostile) &&
+    !state.tags.includes('alliance_envoy')
+  );
 }
 
 function isSuAliveInAct3Hearth(state: GameState): boolean {
@@ -123,6 +136,15 @@ function buildInitialAct3Threads(state: GameState): string[] {
   return threads;
 }
 
+/** 无丹无阵硬凝金丹的起手稳度：选项提示与实际结算共用一处 */
+function getCoreBareStart(s: GameState, strong: boolean): number {
+  return (
+    (strong ? 50 : 32) +
+    (s.flags.cave_ningdan_ready ? 8 : 0) +
+    (s.flags.studied_core_failure ? 6 : 0)
+  );
+}
+
 /** 金丹末劫结算：品阶由末劫取舍与稳度而定 */
 function resolveCoreFinale(s: GameState, stance: FinaleStance, support = 0): ChoiceEffect {
   const res = resolveTribulationFinale(s, 'golden_core', stance, support);
@@ -196,7 +218,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
       },
       {
         when: (s) => Boolean(s.flags.qingyun_elders_hostile),
-        text: '客馆门房悄悄递来一封无名剑羽密信，封蜡上印着半朵霜梅。沈清霜在信中急促写道：青云保守长老已把她留置在云岭别院，拟于仙盟大议宣读「封脉守旧旧议」并将她调入云岭禁阁长年静思，邀你务必在开议前赶赴云岭侧廊相见。',
+        text: '客馆门房悄悄递来一封无名剑羽密信，封蜡上印着半朵霜梅。沈清霜在信中急促写道：青云保守长老已把她留置在云岭别院，拟于仙盟大议宣读「封脉守旧旧议」并将她调入云岭禁阁长年静思，大议筹备尚需数年，邀你务必在开议前赶赴云岭侧廊相见。',
       },
       {
         when: (s) => Boolean(s.flags.su_zhiwei_saved_longlife) && isSuZhiweiAlive(s),
@@ -325,7 +347,9 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
           }
           if (isMajorArcMissed(s, 'act3', 'thread_act3_hearth')) {
             missed.push(
-              s.companions.su_zhiwei.met
+              (s.actionUses['act3:visit_su'] ?? 0) > 0
+                ? '青州杏林你虽抽空回去坐过，苏知微收拢毕生医案的那些年，你终究没能留下相陪'
+                : s.companions.su_zhiwei.met
                 ? '你奔波九州未能重返青州杏林，凡尘寒暑无声碾过小院'
                 : '你奔波九州未及探访青州城外杏林，凡尘寒暑无声碾过那座旧院'
             );
@@ -340,7 +364,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         if (s.activeThreads.includes('thread_act3_sect')) {
           lines.push(
             s.flags.act3_sect_step1
-              ? '【仙盟大议】封宴之夜将至，仙盟秘阁里的封脉旧议密档与长明古剑胚正守卫森严，破局只在今宵。'
+              ? '【仙盟大议】封宴定在三年之后。仙盟秘阁里的封脉旧议密档与长明古剑胚守卫森严，唯有那一夜露得出空当。'
               : s.companions.shen_qingshuang.met
               ? '【仙盟大议】九州灵脉分派大议在云岭召开，保守派拟封锁星海探查并将沈清霜调入禁阁静思，暗潮汹涌。'
               : '【仙盟大议】九州灵脉分派大议在云岭召开，保守派与拓荒派围绕封脉旧议争执渐烈，暗潮汹涌。'
@@ -361,6 +385,8 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
               ? isSuAliveInAct3Hearth(s)
                 ? '【青州故人】杏林院里又添新岁风霜，苏知微毕生整理的《青囊医典》已近尾声。'
                 : '【青州故人】杏林旧屋已成空庐，故人留下的《青囊医典》与玉匣正待你去收存。'
+              : isSuZhiweiAlive(s) && (s.actionUses['act3:visit_su'] ?? 0) > 0
+              ? '【青州故人】杏林小院仍亮着灯。苏知微正把半生医案逐卷收拢，只等你哪日得空，坐下来细看。'
               : isSuZhiweiAlive(s)
               ? '【青州故人】距当年青州别过已匆匆十余载，你容颜未改，城外杏林的故人与旧屋不知已成何等模样。'
               : '【青州故人】岁月无情，当年城外杏林的旧屋不知如今何人守灯，遗留的医案尚未寻回。'
@@ -369,7 +395,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         if (s.activeThreads.includes('thread_act3_soul')) {
           lines.push(
             s.flags.act3_soul_step1
-              ? '【古星台寻木】月圆雾退在即，黑柏孤岛上的千年养魂木与各宗争夺者已剑拔弩张。'
+              ? '【古星台寻木】距荒泽大雾退尽尚有数载，各宗修士已在南岸按剑相守，只等登上黑柏孤岛争夺千年养魂木。'
               : '【古星台寻木】长明古星台荒泽迷雾稀薄，传闻岛心长有千年养魂木，引得各方筑基修士暗中赶赴。'
           );
         }
@@ -387,8 +413,8 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         label: '御剑北上云岭仙盟大殿，赴九州灵脉大议查探「封脉守旧」暗局',
         subtext: (s) =>
           s.companions.shen_qingshuang.met
-            ? '云岭灵脉大议风波渐起，沈清霜正因追查古碑旧案遭保守派发难（须占本卷一席大局）。'
-            : '云岭灵脉大议风波渐起，大殿暗处正酝酿封脉守旧密议（须占本卷一席大局）。',
+            ? '云岭灵脉大议风波渐起，沈清霜正因追查古碑旧案遭保守派发难（耗时约十载，须占本卷一席大局）。'
+            : '云岭灵脉大议风波渐起，大殿暗处正酝酿封脉守旧密议（耗时约十载，须占本卷一席大局）。',
         visible: (s) =>
           s.activeThreads.includes('thread_act3_sect') &&
           !s.flags.act3_sect_step1 &&
@@ -408,7 +434,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
           s.companions.shen_qingshuang.met
             ? '趁云岭封宴夜潜仙盟秘阁，决断封脉旧议与沈清霜的去留'
             : '趁云岭封宴夜潜仙盟秘阁，直面封脉旧议与秘阁长明古剑胚',
-        subtext: '封宴之夜灯火最盛，亦是秘阁防卫露出空当的唯一时刻。',
+        subtext: '封宴之夜灯火最盛，亦是秘阁防卫露出空当的唯一时刻（须静候约三载）。',
         visible: (s) =>
           s.activeThreads.includes('thread_act3_sect') &&
           Boolean(s.flags.act3_sect_step1),
@@ -422,8 +448,8 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         label: '驰赴青州百宝分号，查探商号内变、矿荒药涨与旧押运卒秘闻',
         subtext: (s) =>
           s.companions.xie_wujiu.met
-            ? '百宝斋老掌柜勾结天机商行激进执事逼宫夺权，谢无咎兄长旧案露出惊人内鬼（须占本卷一席大局）。'
-            : '矿荒引发青州药涨，百宝分号内乱背后牵扯着一桩昔年的旧案（须占本卷一席大局）。',
+            ? '百宝斋老掌柜勾结天机商行激进执事逼宫夺权，谢无咎兄长旧案露出惊人内鬼（耗时约十载，须占本卷一席大局）。'
+            : '矿荒引发青州药涨，百宝分号内乱背后牵扯着一桩昔年的旧案（耗时约十载，须占本卷一席大局）。',
         visible: (s) =>
           s.activeThreads.includes('thread_act3_chamber') &&
           !s.flags.act3_chamber_step1 &&
@@ -443,7 +469,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
           s.companions.xie_wujiu.met
             ? '入百宝总账堂公审内鬼，验明兄长残佩星灰并直面天机金丹管事'
             : '入百宝总账堂直面商变终局，验明暗港星灰并与金丹管事周旋',
-        subtext: '老掌柜已引天机商行激进金丹管事赴堂压阵，商道仁心与越阶博弈一触即发。',
+        subtext: '老掌柜已引天机商行激进金丹管事赴堂压阵，商道仁心与越阶博弈一触即发（耗时约三载）。',
         visible: (s) =>
           s.activeThreads.includes('thread_act3_chamber') &&
           Boolean(s.flags.act3_chamber_step1),
@@ -477,8 +503,8 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
             : '重回杏林旧庐，收存故人留下的《青囊医典》与素布玉匣',
         subtext: (s) =>
           isSuAliveInAct3Hearth(s)
-            ? '二十载笔墨终成定稿，小院灯火正候着你的脚步。'
-            : '杏林旧屋已成空庐，唯余《青囊医典》与玉匣静候来人。',
+            ? '二十载笔墨终成定稿，小院灯火正候着你的脚步（耗时约两载）。'
+            : '杏林旧屋已成空庐，唯余《青囊医典》与玉匣静候来人（耗时约两载）。',
         visible: (s) =>
           s.activeThreads.includes('thread_act3_hearth') &&
           Boolean(s.flags.act3_hearth_step1),
@@ -493,7 +519,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         id: 'hub3_soul_1',
         category: 'story',
         label: '赴西北长明古星台荒泽，查探千年养魂木与上古守阵遗痕',
-        subtext: '荒泽迷雾难得退开一角，各宗筑基修士已纷纷潜往南岸（须占本卷一席大局）。',
+        subtext: '荒泽迷雾难得退开一角，各宗筑基修士已纷纷潜往南岸（耗时约十载，须占本卷一席大局）。',
         visible: (s) =>
           s.activeThreads.includes('thread_act3_soul') &&
           !s.flags.act3_soul_step1 &&
@@ -510,7 +536,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         id: 'hub3_soul_2',
         category: 'story',
         label: '趁月圆雾退登黑柏孤岛，与各宗筑基修士争夺【千年养魂木】',
-        subtext: '满月大潮将退尽荒泽迷雾，孤岛之争一触即发。',
+        subtext: '满月大潮将退尽荒泽迷雾，孤岛之争一触即发（须静候约三载）。',
         visible: (s) =>
           s.activeThreads.includes('thread_act3_soul') &&
           Boolean(s.flags.act3_soul_step1),
@@ -667,7 +693,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         id: 'hub3_open_sect',
         category: 'story',
         label: '揭下云岭仙盟广发的筑基观礼榜文，主动北上插手灵脉大议',
-        subtext: '介入【云岭仙盟大议与沈清霜破枷】之局（须占本卷一席大局）。',
+        subtext: '介入【云岭仙盟大议与沈清霜破枷】之局（耗时约十载，须占本卷一席大局）。',
         visible: (s) =>
           !s.activeThreads.includes('thread_act3_sect') &&
           !s.completedThreads.includes('thread_act3_sect') &&
@@ -685,7 +711,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         id: 'hub3_open_chamber',
         category: 'story',
         label: '循青州药荒与商帮风声，介入百宝斋内变与昔年押运旧案',
-        subtext: '介入【青州百宝商变与谢无咎蜕变】之局（须占本卷一席大局）。',
+        subtext: '介入【青州百宝商变与谢无咎蜕变】之局（耗时约十载，须占本卷一席大局）。',
         visible: (s) =>
           !s.activeThreads.includes('thread_act3_chamber') &&
           !s.completedThreads.includes('thread_act3_chamber') &&
@@ -721,7 +747,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         id: 'hub3_open_soul',
         category: 'story',
         label: '自青州舆图铺购得长明古星台雾退海图，动身前往荒泽寻养魂木',
-        subtext: '赴【长明古星台寻木】之行（须占本卷一席大局）。',
+        subtext: '赴【长明古星台寻木】之行（耗时约十载，须占本卷一席大局）。',
         visible: (s) =>
           !s.activeThreads.includes('thread_act3_soul') &&
           !s.completedThreads.includes('thread_act3_soul') &&
@@ -762,10 +788,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         id: 'hub3_visit_shen',
         category: 'companion',
         label: (s) =>
-          s.tags.includes('sect_rebel') ||
-          Boolean(s.flags.shen_left_sect) ||
-          Boolean(s.flags.shen_freed_from_sect) ||
-          Boolean(s.flags.shen_saved_from_sect)
+          hasShenLeftSect(s)
             ? '循剑羽密信赴云岭松崖剑庐，私会沈清霜共论剑意与仙盟风云'
             : '循剑羽密信赴云岭偏亭，私会沈清霜共论剑意与仙盟风云',
         visible: (s) =>
@@ -1040,7 +1063,10 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         },
         outcome: [
           '那头玄甲地龙因枯脉断气发狂，已在矿道里吞了四名采矿护卫。你循着硫磺腥气潜至矿底，以筑基灵压锁死退路，激战半个时辰终将其一剑贯喉。',
-          '提着玄甲龙头回到矿务司时，主事喜出望外，当场点清折合二百八十块灵石的中品灵晶，并将你的名姓录进了青州客卿录。',
+          (s) =>
+            isWantedByAlliance(s)
+              ? '提着玄甲龙头回到矿务司时，主事一眼认出你便是仙盟斥逐榜上的人，脸色变了几变，终究没敢声张。他点清折合二百八十块灵石的中品灵晶推过来，压低声音道：“真人收好。这桩差事，簿子上记的是别人。”'
+              : '提着玄甲龙头回到矿务司时，主事喜出望外，当场点清折合二百八十块灵石的中品灵晶，并将你的名姓录进了青州客卿录。',
         ],
         outcomeContinueLabel: '收好赏金 · 返回客馆',
         bridgeNote: '矿底斩杀玄甲地龙换得二百八十灵石，青州矿商对你赞誉有加。',
@@ -1303,7 +1329,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         },
         outcome: [
           '你接过并攥紧那枚还带着她掌心微温的铜钥，压低声音道：“与其闭门等灵潮耗尽，不如把秘阁里封存三千年的旧档摆到阳光下，让全九州看看星海究竟通往何处。”',
-          '沈清霜紧绷的肩线松了半分。她将秘阁三道阵纹的生门画在你掌心，随即在巡殿执事转过廊角前抽身离去：“待封宴亥时，秘阁青铜门外见。”',
+          '沈清霜紧绷的肩线松了半分。她将秘阁三道阵纹的生门画在你掌心，随即在巡殿执事转过廊角前抽身离去：“封宴那夜亥时，秘阁青铜门外见。”',
         ],
         outcomeContinueLabel: '暗记阵位 · 退回客馆整备',
         bridgeNote:
@@ -2248,7 +2274,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
           isSuAliveInAct3Hearth(s) && !s.flags.su_zhiwei_saved_longlife,
         text: (s) =>
           s.flags.su_zhiwei_stabilized
-            ? '竹篱小院比记忆里低矮了许多，墙角生满青苔。屋内炭炉烧得极旺，苏知微斜靠在青布软枕上，一头青丝早已尽数化白。她睁眼看清是你，嘴角轻轻弯起来：“当年你散尽灵石请老医、又耗真元替我续回这十余载安稳光阴，我才赶得及把青州凡俗病案全部誊完。能再见你一面，我早已心满意足。”'
+            ? '竹篱小院比记忆里低矮了许多，墙角生满青苔。屋内炭炉烧得极旺，苏知微斜靠在青布软枕上，一头青丝早已尽数化白。她睁眼看清是你，嘴角轻轻弯起来：“当年你散尽灵石请老医、又耗真元替我续回这些年的安稳光阴，我才赶得及把青州凡俗病案全部誊完。能再见你一面，我早已心满意足。”'
             : '小院矮了，墙角生满青苔。炭炉烧得极旺，苏知微斜靠软枕，青丝尽白，瘦得像一截风干的桂枝，二十载光阴将她推至暮年，而你立在门框阴影里仍年轻得格格不入。她睁眼看清是你，唇角微弯：“还是当年模样。”',
       },
       {
@@ -2341,7 +2367,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         label: '先与她共饮一盏温好的陈皮热茶，约好待书册编就再回来细看医典',
         visible: (s) =>
           isSuAliveInAct3Hearth(s) && Boolean(s.flags.su_zhiwei_saved_longlife),
-        insightTags: ['暂返枢纽', '心境微长'],
+        insightTags: ['暂返青州', '心境微长'],
         effect: {
           timeMonths: 3,
           mind: 6,
@@ -3622,7 +3648,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
             210 -
             (s.flags.studied_core_failure ? 15 : 0) -
             (s.flags.cave_ningdan_ready ? 15 : 0);
-          return `零消耗硬冲：修为与心境满 300 起势稳健，${req} 至 299 须带伤强凝，低于 ${req} 则丹碎身陨（当前 ${s.might + s.mind}）。`;
+          return `零消耗硬冲：修为与心境满 300 起手不受伤，${req} 至 299 须带伤强凝，低于 ${req} 则丹碎身陨（当前 ${s.might + s.mind}）。次劫压势，稳度先折 ${TRIBULATION_SHOCK.golden_core}。`;
         },
         blindSubtext: (s) => {
           const req =
@@ -3632,7 +3658,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
           const total = s.might + s.mind;
           return `零消耗硬冲：${
             total >= 300
-              ? '以你眼下的修为与心境，起势可保稳健。'
+              ? hintBareStart(s, 'golden_core', getCoreBareStart(s, true))
               : total >= req
               ? '你眼下底蕴只够带伤强凝，凶险未卜。'
               : '你眼下底蕴尚浅，贸然强冲必致丹碎身陨。'
@@ -3653,7 +3679,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
               : '';
           return [
             '零消耗硬冲',
-            `${discountLabel}稳势≥300 / ${req}~299险起（当前${s.might + s.mind}）`,
+            `${discountLabel}无伤≥300 / ${req}~299险起（当前${s.might + s.mind}）`,
             '启三阶结丹渡劫',
           ];
         },
@@ -3673,9 +3699,6 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
             };
           }
           const strong = total >= 300;
-          const bonus =
-            (s.flags.cave_ningdan_ready ? 8 : 0) +
-            (s.flags.studied_core_failure ? 6 : 0);
           return {
             timeMonths: 0,
             might: strong ? 6 : -2,
@@ -3691,7 +3714,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
               start: {
                 gate: 'golden_core',
                 totalSteps: 3,
-                initialStability: (strong ? 50 : 32) + bonus,
+                initialStability: getCoreBareStart(s, strong),
                 approach: strong ? 'bare_force' : 'bare_force_injured',
                 note: strong ? '无丹无阵水磨聚成纯粹丹胚' : '带伤强聚丹胚，灵脉隐有震颤',
               },
@@ -3955,7 +3978,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
           `集齐三卷秘闻方可启用。${forecastTribulationFinale(s, 'golden_core', 'strive', 18)}`,
         blindSubtext: (s) => `有秘闻印证，把握更大。${hintStriveFinale(s, 'golden_core', 18)}`,
         visible: (s) => s.truthClues.length >= 3,
-        insightTags: ['争上品 · 秘闻相助', '十余载稳丹'],
+        insightTags: ['争上品 · 秘闻相助'],
         effect: (s) => resolveCoreFinale(s, 'strive', 18),
         outcome: [
           (s) => {
@@ -3981,6 +4004,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
           if (out === 'retreated') return '带伤退关 · 返归青州重整';
           return '金丹初成 · 启卷四《沧海问星》';
         },
+        bridgeNote: (s) => describeForcedRetreat(s, 'golden_core'),
         next: (s) => {
           const out = s.flags.core_trib_outcome;
           if (out === 'fatal') return 'ending_fallen_path';
@@ -3992,8 +4016,8 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         id: 'core_trib3_dao_heart',
         label: '合目守住十六岁那句道心初衷，不争品相，只求平稳凝丹',
         subtext: (s) => forecastTribulationFinale(s, 'golden_core', 'settle'),
-        blindSubtext: '求稳之选：不争上品。火候若差得太远，仍会落下暗伤或带伤退关。',
-        insightTags: ['求稳 · 至多平稳成境', '十余载稳丹'],
+        blindSubtext: hintSettleFinale('golden_core'),
+        insightTags: ['求稳 · 至多平稳成境'],
         effect: (s) => resolveCoreFinale(s, 'settle'),
         outcome: [
           (s) => {
@@ -4012,6 +4036,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
           if (out === 'retreated') return '带伤退关 · 返归青州重整';
           return '金丹初成 · 启卷四《沧海问星》';
         },
+        bridgeNote: (s) => describeForcedRetreat(s, 'golden_core'),
         next: (s) => {
           const out = s.flags.core_trib_outcome;
           if (out === 'retreated') return 'act3_hub';
@@ -4024,7 +4049,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         subtext: (s) =>
           forecastTribulationFinale(s, 'golden_core', 'strive', getHeartSupport(s, 'golden_core')),
         blindSubtext: (s) => hintStriveFinale(s, 'golden_core', getHeartSupport(s, 'golden_core')),
-        insightTags: ['争上品 · 依稳度定成败', '十余载稳丹'],
+        insightTags: ['争上品 · 依稳度定成败'],
         effect: (s) => resolveCoreFinale(s, 'strive', getHeartSupport(s, 'golden_core')),
         outcome: [
           (s) => {
@@ -4050,6 +4075,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
           if (out === 'retreated') return '带伤退关 · 返归青州重整';
           return '金丹初成 · 启卷四《沧海问星》';
         },
+        bridgeNote: (s) => describeForcedRetreat(s, 'golden_core'),
         next: (s) => {
           const out = s.flags.core_trib_outcome;
           if (out === 'fatal') return 'ending_fallen_path';
@@ -4060,7 +4086,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
       {
         id: 'core_trib3_retreat',
         label: '察觉丹胚暗颤难稳，主动散势带伤退关、留待洞府再修重叩金丹',
-        subtext: '【留一线生机】耗四载疗伤并折损少许修为，安稳退回青州枢纽再作万全筹备。',
+        subtext: '【留一线生机】耗四载疗伤并折损少许修为，安稳退回青州再作万全筹备。',
         visible: (s) => Boolean(s.tribulation && s.tribulation.stability < 46),
         insightTags: ['带伤退关 · 留一线生机', '耗时四载疗伤', '返回青州重整'],
         effect: {
@@ -4078,7 +4104,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
           '宁可多熬几年光阴，也不拿性命赌这一瞬！你徐徐撤去压丹法诀，将狂暴灵液导散归脉。吐出几口瘀血静养四载后，道基无恙，对金丹关窍反倒多了一层亲身领悟。',
         ],
         outcomeContinueLabel: '敛伤出窟 · 返归青州重整',
-        bridgeNote: '结丹未竞而带伤退关，四载疗养后灵脉渐稳，待洞府再淬火候便可重叩金丹。',
+        bridgeNote: '结丹未竟而带伤退关，四载疗养后灵脉渐稳，待洞府再淬火候便可重叩金丹。',
         next: 'act3_hub',
       },
     ],

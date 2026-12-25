@@ -7,16 +7,22 @@ import {
 import {
   computeTimeAdvance,
   formatCalendarDate,
+  formatProseSpan,
   formatTimeSpan,
   getAgeYears,
   getSeason,
-  START_YEAR,
+  toChineseYearNumber,
 } from './time';
 import {
+  describeSuPassing,
   getMajorRealmGroup,
   getNextMinorRealm,
+  getSuDeathYear,
   isSuZhiweiDeceased,
   MajorRealmGroup,
+  needsSuPassingNews,
+  recordSuPassing,
+  SU_PASSING_NOTICE,
 } from './systems';
 import { recalculateMarketPulse } from './economy';
 import {
@@ -392,18 +398,32 @@ function applyCaveTime(state: GameState, months: number): void {
     !state.companions.su_zhiwei.deceased &&
     isSuZhiweiDeceased(state)
   ) {
-    const maxSuDeathOffset = state.flags.su_zhiwei_saved_longlife
-      ? 119
-      : state.flags.su_zhiwei_fading
-      ? 42
-      : 62;
-    const maxSuDeathYear = START_YEAR + maxSuDeathOffset;
     state.flags.su_zhiwei_passed = true;
+    if (!state.flags.su_passing_told) state.flags.su_passing_untold = true;
     state.companions.su_zhiwei.deceased = true;
-    state.companions.su_zhiwei.deceasedYear = Math.min(state.year, maxSuDeathYear);
+    state.companions.su_zhiwei.deceasedYear = Math.min(state.year, getSuDeathYear(state));
   }
 
   state.market = recalculateMarketPulse(state);
+}
+
+/** 洞府行动收尾：落下提示；故人若在这段光阴里寿终，出关时一并交代 */
+function finishCaveAction(
+  state: GameState,
+  title: string,
+  paragraphs: string[],
+  notice: string
+): CaveActionResult {
+  if (!needsSuPassingNews(state)) {
+    return { ok: true, state: { ...state, recentNotices: [notice] }, title, paragraphs, notice };
+  }
+  return {
+    ok: true,
+    state: { ...recordSuPassing(state), recentNotices: [notice, SU_PASSING_NOTICE] },
+    title,
+    paragraphs: [...paragraphs, describeSuPassing(state)],
+    notice,
+  };
 }
 
 const RETREAT_CONFIG: Record<
@@ -511,15 +531,15 @@ export function performCaveRetreat(
   next.cave.retreatCount += 1;
   applyCaveTime(next, opt.timeMonths);
 
-  const spanText = formatTimeSpan(opt.timeMonths);
+  const proseSpan = formatProseSpan(opt.timeMonths);
   const dateText = formatCalendarDate(next.year, next.seasonIndex);
   const hasArray = next.relics.includes('broken_gathering_array');
 
   const paragraphs = [
-    `你在洞府静室掩上石门，燃起一炉安神清香，静心吐纳${spanText}。${
+    `你在洞府静室掩上石门，燃起一炉安神清香，静心吐纳${proseSpan}。${
       hasArray ? '案前【残缺聚灵阵盘】缓缓流转微光，将山间清气尽数引归丹田。' : '山中日月不觉寒暑，唯有经脉里的灵气流转愈发沉凝圆融。'
     }`,
-    `出关推门之际已是${dateText}，你今年${getAgeYears(next.ageMonths)}岁。胸中浮躁涤净，修为与心境皆扎实进益一截。`,
+    `出关推门之际已是${dateText}，你今年${toChineseYearNumber(getAgeYears(next.ageMonths))}岁。胸中浮躁涤净，修为与心境皆扎实进益一截。`,
   ];
 
   next.historyLog.push({
@@ -527,19 +547,11 @@ export function performCaveRetreat(
     season: getSeason(next.seasonIndex),
     ageYears: getAgeYears(next.ageMonths),
     title: '洞府静修',
-    summary: `于洞府闭关${spanText}，修为渐厚，心境澄明。`,
+    summary: `于洞府闭关${proseSpan}，修为渐厚，心境澄明。`,
   });
 
-  const notice = `洞府静修${spanText}：修为 +${opt.mightGain} · 心境 +${opt.mindGain}`;
-  next.recentNotices = [notice];
-
-  return {
-    ok: true,
-    state: next,
-    title: `${opt.label} · 出关`,
-    paragraphs,
-    notice,
-  };
+  const notice = `洞府静修${formatTimeSpan(opt.timeMonths)}：修为 +${opt.mightGain} · 心境 +${opt.mindGain}`;
+  return finishCaveAction(next, `${opt.label} · 出关`, paragraphs, notice);
 }
 
 const MINOR_BREAKTHROUGH_TABLE: Partial<
@@ -647,12 +659,12 @@ export function performCaveMinorBreakthrough(
   next.cave.retreatCount += 1;
   applyCaveTime(next, plan.timeMonths);
 
-  const spanText = formatTimeSpan(plan.timeMonths);
+  const proseSpan = formatProseSpan(plan.timeMonths);
   const dateText = formatCalendarDate(next.year, next.seasonIndex);
 
   const paragraphs = [
-    `你在洞府布下聚灵石阵，闭目凝神打磨${spanText}。积蓄已久的真元如春水破冰，在一声清越内鸣中冲开瓶颈，周身气息骤然沉静厚重。`,
-    `破关之日已至${dateText}（${getAgeYears(next.ageMonths)}岁），你稳稳踏入【${realmDef.name}】，寿元增延至${next.lifespanYears}载。${realmDef.desc}`,
+    `你在洞府布下聚灵石阵，闭目凝神打磨${proseSpan}。积蓄已久的真元如春水破冰，在一声清越内鸣中冲开瓶颈，周身气息骤然沉静厚重。`,
+    `破关之日已至${dateText}（${toChineseYearNumber(getAgeYears(next.ageMonths))}岁），你稳稳踏入【${realmDef.name}】，寿元增延至${toChineseYearNumber(next.lifespanYears)}载。${realmDef.desc}`,
   ];
 
   next.historyLog.push({
@@ -660,19 +672,11 @@ export function performCaveMinorBreakthrough(
     season: getSeason(next.seasonIndex),
     ageYears: getAgeYears(next.ageMonths),
     title: `叩关 · ${realmDef.name}`,
-    summary: `于洞府苦修${spanText}，顺遂踏入【${realmDef.name}】，寿元上限达${next.lifespanYears}载。`,
+    summary: `于洞府苦修${proseSpan}，顺遂踏入【${realmDef.name}】，寿元上限达${toChineseYearNumber(next.lifespanYears)}载。`,
   });
 
   const notice = `小阶破境成功：踏入【${realmDef.name}】（寿元上限 ${next.lifespanYears} 载）`;
-  next.recentNotices = [notice];
-
-  return {
-    ok: true,
-    state: next,
-    title: `破关成境 · ${realmDef.name}`,
-    paragraphs,
-    notice,
-  };
+  return finishCaveAction(next, `破关成境 · ${realmDef.name}`, paragraphs, notice);
 }
 
 export function getCaveAlchemyStatuses(
@@ -814,7 +818,7 @@ export function performCaveAlchemy(
 
   applyCaveTime(next, recipe.timeMonths);
 
-  const spanText = formatTimeSpan(recipe.timeMonths);
+  const proseSpan = formatProseSpan(recipe.timeMonths);
   const gradeLabel = recipe.grantRelicId
     ? '碧玉秘丹成炉'
     : highGrade
@@ -823,11 +827,11 @@ export function performCaveAlchemy(
 
   const paragraphs = recipe.grantRelicId
     ? [
-        `你在洞府青铜丹炉前守候${spanText}，以文火细细熬化地脉灵膏与清心草，不求霸道药力，只取草木生息温润之韵。`,
+        `你在洞府青铜丹炉前守候${proseSpan}，以文火细细熬化地脉灵膏与清心草，不求霸道药力，只取草木生息温润之韵。`,
         '启盖刹那，一室药香如初秋桂花拂面，三粒碧莹澄澈的【星海青囊丹】安稳落入玉瓶。待重返青州杏林，或可与苏知微共启一条不借传统灵根的医道长生之路。',
       ]
     : [
-        `青铜丹炉幽火不息，你耗费${spanText}细控火候，终于在炉盖轻鸣声中炼成一炉【${recipe.name}】（${gradeLabel}）。`,
+        `青铜丹炉幽火不息，你耗费${proseSpan}细控火候，终于在炉盖轻鸣声中炼成一炉【${recipe.name}】（${gradeLabel}）。`,
         highGrade
           ? '丹成九分圆润、表面隐现细密灵纹，药力远胜寻常市售丹药。你当即静坐服丹炼化，经脉气海为之一清。'
           : '丹丸色泽温润、药性平和。你静坐炼化药力，修为与心境皆稳步攀升。',
@@ -839,22 +843,14 @@ export function performCaveAlchemy(
     ageYears: getAgeYears(next.ageMonths),
     title: `丹炉成药 · ${recipe.name}`,
     summary: recipe.grantRelicId
-      ? `于洞府苦炼${spanText}，终成秘药【${recipe.name}】。`
+      ? `于洞府苦炼${proseSpan}，终成秘药【${recipe.name}】。`
       : `于洞府开炉炼成【${recipe.name}】（${gradeLabel}），修为心境俱进。`,
   });
 
   const notice = recipe.grantRelicId
     ? `炼成秘药【${recipe.name}】！可携往青州杏林助苏知微启医道长生`
     : `炼成【${recipe.name}】（${gradeLabel}）：修为 +${actualMight} · 心境 +${actualMind}${lifespanNotice}`;
-  next.recentNotices = [notice];
-
-  return {
-    ok: true,
-    state: next,
-    title: `${recipe.name} · ${gradeLabel}`,
-    paragraphs,
-    notice,
-  };
+  return finishCaveAction(next, `${recipe.name} · ${gradeLabel}`, paragraphs, notice);
 }
 
 export function getCaveRelicNurtureStatuses(
@@ -943,12 +939,12 @@ export function performCaveNurtureRelic(
   next.cave.relicNurtures[relicId] = nextLevel;
   applyCaveTime(next, item.timeMonths);
 
-  const spanText = formatTimeSpan(item.timeMonths);
+  const proseSpan = formatProseSpan(item.timeMonths);
   const tierTitle = nurtureDef.levelTitles[nextLevel - 1];
   const tierNote = nurtureDef.levelNotes[nextLevel - 1];
 
   const paragraphs = [
-    `你将【${item.relicName}】置于洞府蕴灵石台，引自身真元日夜温养${spanText}。`,
+    `你将【${item.relicName}】置于洞府蕴灵石台，引自身真元日夜温养${proseSpan}。`,
     tierNote,
   ];
 
@@ -957,19 +953,11 @@ export function performCaveNurtureRelic(
     season: getSeason(next.seasonIndex),
     ageYears: getAgeYears(next.ageMonths),
     title: `石台温宝 · ${item.relicName}`,
-    summary: `于蕴灵石台温养【${item.relicName}】${spanText}，灵韵臻至「${tierTitle}」。`,
+    summary: `于蕴灵石台温养【${item.relicName}】${proseSpan}，灵韵臻至「${tierTitle}」。`,
   });
 
   const notice = `【${item.relicName}】温养至「${tierTitle}」：修为 +${item.mightGain} · 心境 +${item.mindGain} · 越阶底蕴增强`;
-  next.recentNotices = [notice];
-
-  return {
-    ok: true,
-    state: next,
-    title: `${item.relicName} · ${tierTitle}`,
-    paragraphs,
-    notice,
-  };
+  return finishCaveAction(next, `${item.relicName} · ${tierTitle}`, paragraphs, notice);
 }
 
 export interface MethodAdvancementPlan {
@@ -1112,11 +1100,11 @@ export function performCaveAdvanceMethod(
   applyCaveTime(next, plan.timeMonths);
 
   const stageCn = ['一', '二', '三', '四'][plan.nextStage - 1] ?? '二';
-  const spanText = formatTimeSpan(plan.timeMonths);
+  const proseSpan = formatProseSpan(plan.timeMonths);
   const lifeSuffix = plan.lifespanGain > 0 ? ` · 寿元增延 ${plan.lifespanGain} 载` : '';
 
   const paragraphs = [
-    `你在洞府静室潜心推演《${def.name}》行气法门，耗费${spanText}反复印证气海脉络，终于冲破旧境滞涩，将本命功法参悟至第${stageCn}重「${plan.nextStageTitle}」。`,
+    `你在洞府静室潜心推演《${def.name}》行气法门，耗费${proseSpan}反复印证气海脉络，终于冲破旧境滞涩，将本命功法参悟至第${stageCn}重「${plan.nextStageTitle}」。`,
     def.stageNotes[plan.nextStage - 1],
   ];
 
@@ -1125,19 +1113,11 @@ export function performCaveAdvanceMethod(
     season: getSeason(next.seasonIndex),
     ageYears: getAgeYears(next.ageMonths),
     title: `功法升重 · 《${def.name}》`,
-    summary: `于洞府参悟${spanText}，将《${def.name}》修至第${stageCn}重「${plan.nextStageTitle}」。`,
+    summary: `于洞府参悟${proseSpan}，将《${def.name}》修至第${stageCn}重「${plan.nextStageTitle}」。`,
   });
 
   const notice = `《${def.name}》晋入第${stageCn}重：修为 +${plan.mightGain} · 心境 +${plan.mindGain}${lifeSuffix}`;
-  next.recentNotices = [notice];
-
-  return {
-    ok: true,
-    state: next,
-    title: `《${def.name}》第${stageCn}重 · ${plan.nextStageTitle}`,
-    paragraphs,
-    notice,
-  };
+  return finishCaveAction(next, `《${def.name}》第${stageCn}重 · ${plan.nextStageTitle}`, paragraphs, notice);
 }
 
 export function performCavePickLegacyMethod(

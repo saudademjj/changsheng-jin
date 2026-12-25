@@ -7,7 +7,11 @@ import {
   TribulationGrade,
   TribulationOmen,
 } from './types';
-import { evaluateTribulationResult, getMethodStage } from './cultivation';
+import {
+  evaluateTribulationResult,
+  getMethodStage,
+  getTribulationStabilityPhrase,
+} from './cultivation';
 import { isCompanionDeceased } from './systems';
 
 /** 筑基只有两步，不设劫象；其余三关的第二劫各有劫象 */
@@ -203,6 +207,35 @@ export function getStabilityAfterShock(
   return Math.max(0, initialStability + retry - TRIBULATION_SHOCK[gate]);
 }
 
+/** 硬闯时底蕴够厚只保起手不受伤；第二劫还要压去一截，提示须按压过之后的稳度说话 */
+export function hintBareStart(
+  state: GameState,
+  gate: OmenGateId,
+  initialStability: number
+): string {
+  const { tone } = getTribulationStabilityPhrase(
+    getStabilityAfterShock(state, gate, initialStability)
+  );
+  const lead = '以你眼下的修为与心境，起手不致受伤；';
+  if (tone === 'danger') return `${lead}只是不借丹宝遮挡，次劫压下来便是险境，须认准劫象应对。`;
+  if (tone === 'warm') return `${lead}次劫压下来也还撑得住，只是须认准劫象应对。`;
+  return `${lead}次劫压下来仍有余力。`;
+}
+
+/** 末劫没能渡过而退关的承接语：无论自己收手还是被逼退，回到居所都要有个交代 */
+const FORCED_RETREAT_NOTES: Record<OmenGateId, string> = {
+  golden_core:
+    '结丹末劫丹势难续，你带伤退关。四载疗养后灵脉渐稳，待火候再足，便可重叩金丹。',
+  nascent_soul:
+    '元婴末劫雷势难驯，你带伤退下雷台。六载疗养后气脉渐复，待底蕴再厚，便可重登雷台。',
+  deity_transform:
+    '化神末劫星潮难合，你带伤退下绝巅。八载调息后元婴渐复，待根基再固，便可重登问道台。',
+};
+
+export function describeForcedRetreat(state: GameState, gate: OmenGateId): string {
+  return state.breakthroughGrades?.[gate] === 'retreated' ? FORCED_RETREAT_NOTES[gate] : '';
+}
+
 const OMEN_SIGNS: Record<OmenGateId, Record<TribulationOmen, string>> = {
   golden_core: {
     blaze:
@@ -387,6 +420,13 @@ const FINALE_FORECASTS: Record<TribulationGrade | 'fatal', string> = {
   fatal: '推演：气海将溃，强争必致身陨。',
 };
 
+/** 末劫之后要耗去的年月；两种模式的提示都从这里取，免得成境闭关几十载却没人提过 */
+const FINALE_SPANS: Record<OmenGateId, { settle: string; heal: string }> = {
+  golden_core: { settle: '十余载', heal: '四载' },
+  nascent_soul: { settle: '二三十载', heal: '六载' },
+  deity_transform: { settle: '三十载以上', heal: '八载' },
+};
+
 /** 推演开启时，末劫取舍的结果预判 */
 export function forecastTribulationFinale(
   state: GameState,
@@ -395,9 +435,23 @@ export function forecastTribulationFinale(
   support = 0
 ): string {
   const result = resolveTribulationFinale(state, gate, stance, support);
-  return stance === 'settle' && result === 'steady'
-    ? '推演：以眼下的稳度，可平稳成境。'
-    : FINALE_FORECASTS[result];
+  const forecast =
+    stance === 'settle' && result === 'steady'
+      ? '推演：以眼下的稳度，可平稳成境。'
+      : FINALE_FORECASTS[result];
+  if (result === 'fatal') return forecast;
+  return result === 'retreated'
+    ? `${forecast}疗伤须${FINALE_SPANS[gate].heal}。`
+    : `${forecast}成境后稳固根基须${FINALE_SPANS[gate].settle}。`;
+}
+
+function hintFinaleSpan(gate: OmenGateId): string {
+  return `成境后稳固根基须${FINALE_SPANS[gate].settle}，退关疗伤须${FINALE_SPANS[gate].heal}。`;
+}
+
+/** 闭关模式下，求稳一路的得失与年月 */
+export function hintSettleFinale(gate: OmenGateId): string {
+  return `求稳之选：不争上品。火候若差得太远，仍会落下暗伤或带伤退关。${hintFinaleSpan(gate)}`;
 }
 
 /** 闭关模式只说得失，唯独必死之局明言在先 */
@@ -408,5 +462,5 @@ export function hintStriveFinale(
 ): string {
   return resolveTribulationFinale(state, gate, 'strive', support) === 'fatal'
     ? '你眼下气海将溃，强争必致身陨。'
-    : '成则上品无瑕；火候若差，轻则落下暗伤，重则带伤退关。';
+    : `成则上品无瑕；火候若差，轻则落下暗伤，重则带伤退关。${hintFinaleSpan(gate)}`;
 }

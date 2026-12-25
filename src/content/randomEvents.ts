@@ -650,7 +650,7 @@ export const RANDOM_EVENT_SCENES: Record<string, SceneDefinition> = {
           : '';
         const agePhrase =
           getAgeYears(s.ageMonths) <= 35 ? '年纪轻轻已踏入' : '如今已踏入';
-        return `你在望月酒楼独饮，楼梯口忽然传来一阵局促的请安声。你抬眼望去，认出那人正是当年送来退婚庚帖的小族家主。他打听到你近来常在此歇脚，特地寻上门来满脸陪笑，见你${agePhrase}${realmText}、在青岚声名鹊起，${sealText}竟想托词赔礼、重提旧好。`;
+        return `你在望月酒楼独饮，楼梯口忽然传来一阵局促的请安声。你抬眼望去，认出那人正是当年退你婚约的那家小族家主。他打听到你近来常在此歇脚，特地寻上门来满脸陪笑，见你${agePhrase}${realmText}、在青岚声名鹊起，${sealText}竟想托词赔礼、重提旧好。`;
       },
       '那张泛黄的旧庚帖，其实还压在你行囊最底层。',
     ],
@@ -979,7 +979,7 @@ export const RANDOM_EVENT_SCENES: Record<string, SceneDefinition> = {
         outcome: [
           '剑光掠过芦花，两条毒蟒仓皇潜入深水。三道清雷过后，玄鹤双翼骤生银辉，凌空长鸣三声向你深深颔首，自古柳树洞叼出一块蕴藏灵息的【凝神琥珀】轻放于你袖前，振翅直上云霄。',
         ],
-        outcomeContinueLabel: '目送仙鹤入云 · 归返九州枢纽',
+        outcomeContinueLabel: '目送仙鹤入云 · 归返青州',
         bridgeNote: '芦花洲护佑百年玄鹤渡劫化灵，获赠一块温润的【凝神琥珀】。',
         next: '__RETURN__',
       },
@@ -995,7 +995,7 @@ export const RANDOM_EVENT_SCENES: Record<string, SceneDefinition> = {
         outcome: [
           '玄鹤终以羽翼硬抗双蟒与三道天雷成功脱胎换骨。你隔岸细观雷光运转与灵气聚散之妙，对日后结丹渡劫的火候多了几分胸有成竹。',
         ],
-        outcomeContinueLabel: '观雷有悟 · 归返九州枢纽',
+        outcomeContinueLabel: '观雷有悟 · 归返青州',
         bridgeNote: '南泽观摩灵鹤化形渡劫，令你对天地雷火法则领悟更深。',
         next: '__RETURN__',
       },
@@ -1017,7 +1017,8 @@ export const RANDOM_EVENT_SCENES: Record<string, SceneDefinition> = {
       {
         id: 'r4_star_rain_sense',
         label: '以金丹神识轻托一片未燃尽的星灰残笺，记下其中星海方位',
-        insightTags: ['修为与心境大进', '耗时八载参悟星意'],
+        subtext: '归来参悟星意，耗时八载。',
+        insightTags: ['修为与心境大进'],
         effect: {
           timeMonths: 96,
           might: 18,
@@ -1027,14 +1028,15 @@ export const RANDOM_EVENT_SCENES: Record<string, SceneDefinition> = {
         outcome: [
           '残笺在神识轻托下多亮了三息，一道浩瀚如银河的剑道韵意缓缓映入识海，随即化作清辉散尽。此后八载你常于夜半回味那一瞬的星海气象，金丹灵光愈发浑圆通透。',
         ],
-        outcomeContinueLabel: '胸怀星海 · 归返中州枢纽',
+        outcomeContinueLabel: '胸怀星海 · 归返中州',
         bridgeNote: '北岭夜遇三千年星灰残笺雨，亲眼见到彼岸前辈报平安的断续墨迹，心胸骤然开阔。',
         next: '__RETURN__',
       },
       {
         id: 'r4_star_rain_share',
         label: '将所见断续家书录于玉简公之于众，破除坊间悲观谣传',
-        insightTags: ['声望大涨', '正道人心', '耗时五载'],
+        subtext: '编录玉简、遍传诸州，耗时五载。',
+        insightTags: ['声望大涨', '正道人心'],
         effect: {
           timeMonths: 60,
           renown: 18,
@@ -1044,7 +1046,7 @@ export const RANDOM_EVENT_SCENES: Record<string, SceneDefinition> = {
         outcome: [
           '玉简传遍中州三十六城，许多忧心飞升无归的修士读罢长舒一口气，连各大宗门弟子都重燃了潜心问道、仰望星空的志气。',
         ],
-        outcomeContinueLabel: '传书四海 · 归返中州枢纽',
+        outcomeContinueLabel: '传书四海 · 归返中州',
         bridgeNote: '你将北岭星灰残笺上的平安字句传遍中州，九州仙途士气大振。',
         next: '__RETURN__',
       },

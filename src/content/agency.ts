@@ -1,6 +1,6 @@
 import { GameState, SceneDefinition } from '../engine/types';
 import { toChineseYearNumber, yearsSinceAgeMonths } from '../engine/time';
-import { isSuZhiweiAlive } from './companions';
+import { hasShenLeftSect, isShenInHiding, isSuZhiweiAlive } from './companions';
 import {
   canCommitMajorArc,
   getRemainingMajorArcSlots,
@@ -427,7 +427,7 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
               ? '药车碾过青州新修的官道，沿途村镇渐复烟火。交付善后温补药草领完九十灵石运费后，看着昔日疫棚拆去的空地，你心头略松了半分。'
               : '药车碾过青州干裂的官道，沿途难民见了药旗纷纷让路。交付药草领完九十灵石运费后，你亲眼看见城外疫棚比上季又多搭了两排，心头沉甸甸的。',
         ],
-        outcomeContinueLabel: '交割完毕，归返枢纽',
+        outcomeContinueLabel: '交割完毕，归返居所',
         bridgeNote: (s) =>
           s.flags.a2_escort_after_plague
             ? '护送善后温补药草抵青州边界换得九十灵石，沿途村镇已渐复安宁。'
@@ -661,7 +661,7 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
         outcome: [
           '密报详列了各宗采购单与暗市余货，你对照时局一算，对接下来聚宝阁哪种货品该吃进、哪种该抛出心里已有了底。',
         ],
-        outcomeContinueLabel: '合上密报，归返枢纽',
+        outcomeContinueLabel: '合上密报，归返居所',
         bridgeNote: '读罢《青岚三行市价密报》，你对近季大坊涨跌已胸有成竹。',
         next: 'act2_hub',
       },
@@ -1084,11 +1084,11 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
             ? `多年风雨过去，青州杏林的竹篱修补过几回，${
                 s.flags.su_zhiwei_immortal_dao
                   ? '悟通青囊医道的苏知微却依旧神采澄澈'
-                  : '苏知微鬓边也添了几缕银丝'
+                  : '苏知微鬓边霜色渐深'
               }。听见熟悉脚步，她笑着放下药碾：“{{name}}回来了？那只桂花锦囊还带在身上么？带着就好。先进屋，灶上有热的。”`
             : Boolean(s.flags.su_zhiwei_immortal_dao)
             ? '多年风雨过去，青州杏林的竹篱修补过几回，悟通青囊医道的苏知微却依旧神采澄澈。听见熟悉脚步，她笑着放下药碾：“{{name}}来了？九州风声这样紧，难得你还记得城外这炉热茶。”'
-            : '多年风雨过去，青州杏林的竹篱修补过几回，苏知微鬓边也添了几缕银丝。听见熟悉脚步，她笑着放下药碾：“{{name}}来了？九州风声这样紧，难得你还记得城外这炉热茶。”';
+            : '多年风雨过去，青州杏林的竹篱修补过几回，苏知微鬓边霜色渐深。听见熟悉脚步，她笑着放下药碾：“{{name}}来了？九州风声这样紧，难得你还记得城外这炉热茶。”';
         }
         if (
           s.act === 'act2' &&
@@ -1872,11 +1872,7 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
     title: '寒松论剑',
     subtitle: '故人相会 · 沈清霜',
     location: (s) => {
-      const leftSect = Boolean(
-        s.flags.shen_left_sect ||
-          s.flags.shen_freed_from_sect ||
-          s.flags.shen_saved_from_sect
-      );
+      const leftSect = hasShenLeftSect(s) || isShenInHiding(s);
       if (s.act === 'act4') return leftSect ? '北麓松崖 · 隐蔽剑庐' : '中州松岭 · 寒泉石亭';
       if (s.act === 'act3') return leftSect ? '云岭松崖 · 隐蔽剑庐' : '云岭偏亭 · 松风石阶';
       return leftSect ? '青岚外麓 · 僻静松崖' : '青岚山麓 · 断剑亭外松林';
@@ -1890,11 +1886,7 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
           return '听闻青云剑宗首座沈清霜常在山麓断剑亭独自试剑。你沿着石阶拾级而上，果然见白衣女修立于松影清寒间收剑调息，眉眼清冽如秋水。';
         }
         const repeatVisit = (s.actionUses[`${s.act}:visit_shen`] ?? 0) > 0;
-        const leftSect = Boolean(
-          s.flags.shen_left_sect ||
-            s.flags.shen_freed_from_sect ||
-            s.flags.shen_saved_from_sect
-        );
+        const leftSect = hasShenLeftSect(s) || isShenInHiding(s);
         if (s.act === 'act4') {
           if (repeatVisit) {
             return '寒风拂过石案，沈清霜见你再度御剑登崖，反手将半壶清泉推至桌沿：“上回拆的剑路可消化透了？正好再印证一二。”';
@@ -2049,11 +2041,7 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
               : '听见你的发问，沈清霜握杯的手指微微一顿。沉默良久，她望向青云主峰云海轻声道：“宗门典籍只说天门接引乃无上荣光，可连师尊都不愿细谈历代飞升者的下落。这个问题，我也在找答案。”',
         ],
         outcomeContinueLabel: (s) =>
-          Boolean(
-            s.flags.shen_left_sect ||
-              s.flags.shen_freed_from_sect ||
-              s.flags.shen_saved_from_sect
-          )
+          hasShenLeftSect(s) || isShenInHiding(s)
             ? '辞别松崖，下山思索'
             : '辞别石亭，下山思索',
         bridgeNote: (s) =>
@@ -2161,11 +2149,7 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
           '赤金灵砂撒入寒泉淬火，本命霜剑发出一声清越龙吟，剑脊细微旧裂瞬间弥合。沈清霜收剑回鞘，眸光罕见地柔和许多：“此剑日后所斩，皆有你一半锋芒。”',
         ],
         outcomeContinueLabel: (s) =>
-          Boolean(
-            s.flags.shen_left_sect ||
-              s.flags.shen_freed_from_sect ||
-              s.flags.shen_saved_from_sect
-          )
+          hasShenLeftSect(s) || isShenInHiding(s)
             ? '辞别剑庐，重入尘途'
             : '辞别偏亭，重入尘途',
         bridgeNote: '助沈清霜以金脉灵砂重淬霜剑，两人默契又深一层。',
@@ -2277,11 +2261,7 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
           '沈清霜将那块暖金色琥珀握入掌心，眉宇间常年挥之不去的寒疲散去大半。她抬眸望你良久，低声说了句“等破婴之后，我陪你去看一场不下雪的春山”。',
         ],
         outcomeContinueLabel: (s) =>
-          Boolean(
-            s.flags.shen_left_sect ||
-              s.flags.shen_freed_from_sect ||
-              s.flags.shen_saved_from_sect
-          )
+          hasShenLeftSect(s) || isShenInHiding(s)
             ? '辞别剑庐，心怀暖意'
             : '辞别石亭，心怀暖意',
         bridgeNote: '赠凝神琥珀护她剑心，冰雪剑修对你已彻底敞开心扉。',

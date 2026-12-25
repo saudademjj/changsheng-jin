@@ -14,6 +14,7 @@ import {
 import {
   computeTimeAdvance,
   formatCalendarDate,
+  formatChronicleEntry,
   getAgeYears,
   getSeason,
   START_AGE_MONTHS,
@@ -34,9 +35,14 @@ import {
 } from './template';
 import {
   ACT_MAJOR_THREADS,
+  describeSuPassing,
+  getSuDeathYear,
   isCompanionDeceased,
   MAJOR_THREAD_LABELS,
   MAX_MAJOR_ARCS_PER_ACT,
+  needsSuPassingNews,
+  recordSuPassing,
+  SU_PASSING_NOTICE,
 } from './systems';
 import { canCommitBond, canTriggerMilestone1 } from './sanctuary';
 import {
@@ -339,12 +345,7 @@ export function applyEffect(
 
   // 伴侣状态更新（与 systems.ts 中 isSuZhiweiDeceased 寿限推演严格一致：青囊证道同行数百载 / 服露135岁 / 沉疴58岁 / 常态78岁）
   const suWasDeceased = isCompanionDeceased(state, 'su_zhiwei');
-  const maxSuDeathOffset = next.flags.su_zhiwei_saved_longlife
-    ? 119
-    : next.flags.su_zhiwei_fading
-    ? 42
-    : 62;
-  const maxSuDeathYear = START_YEAR + maxSuDeathOffset;
+  const maxSuDeathYear = getSuDeathYear(next);
 
   // 凡医延寿线（未开启青囊证道医道长生）年满一百三十五且未赴卷四槐阴送别者，在跨入卷五瞬间即时结算辞世态
   if (
@@ -354,6 +355,7 @@ export function applyEffect(
     next.flags.su_zhiwei_saved_longlife &&
     !next.flags.act4_mortal_truth_found &&
     !next.flags.su_zhiwei_passed &&
+    !next.flags.su_passing_told &&
     !next.companions.su_zhiwei.deceased
   ) {
     next.flags.su_zhiwei_passed = true;
@@ -362,7 +364,7 @@ export function applyEffect(
       const deathYear = Math.min(next.year, START_YEAR + 119);
       const autoChronicle =
         '你于卷四错过槐阴末面，待元婴出关时，她已于槐阴药庐安然辞世，余灯与《青囊医典》交由阿芸一脉续燃。';
-      const entry = `长明${deathYear}年 · ${autoChronicle}`;
+      const entry = formatChronicleEntry(deathYear, autoChronicle);
       const hasEntry = next.companions.su_zhiwei.chronicle.some(
         (existing) => existing === entry || existing.endsWith(` · ${autoChronicle}`)
       );
@@ -516,7 +518,7 @@ export function applyEffect(
       if (upd.chronicle && comp.met) {
         const logYear = upd.chronicleAtStartYear ? startYear : next.year;
         const resolvedChronicle = interpolateText(upd.chronicle, next);
-        const entry = `长明${logYear}年 · ${resolvedChronicle}`;
+        const entry = formatChronicleEntry(logYear, resolvedChronicle);
         const duplicateBody = comp.chronicle.some(
           (existing) => existing === entry || existing.endsWith(` · ${resolvedChronicle}`)
         );
@@ -1187,6 +1189,15 @@ export function advanceChoice(
     nextState = { ...nextState, lastBridgeNote: bridgeNote };
   } else if (!finalScene.isHub) {
     nextState = { ...nextState, lastBridgeNote: undefined };
+  }
+
+  // 苏知微若在奔波闭关间寿终，回到居所时总要有人把消息带到，不能悄无声息地没了
+  if (finalScene.isHub && !triggeredMortality && needsSuPassingNews(nextState)) {
+    nextState = {
+      ...recordSuPassing(nextState),
+      lastBridgeNote: `${bridgeNote ?? ''}${describeSuPassing(nextState)}`,
+      recentNotices: [...nextState.recentNotices, SU_PASSING_NOTICE],
+    };
   }
 
   // 若该选择配置了专属剧情演绎段落，则在当前页先展开演绎，再由玩家翻页步入下一场景

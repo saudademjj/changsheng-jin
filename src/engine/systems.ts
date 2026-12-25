@@ -6,7 +6,7 @@ import {
   RealmId,
   TruthClueStage,
 } from './types';
-import { getAgeYears } from './time';
+import { formatChronicleEntry, getAgeYears, START_YEAR, toChineseYearNumber } from './time';
 
 export const REALM_ORDER_LIST: RealmId[] = [
   'mortal',
@@ -195,6 +195,80 @@ export function isSuZhiweiDeceased(state: GameState): boolean {
   return age > 78;
 }
 
+/** 苏知微的卒年：服过延寿露一百三十五岁，沉疴未愈五十八岁，寻常七十八岁 */
+export function getSuDeathYear(state: GameState): number {
+  const offset = state.flags.su_zhiwei_saved_longlife
+    ? 119
+    : state.flags.su_zhiwei_fading
+    ? 42
+    : 62;
+  return START_YEAR + offset;
+}
+
+/** 各卷专写苏知微的那条线：还没了结时，她的结局由那段故事来说，别处不抢先 */
+const SU_STORY_THREADS: Partial<Record<ActId, string>> = {
+  act2: 'thread_qingzhou_plague',
+  act3: 'thread_act3_hearth',
+  act4: 'thread_act4_mortal',
+};
+
+/** 苏知微是否已在光阴里寿终，却还没有任何一处告诉过玩家 */
+export function needsSuPassingNews(state: GameState): boolean {
+  const su = state.companions.su_zhiwei;
+  if (!su.met || state.flags.su_passing_told || !isSuZhiweiDeceased(state)) return false;
+  const recorded = Boolean(state.flags.su_zhiwei_passed || su.deceased);
+  if (recorded && !state.flags.su_passing_untold) return false;
+  const thread = SU_STORY_THREADS[state.act];
+  return !(
+    thread &&
+    state.activeThreads.includes(thread) &&
+    !state.completedThreads.includes(thread) &&
+    !isMajorArcMissed(state, state.act, thread)
+  );
+}
+
+export const SU_PASSING_NOTICE = '岁月有尽，故人【苏知微】已安然辞世，杏林余灯长留心间';
+
+export function describeSuPassing(state: GameState): string {
+  return state.daoPartnerId === 'su_zhiwei' ||
+    state.companions.su_zhiwei.bondType === 'dao_partner'
+    ? '青州递来一封素笺，是阿芸的字迹：师父夜里在药炉旁安然合眼，走时案上还温着你那只茶杯。'
+    : '青州辗转传来消息：苏知微已走完凡人一生，在药炉旁安然合眼，医案与药田都交给了阿芸。';
+}
+
+/** 记下苏知微寿终已告知玩家，并在她的纪事里补一笔 */
+export function recordSuPassing(state: GameState): GameState {
+  const su = state.companions.su_zhiwei;
+  return {
+    ...state,
+    flags: { ...state.flags, su_passing_told: true, su_passing_untold: false },
+    companions: {
+      ...state.companions,
+      su_zhiwei: {
+        ...su,
+        chronicle: [
+          ...su.chronicle,
+          formatChronicleEntry(
+            Math.min(state.year, getSuDeathYear(state)),
+            '岁月有尽，她在药炉旁安然合眼，医案与药田都交给了阿芸。'
+          ),
+        ],
+      },
+    },
+  };
+}
+
+/** 奇物的用途说明：故人已不在，就不再劝玩家把东西送给她 */
+export function getRelicUseHint(
+  state: GameState,
+  relic: { id: string; storyUseHint: string }
+): string {
+  if (!state.companions.su_zhiwei.met || !isSuZhiweiDeceased(state)) return relic.storyUseHint;
+  if (relic.id === 'longevity_dew') return '可自留护命，大限临头时续命二十载。';
+  if (relic.id === 'star_qingnang_pill') return '本为苏知微所炼，如今只余一缕草木清香，留作念想。';
+  return relic.storyUseHint;
+}
+
 export function isCompanionDeceased(state: GameState, cid: CompanionId): boolean {
   if (state.companions[cid]?.deceased) return true;
   if (cid === 'su_zhiwei') return isSuZhiweiDeceased(state);
@@ -277,7 +351,7 @@ export function getCompanionStatusBadge(
         : comp.stance === 'confidant'
         ? '故去知交'
         : '红尘故人';
-    const yearTag = comp.deceasedYear ? `长明${comp.deceasedYear}年辞世` : pastLabel;
+    const yearTag = comp.deceasedYear ? `长明${toChineseYearNumber(comp.deceasedYear)}年辞世` : pastLabel;
     return { label: '已辞世', tone: 'deceased', subLabel: yearTag };
   }
   if (isCompanionSealed(state, cid)) {
@@ -316,7 +390,7 @@ export function getCompanionStatusBadge(
   if (comp.stance === 'confidant' || comp.affection >= 30) {
     return { label: '推心知己', tone: 'warm' };
   }
-  return { label: '一面之缘', tone: 'neutral' };
+  return { label: comp.affection >= 12 ? '渐生默契' : '一面之缘', tone: 'neutral' };
 }
 
 export interface OvermatchProfile {

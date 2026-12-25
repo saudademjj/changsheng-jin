@@ -9,6 +9,7 @@ import {
   getRelicPriceReasons,
   sellMarketGood,
 } from '../engine/economy';
+import { getRelicUseHint } from '../engine/systems';
 import { AppIcon } from './Icon';
 
 interface MarketPanelProps {
@@ -385,7 +386,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                         )}
                       </div>
                       <div className="market-item-desc">
-                        {relic.desc} {relic.storyUseHint}
+                        {relic.desc} {getRelicUseHint(state, relic)}
                       </div>
                     </div>
                     <div className="market-row-controls market-row-controls-relic">

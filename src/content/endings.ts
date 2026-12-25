@@ -699,6 +699,8 @@ export const ENDINGS: Record<string, EndingDefinition> = {
         if (id === 'su_zhiwei' && !s.flags.su_zhiwei_immortal_dao) return false;
         return isBonded(s, id);
       });
+      // 道侣排在最后，免得「道侣某某、某某」读成有两位道侣
+      allBonded.sort((a, b) => Number(isDaoPartner(s, a)) - Number(isDaoPartner(s, b)));
       const partnerText =
         allBonded.length > 0 ? formatNames(allBonded.map(displayName)) : '生死同道';
       const physicalBonded = allBonded

@@ -15,10 +15,14 @@ import {
   buildChronicleTimeline,
   CHRONICLE_MAJOR_ARC_TITLES,
   getTribulationStabilityPhrase,
+  PAST_LIFE_EMBERS,
 } from '../cultivation';
 import {
   getCaveAlchemyStatuses,
   performCaveAlchemy,
+  performCaveAdvanceMethod,
+  performCaveMinorBreakthrough,
+  performCaveRetreat,
 } from '../cave';
 import {
   advanceChoice,
@@ -51,9 +55,11 @@ import {
 import {
   getCompanionStatusBadge,
   getInvestigationProgress,
+  getRelicUseHint,
   isCompanionDeceased,
   isCompanionSealed,
 } from '../systems';
+import { toChineseYearNumber } from '../time';
 import {
   getActProgressSnapshot,
   getActTransitionEcho,
@@ -339,6 +345,8 @@ const GLOBAL_FORBIDDEN_TERMS: Array<{ term: string; reason: string }> = [
   { term: '万劫不覆', reason: '错别字（应为「万劫不复」）' },
   { term: '惨绝人环', reason: '错别字（应为「惨绝人寰」）' },
   { term: '越演越烈', reason: '错别字（应为「愈演愈烈」）' },
+  { term: '未竞', reason: '错别字（应为「未竟」）' },
+  { term: '平肩', reason: '生造词（应为「并肩」）' },
   { term: '算你小辈倒还算', reason: '双「算」语病' },
 ];
 
@@ -3041,7 +3049,7 @@ describe('《长生烬》三层防线 · Layer 2A 高危正交状态矩阵不变
       );
     expect(renderGate(true)).toContain('当前 387');
     expect(renderGate(false)).not.toContain('387');
-    expect(renderGate(false)).toContain('起势可保稳健');
+    expect(renderGate(false)).toContain('起手不致受伤');
 
     // 定性提示须与 effect 的真实成败一致，不得误导盲玩者送命
     const riskChoices: Array<[string, string, (s: GameState) => boolean]> = [
@@ -4165,6 +4173,407 @@ describe('《长生烬》第二次试玩回归 · 兄长下落、道侣名分、
         outcomeOf(trib, 'act5_deity_trib_2', 'deity_trib2_method').includes('数百载参悟'),
         `演绎/${stage}`
       ).toBe(stage >= 3);
+    }
+  });
+});
+
+describe('《长生烬》第三次试玩回归 · 硬闯提示、退关交代、故人行迹与耗时明示', () => {
+  const scenes = CONTENT_REGISTRY.scenes;
+  const base = createInitialState(makeProfile(), CONTENT_REGISTRY);
+
+  const met = (
+    s: GameState,
+    id: CompanionId,
+    patch: Partial<GameState['companions'][CompanionId]> = {}
+  ): GameState => ({
+    ...s,
+    companions: {
+      ...s.companions,
+      [id]: { ...s.companions[id], met: true, affection: 40, stance: 'confidant', stage: 2, ...patch },
+    },
+  });
+  const agedTo = (s: GameState, ageYears: number): GameState => ({
+    ...s,
+    ageMonths: ageYears * 12,
+    year: 2996 + ageYears,
+  });
+  const play = (s: GameState, choiceId: string) => {
+    const after = advanceChoice(s, choiceId, CONTENT_REGISTRY, () => 0.99).state;
+    const committed = after.pendingTransition
+      ? commitTransition(after, CONTENT_REGISTRY).state
+      : after;
+    return { after, committed, outcome: (after.pendingTransition?.paragraphs ?? []).join('\n') };
+  };
+  const hubText = (s: GameState): string =>
+    resolveParagraphs(scenes[s.currentSceneId].paragraphs, s).join('\n');
+  const text = (v: Parameters<typeof resolveTextValue>[0], s: GameState): string =>
+    resolveTextValue(v, s) ?? '';
+
+  it('硬闯提示按次劫压过之后的稳度说话，不再把险境说成稳健', () => {
+    const cases = [
+      ['act3', 'act3_golden_core_gate', 'core_bare_force', 'golden_core', 'core_bare_injured',
+        [{}, { cave_ningdan_ready: true }, { studied_core_failure: true, cave_ningdan_ready: true }]],
+      ['act4', 'act4_nascent_gate', 'nascent_bare_force', 'nascent_soul', 'nascent_bare_injured',
+        [{}, { read_thunder_notes: true }]],
+      ['act5', 'act5_deity_breakthrough', 'deity_pure_will', 'deity_transform', 'deity_pure_injured', [{}]],
+    ] as const;
+    const tones = new Set<string>();
+    for (const [act, sceneId, choiceId, gate, injuredFlag, prep] of cases) {
+      const choice = scenes[sceneId].choices.find((c) => c.id === choiceId)!;
+      for (const flags of prep) {
+        for (const retried of [false, true]) {
+          const s: GameState = {
+            ...stateForScene(base, act, sceneId),
+            might: 330,
+            mind: 330,
+            flags: { ...base.flags, ...flags },
+            breakthroughGrades: retried ? { [gate]: 'retreated' } : {},
+          };
+          const started = play(s, choiceId).committed;
+          const tag = `${choiceId}/${JSON.stringify(flags)}/重来=${retried}`;
+          expect(started.flags[injuredFlag], tag).toBe(false);
+          const { tone } = getTribulationStabilityPhrase(started.tribulation!.stability);
+          tones.add(tone);
+          const hint = text(choice.blindSubtext, s);
+          expect(hint, tag).not.toContain('稳健');
+          expect(hint, tag).toContain('起手不致受伤');
+          expect(hint.includes('险境'), tag).toBe(tone === 'danger');
+          expect(hint.includes('撑得住'), tag).toBe(tone === 'warm');
+          expect(text(choice.subtext, s), tag).toContain(`稳度先折 ${TRIBULATION_SHOCK[gate]}`);
+        }
+      }
+    }
+    expect([...tones].sort()).toEqual(['danger', 'warm']);
+  });
+
+  it('末劫无论自己收手还是被逼退，回到居所都有一句交代；成境则不带这句', () => {
+    const finales = [
+      ['act3', 'act3_core_trib_3', 'golden_core', 'act3_hub'],
+      ['act4', 'act4_nascent_trib_3', 'nascent_soul', 'act4_hub'],
+      ['act5', 'act5_deity_trib_3', 'deity_transform', 'act5_hub'],
+    ] as const;
+    for (const [act, sceneId, gate, hub] of finales) {
+      let retreats = 0;
+      for (const choice of scenes[sceneId].choices) {
+        for (let stability = 0; stability <= 120; stability += 5) {
+          const s: GameState = {
+            ...stateForScene(base, act, sceneId),
+            might: 120,
+            mind: 160,
+            lastBridgeNote: undefined,
+            truthClues: Array.from({ length: 8 }, (_, i) => `clue_${i}`),
+            tribulation: { gate, step: 3, totalSteps: 3, stability, notes: [] },
+          };
+          if (choice.visible && !choice.visible(s)) continue;
+          const done = play(s, choice.id).committed;
+          const tag = `${choice.id}@${stability}`;
+          if (done.currentSceneId === hub) {
+            retreats += 1;
+            expect(done.lastBridgeNote ?? '', tag).toMatch(/带伤退/);
+            expect(hubText(done), tag).toContain(done.lastBridgeNote!);
+          } else {
+            expect(done.lastBridgeNote ?? '', tag).toBe('');
+          }
+        }
+      }
+      expect(retreats, gate).toBeGreaterThan(4);
+    }
+  });
+
+  it('苏知微寿终：没有专写她的故事接手时，回到居所或出关必有交代，且只说一次', () => {
+    const NEWS = '故人【苏知微】已安然辞世';
+    const told = (s: GameState) => s.companions.su_zhiwei.chronicle.filter((c) => /安然合眼/.test(c));
+    const spec: Array<[string, Record<string, boolean>, number, string]> = [
+      ['寻常寿数', {}, 78, '长明三千零七十四年'],
+      ['沉疴未愈', { su_zhiwei_fading: true }, 58, '长明三千零五十四年'],
+    ];
+    for (const [tag, flags, lastAge, deathYear] of spec) {
+      const alive: GameState = {
+        ...agedTo(met(stateForScene(base, 'act3', 'act3_action_commission'), 'su_zhiwei'), lastAge),
+        might: 200,
+        flags: { ...base.flags, ...flags },
+        activeThreads: [],
+      };
+      expect(isCompanionDeceased(alive, 'su_zhiwei'), tag).toBe(false);
+      const first = play(alive, 'a3_job_mine_beast');
+      expect(first.after.pendingTransition!.notices.join(''), tag).not.toContain(NEWS);
+      const back = play({ ...first.committed, currentSceneId: 'act3_action_commission' }, 'a3_job_mine_beast');
+      expect(isCompanionDeceased(back.committed, 'su_zhiwei'), tag).toBe(true);
+      expect(back.after.pendingTransition!.notices.join(''), tag).toContain(NEWS);
+      expect(hubText(back.committed), tag).toContain('苏知微已走完凡人一生');
+      expect(told(back.committed), tag).toHaveLength(1);
+      expect(told(back.committed)[0], tag).toContain(deathYear);
+
+      const later = play({ ...back.committed, currentSceneId: 'act3_action_commission', actionUses: {} }, 'a3_job_mine_beast');
+      expect(later.after.pendingTransition!.notices.join(''), tag).not.toContain(NEWS);
+      expect(hubText(later.committed), tag).not.toContain('走完凡人一生');
+      expect(told(later.committed), tag).toHaveLength(1);
+
+      // 专写她的那条线还开着，就留给那段故事去说；一旦错过，仍要补上
+      const pending: GameState = {
+        ...agedTo(alive, lastAge + 1),
+        activeThreads: ['thread_act3_hearth'],
+      };
+      const quiet = play(pending, 'a3_job_mine_beast');
+      expect(quiet.after.pendingTransition!.notices.join(''), tag).not.toContain(NEWS);
+      const missed = play(
+        { ...pending, completedThreads: ['thread_act3_sect', 'thread_act3_soul'] },
+        'a3_job_mine_beast'
+      );
+      expect(missed.after.pendingTransition!.notices.join(''), tag).toContain(NEWS);
+    }
+
+    // 洞府闭关间寿终：出关那一页就说，回到居所不再重复
+    const inCave: GameState = {
+      ...agedTo(met(stateForScene(base, 'act3', 'act3_hub'), 'su_zhiwei'), 78),
+      activeThreads: [],
+      spiritStones: 5000,
+    };
+    const out = performCaveRetreat(inCave, 'long');
+    expect(out.ok).toBe(true);
+    expect(out.paragraphs.join('')).toContain('苏知微已走完凡人一生');
+    expect(out.state.recentNotices.join('')).toContain(NEWS);
+    expect(told(out.state)).toHaveLength(1);
+    const after = play({ ...out.state, currentSceneId: 'act3_action_commission', might: 200 }, 'a3_job_mine_beast');
+    expect(after.after.pendingTransition!.notices.join('')).not.toContain(NEWS);
+    expect(told(after.committed)).toHaveLength(1);
+
+    // 素不相识、已证医道长生的人，都不会收到这封信
+    const stranger = play(
+      { ...agedTo(stateForScene(base, 'act3', 'act3_action_commission'), 90), might: 200 },
+      'a3_job_mine_beast'
+    );
+    expect(stranger.after.pendingTransition!.notices.join('')).not.toContain('苏知微');
+    const immortal = play(
+      {
+        ...agedTo(met(stateForScene(base, 'act3', 'act3_action_commission'), 'su_zhiwei'), 90),
+        might: 200,
+        flags: { ...base.flags, su_zhiwei_immortal_dao: true },
+      },
+      'a3_job_mine_beast'
+    );
+    expect(immortal.after.pendingTransition!.notices.join('')).not.toContain('辞世');
+  });
+
+  it('苏知微：稳住沉疴不许诺短寿；卷三去看过她，就不再写成没回去过', () => {
+    const plague: GameState = {
+      ...met(stateForScene(base, 'act2', 'act2_arc_plague_2'), 'su_zhiwei'),
+      spiritStones: 500,
+    };
+    const saved = play(plague, 'plague2_spend_stones_medicine').committed;
+    const promised = [
+      text(scenes.act2_arc_plague_2.choices.find((c) => c.id === 'plague2_spend_stones_medicine')!.subtext, plague),
+      ...saved.historyLog.map((h) => h.summary),
+    ].join('');
+    expect(promised).not.toMatch(/十余载/);
+    // 那之后又过三十年，她仍健在
+    expect(isCompanionDeceased(agedTo(saved, 54), 'su_zhiwei')).toBe(false);
+
+    const missedHearth: GameState = {
+      ...met(stateForScene(base, 'act3', 'act3_hub'), 'su_zhiwei'),
+      completedThreads: ['thread_act3_sect', 'thread_act3_soul'],
+      activeThreads: [],
+    };
+    expect(hubText(missedHearth)).toContain('未能重返青州杏林');
+    const visited: GameState = { ...missedHearth, actionUses: { 'act3:visit_su': 1 } };
+    expect(hubText(visited)).not.toContain('未能重返');
+    expect(hubText(visited)).toContain('抽空回去坐过');
+    const pending: GameState = { ...missedHearth, completedThreads: [], activeThreads: ['thread_act3_hearth'] };
+    expect(hubText(pending)).toContain('不知已成何等模样');
+    expect(hubText({ ...pending, actionUses: { 'act3:visit_su': 1 } })).not.toContain('不知已成何等模样');
+  });
+
+  it('沈清霜：卷二闯出禁地只算暂避，卷三仍被留置云岭，真正离宗之后才换称号与小传', () => {
+    const shen = CONTENT_REGISTRY.companions.shen_qingshuang;
+    const card = (act: ActId, flags: Record<string, boolean>) => {
+      const s: GameState = {
+        ...met(stateForScene(base, act, `${act}_hub`), 'shen_qingshuang', { affection: 60 }),
+        flags: { ...base.flags, ...flags },
+        truthClues: ['clue_stele_gap'],
+      };
+      return {
+        title: text(shen.title, s),
+        bio: text(shen.bio, s),
+        place: text(scenes.visit_shen_qingshuang.location, s),
+      };
+    };
+    const hiding = card('act2', { shen_saved_from_sect: true });
+    expect(hiding.title).toContain('青云首座');
+    expect(hiding.bio).not.toMatch(/多年游历|沧溟|仙盟封脉旧议/);
+    expect(hiding.place).toContain('松崖');
+    const held = card('act3', { shen_saved_from_sect: true });
+    expect(held.title).toContain('首座');
+    expect(held.place).toContain('云岭偏亭');
+    const freed = card('act3', { shen_saved_from_sect: true, shen_left_sect: true });
+    expect(freed.title).toBe('寻星剑客 · 拓荒独行者');
+    expect(freed.bio).not.toMatch(/多年游历|沧溟/);
+    expect(freed.place).toContain('剑庐');
+    expect(card('act4', { shen_saved_from_sect: true }).title).toBe('寻星剑客 · 拓荒独行者');
+  });
+
+  it('得罪过谁，去处与差事都要跟着变', () => {
+    const lodging = (hostile: boolean) =>
+      text(scenes.act2_hub.location, {
+        ...stateForScene(base, 'act2', 'act2_hub'),
+        flags: { act2_primary_route: 'qingyun', qingyun_elders_hostile: hostile },
+      });
+    expect(lodging(false)).toContain('青云山麓');
+    expect(lodging(true)).not.toContain('青云');
+
+    const job = (wanted: boolean) =>
+      play(
+        {
+          ...stateForScene(base, 'act3', 'act3_action_commission'),
+          might: 200,
+          completedThreads: wanted ? ['thread_act3_sect'] : [],
+          flags: { ...base.flags, qingyun_elders_hostile: wanted },
+        },
+        'a3_job_mine_beast'
+      ).outcome;
+    expect(job(false)).toContain('客卿录');
+    expect(job(true)).not.toContain('客卿录');
+    expect(job(true)).toContain('斥逐榜');
+  });
+
+  it('一次耗去五年以上的选择，推演开闭两种模式下都要写明年数', () => {
+    const silent = new Set<string>();
+    const SPAN = /[一二两三四五六七八九十百廿数]+余?[载年]|\d+\s*[载年]/;
+    for (const scene of Object.values(scenes)) {
+      for (const power of [60, 200, 400]) {
+        for (const known of [true, false]) {
+          let s: GameState = {
+            ...stateForScene(base, scene.act, scene.id),
+            might: power,
+            mind: power,
+            spiritStones: 5000,
+          };
+          if (known) for (const id of Object.keys(s.companions) as CompanionId[]) s = met(s, id);
+          for (const choice of scene.choices) {
+            const effect = typeof choice.effect === 'function' ? choice.effect(s) : choice.effect;
+            if ((effect?.timeMonths ?? 0) < 60) continue;
+            // 小注只在推演开启时显示，年数须写在两种模式都看得到的标题或说明里
+            for (const note of [choice.subtext, choice.blindSubtext ?? choice.subtext]) {
+              const shown = `${text(choice.label, s)}|${text(note, s)}`;
+              if (!SPAN.test(shown)) silent.add(`${scene.id}/${choice.id}：${effect!.timeMonths} 个月`);
+            }
+          }
+        }
+      }
+    }
+    expect([...silent]).toEqual([]);
+
+    // 封宴还在三年之后，居所里就不能写成今夜
+    const waiting: GameState = {
+      ...stateForScene(base, 'act3', 'act3_hub'),
+      activeThreads: ['thread_act3_sect'],
+      flags: { ...base.flags, act3_sect_step1: true },
+    };
+    expect(hubText(waiting)).toContain('三年之后');
+    expect(hubText(waiting)).not.toMatch(/今宵|今夜/);
+  });
+
+  it('纪事与洞府正文不写阿拉伯数字；旧存档的纪事读档时一并换成汉字', () => {
+    const s: GameState = {
+      ...met(stateForScene(base, 'act3', 'act3_hub'), 'su_zhiwei'),
+      might: 500,
+      mind: 500,
+      spiritStones: 9000,
+      cultivation: { methodId: 'qingyun_sword', stage: 1 },
+    };
+    const results = [
+      ...(['short', 'medium', 'long'] as const).map((id) => performCaveRetreat(s, id)),
+      performCaveMinorBreakthrough(s, CONTENT_REGISTRY),
+      performCaveAdvanceMethod(s, CONTENT_REGISTRY),
+      ...getCaveAlchemyStatuses(s, CONTENT_REGISTRY).map((r) =>
+        performCaveAlchemy(s, r.recipe.id, CONTENT_REGISTRY)
+      ),
+    ].filter((r) => r.ok);
+    expect(results.length).toBeGreaterThanOrEqual(5);
+    for (const r of results) {
+      expect(r.paragraphs.join(''), r.title).not.toMatch(/\d/);
+      expect(r.state.historyLog.at(-1)?.summary, r.title).not.toMatch(/\d/);
+    }
+
+    const noted = applyEffect(
+      s,
+      { companionUpdates: { su_zhiwei: { chronicle: '共饮一盏桂花茶。' } } },
+      CONTENT_REGISTRY
+    ).state;
+    expect(noted.companions.su_zhiwei.chronicle.at(-1)).toBe(
+      `长明${toChineseYearNumber(noted.year)}年 · 共饮一盏桂花茶。`
+    );
+    const old = met(s, 'su_zhiwei', { chronicle: ['长明3012年 · 初识杏林。', '长明3040年 · 共饮一盏桂花茶。'] });
+    const loaded = validateAndNormalizeState(JSON.parse(JSON.stringify(old)), CONTENT_REGISTRY)!;
+    expect(loaded.companions.su_zhiwei.chronicle).toEqual([
+      '长明三千零一十二年 · 初识杏林。',
+      '长明三千零四十年 · 共饮一盏桂花茶。',
+    ]);
+  });
+
+  it('未见过的结局不提前报名字；行文不用「枢纽」指代居所', () => {
+    const names = Object.values(CONTENT_REGISTRY.endings).map((e) => `【${e.title}】`);
+    for (const ember of Object.values(PAST_LIFE_EMBERS)) {
+      for (const n of names) expect(ember.unlockHint, ember.name).not.toContain(n);
+    }
+    for (const choice of scenes.act5_arc_final_eve.choices) {
+      const s = stateForScene(base, 'act5', 'act5_arc_final_eve');
+      for (const n of names) expect(text(choice.subtext, s), choice.id).not.toContain(n);
+    }
+    // 坊市、星阵本就是枢纽；旧档提示说的是场景节点，这几处照旧
+    const kept = ['消息与货殖枢纽', '归航星阵的枢纽', '接回本卷枢纽'];
+    const stray = extractAllLiterals()
+      .filter((l) => l.text.includes('枢纽') && !kept.some((k) => l.text.includes(k)))
+      .map((l) => `${l.relPath}:${l.line} ${l.text.slice(0, 40)}`);
+    expect(stray).toEqual([]);
+  });
+
+  it('双星通长明：道侣排在同伴之后，读来只有一位道侣', () => {
+    const ids: CompanionId[] = ['shen_qingshuang', 'xie_wujiu', 'cang_ming'];
+    for (const partner of ids) {
+      let s: GameState = {
+        ...stateForScene(base, 'act6', 'act6_final_choice'),
+        tags: [...base.tags, 'cangming_reborn'],
+        daoPartnerId: partner,
+      };
+      for (const id of ids) {
+        s = met(s, id, {
+          affection: 90,
+          stance: 'bonded',
+          stage: 4,
+          bondType: id === partner ? 'dao_partner' : 'none',
+        });
+      }
+      const lines = CONTENT_REGISTRY.endings.ending_sever_sky_bonded.epilogue(s).join('\n');
+      const name = CONTENT_REGISTRY.companions[partner].name;
+      expect(lines, partner).toContain(`、道侣${name}合力`);
+      expect(lines, partner).not.toContain(`道侣${name}、`);
+    }
+  });
+
+  it('秘闻进度、奇物用途与药棚所得，都照实际情形说', () => {
+    const clueLine = (n: number) =>
+      hubText({
+        ...stateForScene(base, 'act5', 'act5_hub'),
+        truthClues: Array.from({ length: n }, (_, i) => `clue_${i}`),
+      });
+    expect(clueLine(6)).not.toContain('近乎拼全');
+    expect(clueLine(11)).toContain('近乎拼全');
+
+    const dew = CONTENT_REGISTRY.relics.longevity_dew;
+    const alive = met(stateForScene(base, 'act2', 'act2_hub'), 'su_zhiwei');
+    expect(getRelicUseHint(alive, dew)).toContain('苏知微');
+    expect(getRelicUseHint(agedTo(alive, 90), dew)).not.toContain('苏知微');
+
+    for (const [realm, crossed] of [['qi_mid', true], ['qi_peak', false]] as const) {
+      for (const relics of [[], ['qingzhou_silver_needle']]) {
+        const s: GameState = {
+          ...met(stateForScene(base, 'act2', 'act2_arc_plague_1'), 'su_zhiwei'),
+          realm,
+          relics,
+        };
+        const { outcome } = play(s, 'plague1_help_labor');
+        expect(/跨过/.test(outcome), `${realm}/${relics.length}`).toBe(crossed);
+      }
     }
   });
 });

@@ -1302,9 +1302,9 @@ describe('《长生烬》完整六幕核心引擎、限制机制与多结局验�
     const nascentStep2 = playStep(nascentStep.afterCommit, 'nascent_trib2_guardian');
     const nascentStep3 = playStep(nascentStep2.afterCommit, 'nascent_trib3_calm');
     expect(nascentStep3.afterCommit.year).toBe(3079);
-    expect(nascentStep3.afterCommit.companions.shen_qingshuang.chronicle[0]).toContain('3055年');
-    expect(nascentStep3.afterCommit.companions.xie_wujiu.chronicle[0]).toContain('3055年');
-    expect(nascentStep3.afterCommit.companions.cang_ming.chronicle[0]).toContain('3055年');
+    expect(nascentStep3.afterCommit.companions.shen_qingshuang.chronicle[0]).toContain('长明三千零五十五年');
+    expect(nascentStep3.afterCommit.companions.xie_wujiu.chronicle[0]).toContain('长明三千零五十五年');
+    expect(nascentStep3.afterCommit.companions.cang_ming.chronicle[0]).toContain('长明三千零五十五年');
 
     // 4. 动态故人志隐藏早期剧透并随叛宗/复生/敌对演进
     const cmDef = CONTENT_REGISTRY.companions.cang_ming;
@@ -3675,7 +3675,7 @@ describe('《长生烬》完整六幕核心引擎、限制机制与多结局验�
     expect(diedAtRebirth.endingId).toBe('ending_lifespan');
     expect(diedAtRebirth.year).toBe(3476);
     expect(diedAtRebirth.companions.cang_ming.chronicle.length).toBe(1);
-    expect(diedAtRebirth.companions.cang_ming.chronicle.join('')).not.toContain('3477');
+    expect(diedAtRebirth.companions.cang_ming.chronicle.join('')).not.toContain('三千四百七十七');
     expect(diedAtRebirth.historyLog.at(-1)?.title).toBe('枯骨问天');
     expect(diedAtRebirth.historyLog.at(-1)?.year).toBe(3476);
 
