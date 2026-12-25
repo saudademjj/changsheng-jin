@@ -326,6 +326,14 @@ export function isActiveDaoPartner(state: GameState, cid: CompanionId): boolean 
   );
 }
 
+/** 已与旁人定下此生唯一道侣（故去的也算；反目者契约已断，不算） */
+export function hasOtherDaoPartner(state: GameState, cid: CompanionId): boolean {
+  const pid = state.daoPartnerId;
+  return Boolean(
+    pid && pid !== cid && (isCompanionDeceased(state, pid) || isActiveDaoPartner(state, pid))
+  );
+}
+
 export interface CompanionStatusBadge {
   label: string;
   tone: 'muted' | 'neutral' | 'warm' | 'accent' | 'danger' | 'deceased' | 'partner';

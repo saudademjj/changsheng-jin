@@ -10,6 +10,8 @@ import {
   canCommitMajorArc,
   evaluateCoercion,
   getRemainingMajorArcSlots,
+  hasOtherDaoPartner,
+  isActiveDaoPartner,
   isMajorArcMissed,
 } from '../engine/systems';
 import {
@@ -218,15 +220,43 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
       },
       {
         when: (s) => Boolean(s.flags.qingyun_elders_hostile),
-        text: '客馆门房悄悄递来一封无名剑羽密信，封蜡上印着半朵霜梅。沈清霜在信中急促写道：青云保守长老已把她留置在云岭别院，拟于仙盟大议宣读「封脉守旧旧议」并将她调入云岭禁阁长年静思，大议筹备尚需数年，邀你务必在开议前赶赴云岭侧廊相见。',
+        text: (s) =>
+          `客馆门房悄悄递来一封无名剑羽密信，封蜡上印着半朵霜梅。沈清霜在信中急促写道：青云保守长老已把她留置在云岭别院，拟于仙盟大议宣读「封脉守旧旧议」并将她调入云岭禁阁长年静思，大议筹备尚需数年，邀你务必在开议前赶赴云岭侧廊相见。${
+            isActiveDaoPartner(s, 'shen_qingshuang')
+              ? '信末另有一行小字，笔锋比前文慢了许多：“路上当心，我等你。”'
+              : ''
+          }`,
+      },
+      {
+        when: (s) =>
+          isActiveDaoPartner(s, 'shen_qingshuang') && !s.flags.qingyun_elders_hostile,
+        text: '沈清霜先你一步动身去了云岭。临行前她解下自己的霜纹剑穗，系在你的剑柄上：“大议人多眼杂，未必说得上话。见了它，便当我在。”',
+      },
+      {
+        when: (s) => isActiveDaoPartner(s, 'xie_wujiu'),
+        text: '谢无咎比你早两日到青州，案上压着他留的一张短笺：分号的账有些不对，他先去理一理，晚些来客馆寻你；楼下的茶粗，别喝，等他带好的来。笺尾没有落款，只画了一柄合起来的扇子。自结契以来，他写给你的信便再不署名了。',
       },
       {
         when: (s) => Boolean(s.flags.su_zhiwei_saved_longlife) && isSuZhiweiAlive(s),
-        text: '行囊夹层里还压着一封青州驿卒前些月转交的家书，纸页间夹着几瓣晒干的杏花。苏知微字迹清隽有力，说延寿露护住了她的肺腑，这几年身子硬朗如常，已收了两名药童，正把半生所见的凡人青囊医案逐卷誊录成册。',
+        text: (s) =>
+          `行囊夹层里还压着一封青州驿卒前些月转交的家书，纸页间夹着几瓣晒干的杏花。苏知微字迹清隽有力，说延寿露护住了她的肺腑，这几年身子硬朗如常，已收了两名药童，正把半生所见的凡人青囊医案逐卷誊录成册。${
+            isActiveDaoPartner(s, 'su_zhiwei')
+              ? '信末添了一句：“院里给你留着灯，得空便回来吃顿饭。”'
+              : ''
+          }`,
+      },
+      {
+        when: (s) =>
+          isActiveDaoPartner(s, 'su_zhiwei') && !s.flags.su_zhiwei_saved_longlife,
+        text: '行囊最底下压着一件叠得齐整的夹袄，是苏知微赶在你动身前缝好的。她没有多留你，只说青州府城离杏林不远，得空便回来吃顿饭。',
       },
       {
         when: (s) => Boolean(s.flags.cangming_vow_sworn),
         text: '入夜推窗望北，怀中【焦黑断玉】隐隐发烫。苍溟沉声开口：“西北三百里外，长明古星台荒泽的迷雾退了半里。当年我与诸位同袍留守护阵之处生有【千年养魂木】，趁着九州各宗的眼线还盯在灵脉大议上，这趟必须去走一遭。”',
+      },
+      {
+        when: (s) => isActiveDaoPartner(s, 'cang_ming'),
+        text: '夜里你把断玉搁在枕边。苍溟照例先嫌客馆的床硬，又嫌你翻来覆去吵人；等你当真睡不着了，他却一声不响敛起剑意，替你守到了天亮。',
       },
       {
         when: (s) =>
@@ -315,7 +345,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
     location: (s) =>
       s.tags.includes('alliance_envoy')
         ? '云岭仙盟 · 客卿别苑'
-        : s.tags.includes('dark_market_broker')
+        : s.tags.includes('dark_market_broker') && !isXieHostile(s)
         ? '青州府 · 百宝分号雅院'
         : '青州府 · 望云客馆',
     isHub: true,
@@ -1781,7 +1811,12 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         },
         outcome: [
           '整整一夜灯火未熄。你与谢无咎从周恪密室抄出多年私账，连同老卒供词与从暗港聚灰高塔下秘密起出的一只锦盒一并抄录七份，悄悄分寄青州七处散修茶楼与青云驿馆——只要公审子时前无人撤信，所有秘辛即刻公之于众！',
-          '天色擦白时，谢无咎长吁一口气，望你的眼神彻底少了客套：“有这七道死手挂在头顶，哪怕天机金丹管事来了，也得先掂量掂量闹大丑闻的代价。待公审之夜账堂见真章！”',
+          (s) =>
+            `天色擦白时，${
+              isActiveDaoPartner(s, 'xie_wujiu')
+                ? '谢无咎送走最后一名信使，回身便靠在你肩上，闭着眼长吁一口气。他歇了片刻才直起身，神色已稳了下来'
+                : '谢无咎长吁一口气，望你的眼神彻底少了客套'
+            }：“有这七道死手挂在头顶，哪怕天机金丹管事来了，也得先掂量掂量闹大丑闻的代价。待公审之夜账堂见真章！”`,
         ],
         outcomeContinueLabel: '布妥死手密信 · 静候账堂公审',
         bridgeNote: '你与谢无咎已在青州七处布下连环死手密信，百宝总账堂公审一触即发。',
@@ -1960,7 +1995,9 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         outcome: [
           '“启扉，请青州诸坊商贾、散修同听此账！”你挥剑斩断正门铁栓，高擎那半块覆满星灰的残佩，与周恪勾结激进执事、囤药居奇的私契同举灯下。数百散修与各帮掌柜闻声蜂拥入庭，怒潮掀瓦。座上紫袍金丹大管事陆衡眸光骤寒——一旦众目睽睽下在此强行伤人、激起青州散修涌去拆毁城东暗港聚灰高塔并惊动仙盟执法堂与天机总号长老彻查，他暗中私截星灰、囤矿牟利的罪证必将彻底败露、身败名裂！权衡三息，陆衡终不敢妄动，唯冷哼拂袖，带走晕厥的周恪破空遁去。',
           (s) =>
-            s.flags.chamber2_smash_with_xie
+            s.flags.chamber2_smash_with_xie && isActiveDaoPartner(s, 'xie_wujiu')
+              ? '尘嚣渐定，谢无咎亲取一叠逼迫散修的灵矿高利契投诸炭盆，传令开百宝药仓平价放药，以解青州之荒。火光映着他清瘦的侧脸，他将兄长残佩纳回怀中，把【九州灵脉契】放进你掌心，连你的手一并握住：“从前我总以为，商道不过握筹敛利、步步占先。今夜才算明白，连公道与人心都守不住，攒下万金又有什么用？自今日始，百宝斋改立公契新律；将来更要聚九州商力去查明星海归路，把我哥接回家，叫他也见见你。这半壁商号本就有你一半，往后索性写进契书里。”'
+              : s.flags.chamber2_smash_with_xie
               ? '尘嚣渐定，谢无咎亲取一叠逼迫散修的灵矿高利契投诸炭盆，传令开百宝药仓平价放药，以解青州之荒。火光映其清瘦侧颜，他将兄长残佩纳回怀中，双手奉上【九州灵脉契】，沉声道：“昔日谢某以为，商道唯在握筹敛利、步步占先。今夜方知，若连公道与人心都守不住，纵聚万金又有何用？自今日始，百宝斋改立公契新律；将来更要聚九州商力去查明星海归路，把我哥接回家！这半壁商号，愿与君共持之。”'
               : '堂内风波既平，百宝斋残存伙计齐齐揖首，感念你保全商号清名，奉上抄没叛徒私产所得【九州灵脉契】与灵石一百八十枚。青州药价一夜平抑，而天机激进执事的黑榜之上，自此亦记上了你的名姓。',
         ],
@@ -2204,6 +2241,8 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
               act3_solo_looted_chamber: true,
               chamber2_elixir_converted: hadElixir,
               chamber2_ruthless_met_xie_before: metXieBefore,
+              // 结算后契约已断，趁此时记下这一回断的是道侣之契
+              chamber2_broke_xie_bond: isActiveDaoPartner(s, 'xie_wujiu'),
             },
             companionUpdates: {
               xie_wujiu: {
@@ -2235,7 +2274,9 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
               ? '堂外数百愤怒散修破门涌入，谢无咎布在暗处的阵器护卫同时发难，将紫袍金丹大管事陆衡死死缠在正堂中央！陆衡金丹灵域骤然松动的那一息，你连半瞬犹豫也无，趁乱击倒周恪夺走其囤药仓钥与库银，硬扛半缕外泄金丹余劲震伤经脉仍抢先脱身，闭关调息两月方才稳住气血，顺手转卖多余凝丹丸共掠六百八十灵石，任由青州高价药市沸反盈天。'
               : '堂外数百愤怒散修破门涌入，谢无咎布在暗处的阵器护卫同时发难，将紫袍金丹大管事陆衡死死缠在正堂中央！陆衡金丹灵域骤然松动的那一息，你连半瞬犹豫也无，趁乱击倒周恪、反手劈开内库夺走【九纹凝丹丸】与三百六十灵石囤药暴利，硬扛半缕外泄金丹余劲震伤经脉仍抄走一页暗港聚灰塔账底，借乱掠出青州府调息两月方稳！',
           (s) =>
-            s.flags.chamber2_ruthless_met_xie_before
+            s.flags.chamber2_broke_xie_bond
+              ? '回望狼藉大堂，谢无咎捏着兄长焦裂残佩立在碎裂牌匾下，听见你掠走救命药仓银箱的动静猛然抬头。四目相接的刹那，他眼底最后一丝暖意熄灭，合拢玄铁折扇，扇骨扣得指节泛白：“你比周恪还狠。当年红烛下结的那道契，便到今夜为止。”'
+              : s.flags.chamber2_ruthless_met_xie_before
               ? '回望狼藉大堂，谢无咎捏着兄长焦裂残佩立在碎裂牌匾下，听见你掠走救命药仓银箱的动静猛然抬头。四目相接的刹那，他眼底最后一丝暖意熄灭，合拢玄铁折扇，扇骨扣得指节泛白：“你比周恪还狠。这笔账，我记下了。”'
               : '袖中丹匣与灵石沉甸甸的。先把自己推上金丹高位，才配谈什么是非慈悲。',
         ],
@@ -2603,7 +2644,8 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
         visible: (s) =>
           isSuAliveInAct3Hearth(s) &&
           Boolean(s.flags.su_zhiwei_saved_longlife) &&
-          s.companions.su_zhiwei.affection >= 25,
+          s.companions.su_zhiwei.affection >= 25 &&
+          !hasOtherDaoPartner(s, 'su_zhiwei'),
         insightTags: ['步入红尘结局【青州烟火】'],
         effect: {
           worldly: 30,

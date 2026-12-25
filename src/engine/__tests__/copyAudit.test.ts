@@ -3904,12 +3904,12 @@ describe('《长生烬》第二次试玩回归 · 兄长下落、道侣名分、
     return (after.pendingTransition?.paragraphs ?? []).join('\n');
   };
 
-  it('渡劫稳度的四个词不带「泄 / 养 / 守」，免得被当成第二劫该选哪一招的提示', () => {
+  it('渡劫稳度的几个词不带「泄 / 养 / 守」，免得被当成第二劫该选哪一招的提示', () => {
     const labels = new Set<string>();
     for (let stability = 0; stability <= 100; stability += 1) {
       labels.add(getTribulationStabilityPhrase(stability).label);
     }
-    expect(labels.size).toBe(4);
+    expect(labels.size).toBe(5);
     for (const label of labels) expect(label).not.toMatch(/[泄养守]/);
   });
 
@@ -4575,5 +4575,277 @@ describe('《长生烬》第三次试玩回归 · 硬闯提示、退关交代、
         expect(/跨过/.test(outcome), `${realm}/${relics.length}`).toBe(crossed);
       }
     }
+  });
+});
+
+describe('《长生烬》第四次试玩回归 · 死讯只报一回、道侣名分、渡劫提示与孤舟终局', () => {
+  const scenes = CONTENT_REGISTRY.scenes;
+  const base = createInitialState(makeProfile({ openingEventIds: [] }), CONTENT_REGISTRY);
+  const ALL_IDS: CompanionId[] = ['shen_qingshuang', 'xie_wujiu', 'su_zhiwei', 'cang_ming'];
+
+  const met = (
+    s: GameState,
+    id: CompanionId,
+    patch: Partial<GameState['companions'][CompanionId]> = {}
+  ): GameState => ({
+    ...s,
+    companions: {
+      ...s.companions,
+      [id]: { ...s.companions[id], met: true, affection: 60, stance: 'confidant', stage: 2, ...patch },
+    },
+  });
+  const wed = (s: GameState, id: CompanionId): GameState => ({
+    ...met(s, id, { affection: 90, stance: 'bonded', bondType: 'dao_partner', milestoneStage: 2 }),
+    daoPartnerId: id,
+  });
+  const play = (s: GameState, sceneId: string, choiceId: string) => {
+    const after = advanceChoice(
+      { ...s, currentSceneId: sceneId },
+      choiceId,
+      CONTENT_REGISTRY,
+      () => 0.99
+    ).state;
+    const committed = after.pendingTransition
+      ? commitTransition(after, CONTENT_REGISTRY).state
+      : after;
+    return { after, committed, outcome: (after.pendingTransition?.paragraphs ?? []).join('\n') };
+  };
+  const prose = (s: GameState, sceneId: string): string =>
+    resolveParagraphs(scenes[sceneId].paragraphs, s).join('\n');
+  const openIds = (s: GameState, sceneId: string): string[] =>
+    getResolvedChoices({ ...s, currentSceneId: sceneId }, scenes[sceneId], CONTENT_REGISTRY, false).map(
+      (c) => c.id
+    );
+
+  it('苏知微的死讯已经说过，卷五开卷与回顾便不再说第二回；没说过的照旧交代', () => {
+    for (const told of [false, true]) {
+      const s: GameState = {
+        ...met(stateForScene(base, 'act5', 'act5_opening'), 'su_zhiwei'),
+        ageMonths: 219 * 12,
+        year: 2996 + 219,
+        flags: { ...base.flags, su_zhiwei_saved_longlife: true, su_passing_told: told },
+      };
+      expect(prose(s, 'act5_opening').includes('安然辞世'), `开卷/${told}`).toBe(!told);
+      const echo = getActTransitionEcho(s, 'act5_opening', CONTENT_REGISTRY);
+      expect((echo?.bullets ?? []).join('\n').includes('故人追思'), `回顾/${told}`).toBe(!told);
+      const { committed } = play(s, 'act5_opening', 'act5_open_sword_resolve');
+      const deaths = committed.companions.su_zhiwei.chronicle.filter((l) => l.includes('安然辞世'));
+      expect(deaths.length, `纪事/${told}`).toBe(told ? 0 : 1);
+      expect(isCompanionDeceased(committed, 'su_zhiwei')).toBe(true);
+    }
+  });
+
+  it('已有此生唯一道侣，便不再有与苏知微共守白头的选项；道侣是她、无道侣或契约已断则照旧', () => {
+    const cases = [
+      ['act2', 'act2_arc_plague_2', 'plague2_stay_forever_ending', {}],
+      ['act3', 'act3_arc_hearth_2', 'hearth2_stay_ending', { su_zhiwei_saved_longlife: true, hearth1_met_alive: true }],
+    ] as const;
+    for (const [act, sceneId, choiceId, flags] of cases) {
+      const s: GameState = {
+        ...met(stateForScene(base, act, sceneId), 'su_zhiwei'),
+        flags: { ...base.flags, ...flags },
+      };
+      expect(openIds(s, sceneId), choiceId).toContain(choiceId);
+      expect(openIds(wed(s, 'su_zhiwei'), sceneId), choiceId).toContain(choiceId);
+      for (const id of ALL_IDS.filter((x) => x !== 'su_zhiwei')) {
+        const ids = openIds(wed(s, id), sceneId);
+        expect(ids, `${choiceId}/${id}`).not.toContain(choiceId);
+        expect(ids.length, `${choiceId}/${id}`).toBeGreaterThan(0);
+      }
+      const broken = met(s, 'xie_wujiu', { stance: 'rival', affection: -20, bondType: 'none' });
+      expect(openIds(broken, sceneId), `${choiceId}/反目`).toContain(choiceId);
+    }
+  });
+
+  it('卷三、卷四开卷都提到道侣，且只多出道侣那几句；反目或辞世之后不提', () => {
+    for (const [act, sceneId] of [['act3', 'act3_opening'], ['act4', 'act4_opening']] as const) {
+      for (const id of ALL_IDS) {
+        // 服过延寿露，卷四时她才还在世
+        const s: GameState = {
+          ...met(stateForScene(base, act, sceneId), id),
+          flags: { ...base.flags, su_zhiwei_saved_longlife: true },
+        };
+        const friend = prose(s, sceneId);
+        const partner = prose(wed(s, id), sceneId);
+        expect(partner.length, `${sceneId}/${id}`).toBeGreaterThan(friend.length + 20);
+        const foe = prose({ ...met(s, id, { stance: 'rival', affection: -20 }), daoPartnerId: id }, sceneId);
+        expect(foe.length, `${sceneId}/${id}/反目`).toBeLessThanOrEqual(friend.length);
+      }
+      const late: GameState = { ...wed(stateForScene(base, act, sceneId), 'su_zhiwei'), ageMonths: 200 * 12, year: 3196 };
+      expect(prose(late, sceneId), `${sceneId}/辞世`).not.toMatch(/阿芸代笔|夹袄|家书/);
+    }
+  });
+
+  it('谢无咎成了道侣，商变、公契与登门的话便不再是对外人说的', () => {
+    const cases = [
+      ['act3', 'act3_arc_chamber_1', 'chamber1_team_xie', {}, /客套/],
+      ['act3', 'act3_arc_chamber_2', 'chamber2_smash_ladder', { act3_chamber_step1: true, act3_chamber_mode: 'with_xie' }, /谢某|与君共持/],
+      ['act4', 'act4_arc_world_war_2', 'war2_back_xie_coup', { act4_war_step1: true, act4_war_intel: 'xie' }, /谢某|淡然道/],
+      ['act4', 'act4_arc_world_war_2', 'war2_broker_truce', { act4_war_step1: true, act4_war_intel: 'truce' }, /街头擦肩/],
+    ] as const;
+    for (const [act, sceneId, choiceId, flags, distant] of cases) {
+      const s: GameState = {
+        ...met(stateForScene(base, act, sceneId), 'xie_wujiu'),
+        spiritStones: 2000,
+        flags: { ...base.flags, ...flags },
+      };
+      expect(play(s, sceneId, choiceId).outcome, choiceId).toMatch(distant);
+      const partner = play(wed(s, 'xie_wujiu'), sceneId, choiceId).outcome;
+      expect(partner, choiceId).toContain('谢无咎');
+      expect(partner, choiceId).not.toMatch(distant);
+    }
+    const visit = met(stateForScene(base, 'act3', 'visit_xie_wujiu'), 'xie_wujiu');
+    const back = (s: GameState) =>
+      getResolvedChoices(s, scenes.visit_xie_wujiu, CONTENT_REGISTRY, false).find((c) => c.id === 'v_xie_back')!.label;
+    expect(back(visit)).toContain('寒暄');
+    expect(back(wed(visit, 'xie_wujiu'))).not.toContain('寒暄');
+  });
+
+  it('背弃谢无咎：断契的话只在当回说；反目之后不再住他家的院子', () => {
+    const cases = [
+      ['act3', 'act3_arc_chamber_2', 'chamber2_ruthless_cut', '那道契', { act3_chamber_step1: true }],
+      ['act4', 'act4_arc_world_war_2', 'war2_warlord_seize', '同你结契', { act4_war_step1: true }],
+    ] as const;
+    for (const [act, sceneId, choiceId, line, flags] of cases) {
+      const s: GameState = {
+        ...met(stateForScene(base, act, sceneId), 'xie_wujiu'),
+        flags: { ...base.flags, ...flags },
+      };
+      expect(play(s, sceneId, choiceId).outcome, choiceId).not.toContain(line);
+      const broke = play(wed(s, 'xie_wujiu'), sceneId, choiceId);
+      expect(broke.outcome, choiceId).toContain(line);
+      expect(broke.committed.daoPartnerId, choiceId).toBeUndefined();
+      const longAgo: GameState = {
+        ...met(s, 'xie_wujiu', { stance: 'rival', affection: -20 }),
+        flags: { ...s.flags, former_dao_partner: 'xie_wujiu' },
+      };
+      expect(play(longAgo, sceneId, choiceId).outcome, `${choiceId}/旧怨`).not.toContain(line);
+    }
+    const homes: Array<[ActId, string, Partial<GameState>]> = [
+      ['act2', 'act2_hub', { flags: { ...base.flags, act2_primary_route: 'darkmarket' } }],
+      ['act3', 'act3_hub', { tags: [...base.tags, 'dark_market_broker'] }],
+    ];
+    for (const [act, hub, patch] of homes) {
+      const s: GameState = { ...met(stateForScene(base, act, hub), 'xie_wujiu'), ...patch };
+      expect(resolveTextValue(scenes[hub].location, s), hub).toContain('百宝');
+      for (const stance of ['rival', 'estranged'] as const) {
+        expect(resolveTextValue(scenes[hub].location, met(s, 'xie_wujiu', { stance })), hub).not.toContain('百宝');
+      }
+    }
+  });
+
+  it('立孤舟誓与孤舟启程，都认得道侣', () => {
+    for (const id of ['shen_qingshuang', 'xie_wujiu'] as const) {
+      const name = CONTENT_REGISTRY.companions[id].name;
+      const eve = met(stateForScene(base, 'act5', 'act5_arc_eve'), id);
+      const eveScene = Object.values(scenes).find((x) => x.choices.some((c) => c.id === 'eve_vow_solo'))!.id;
+      expect(play(eve, eveScene, 'eve_vow_solo').outcome, id).toContain(`笑着送走${name}`);
+      expect(play(wed(eve, id), eveScene, 'eve_vow_solo').outcome, id).toContain(`道侣${name}迟迟没有起身`);
+
+      const gate: GameState = {
+        ...met(stateForScene(base, 'act6', 'act6_final_choice'), id, { affection: 90, stance: 'bonded' }),
+        might: 400,
+        mind: 400,
+        truthClues: ['clue_gate_weakness', 'a', 'b', 'c', 'd', 'e'],
+        flags: { ...base.flags, act5_final_vow: 'solo' },
+      };
+      expect(play(gate, 'act6_final_choice', 'final_sever_sky_solo').outcome, id).not.toContain('道侣');
+      expect(play(wed(gate, id), 'act6_final_choice', 'final_sever_sky_solo').outcome, id).toContain(`道侣${name}`);
+    }
+  });
+
+  it('有丹宝、护法或大阵打底，第二劫压下来不标成险境；霸道煞法与带伤硬闯才是', () => {
+    const gates = [
+      ['act3', 'act3_golden_core_gate', ['core_orthodox_elixir', 'core_vein_array', 'core_cangming_soulwood']],
+      ['act4', 'act4_nascent_gate', ['nascent_lotus', 'nascent_companion', 'nascent_wealth_array']],
+      ['act5', 'act5_deity_breakthrough', ['deity_with_lotus', 'deity_with_companion', 'deity_with_stones_array']],
+    ] as const;
+    const starts = (sceneId: string): Array<[string, number]> => {
+      const rich: GameState = {
+        ...ALL_IDS.filter((id) => id !== 'su_zhiwei').reduce(
+          (s, id) => met(s, id, { affection: 90, stance: 'bonded', bondType: 'sworn' }),
+          stateForScene(base, scenes[sceneId].act, sceneId)
+        ),
+        might: 700,
+        mind: 700,
+        spiritStones: 9000,
+        tags: [...base.tags, 'cangming_reborn', 'merchant_fame', 'sword_intent_seed'],
+        relics: [
+          ...base.relics,
+          'golden_core_elixir',
+          'spirit_vein_deed',
+          'soul_nourishing_wood',
+          'severing_sword_embryo',
+          'nascent_lotus',
+        ],
+      };
+      return getResolvedChoices(rich, scenes[sceneId], CONTENT_REGISTRY, false)
+        .filter((c) => !c.locked)
+        .flatMap((c): Array<[string, number]> => {
+          const t = play(rich, sceneId, c.id).committed.tribulation;
+          return t?.approach ? [[t.approach, t.stability]] : [];
+        });
+    };
+    const seen = new Set<string>();
+    for (const [, sceneId] of gates) {
+      for (const [approach, stability] of starts(sceneId)) {
+        const { tone } = getTribulationStabilityPhrase(stability);
+        if (/bare|pure|demon/.test(approach)) continue;
+        seen.add(approach);
+        expect(tone, `${sceneId}/${approach}/${stability}`).not.toBe('danger');
+      }
+    }
+    expect([...seen].sort()).toEqual([
+      'cangming_sword_core',
+      'companion',
+      'companion_guard',
+      'lotus',
+      'orthodox_elixir',
+      'stones_array',
+      'vein_array',
+      'wealth_array',
+    ]);
+    // 带伤硬闯与玄渊煞法压过之后，仍要如实示警
+    for (const stability of [34 - 28, 34 - 24, 32 - 20, 48 - 24, 46 - 20]) {
+      expect(getTribulationStabilityPhrase(stability).tone, String(stability)).toBe('danger');
+    }
+  });
+
+  it('孤舟渡沧溟：双向星路既已点亮，终局便不再写成等候灵潮', () => {
+    const s = stateForScene(base, 'act6', 'act6_final_choice');
+    const lines = CONTENT_REGISTRY.endings.ending_sever_sky_solo.epilogue(s).join('\n');
+    expect(lines).not.toMatch(/静候灵潮|灵潮盛起之日|期盼着/);
+    expect(lines).toContain('归航星路');
+  });
+
+  it('坊市风声不自相矛盾；初念、初见、旧友与阵盘都照实情写', () => {
+    const market = (flags: GameState['flags']): string =>
+      recalculateMarketPulse({
+        ...stateForScene(base, 'act2', 'act2_hub'),
+        flags: { ...base.flags, ...flags },
+      }).rumorText;
+    const both = market({ arc_plague_active: true, arc_blood_pill_active: true });
+    expect(both).toContain('一药难求');
+    expect(both).not.toContain('反被冷落');
+    expect(market({ arc_blood_pill_active: true })).toContain('反被冷落');
+
+    const stray = extractAllLiterals().filter((l) => /掌财(借势|立信)/.test(l.text));
+    expect(stray).toEqual([]);
+
+    const clinic = { ...stateForScene(base, 'act2', 'act2_arc_plague_1'), spiritStones: 300 };
+    expect(play(clinic, 'act2_arc_plague_1', 'plague1_fund_clinic').outcome).not.toContain('依旧年轻如昔');
+    expect(
+      play(met(clinic, 'su_zhiwei'), 'act2_arc_plague_1', 'plague1_fund_clinic').outcome
+    ).toContain('依旧年轻如昔');
+
+    const threat = scenes.act2_arc_blood_2.choices.find((c) => c.id === 'blood2_blackmail_chamber')!;
+    const act2 = stateForScene(base, 'act2', 'act2_hub');
+    expect(resolveTextValue(threat.bridgeNote, act2)).not.toContain('正道故人');
+    expect(resolveTextValue(threat.bridgeNote, met(act2, 'shen_qingshuang'))).toContain('正道故人');
+
+    const tea = stateForScene(base, 'act1', 'act1_crossroads_incident');
+    expect(play(tea, 'act1_crossroads_incident', 'cover_for_darkmarket').outcome).toContain('购阵盘');
+    const owned = { ...tea, relics: [...tea.relics, 'broken_gathering_array'] };
+    expect(play(owned, 'act1_crossroads_incident', 'cover_for_darkmarket').outcome).not.toContain('购阵盘');
   });
 });

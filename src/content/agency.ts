@@ -1564,7 +1564,10 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
         },
         outcome: [
           '谢无咎随手点出两家急于周转灵石的小铺，借百宝斋的名头让你转手吃了趟短差，顺带把近来青岚暗市的风向拆解得清清楚楚。',
-          '送出门时他笑道：“跟聪明人打交道就是痛快，下回有大风浪记得先来找我。”',
+          (s) =>
+            isDaoPartner(s, 'xie_wujiu')
+              ? '送你下楼时他笑道：“跟自家人做买卖就是省心。外头若起了大风浪，记得先回来找我。”'
+              : '送出门时他笑道：“跟聪明人打交道就是痛快，下回有大风浪记得先来找我。”',
         ],
         outcomeContinueLabel: '记熟行市，离开百宝斋',
         bridgeNote: '赴百宝斋与谢无咎论商，既赚进一笔短差，也摸清了坊市底细。',
@@ -1860,7 +1863,10 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
       },
       {
         id: 'v_xie_back',
-        label: '拱手寒暄两句便告辞离开',
+        label: (s) =>
+          isDaoPartner(s, 'xie_wujiu')
+            ? '陪谢无咎喝完这盏茶，再动身离开'
+            : '拱手寒暄两句便告辞离开',
         next: returnHubFor,
       },
     ],
@@ -2269,7 +2275,8 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
       },
       {
         id: 'v_shen_back',
-        label: '拱手退离松林',
+        label: (s) =>
+          isDaoPartner(s, 'shen_qingshuang') ? '替沈清霜拂去肩上松针，动身下山' : '拱手退离松林',
         next: returnHubFor,
       },
     ],
