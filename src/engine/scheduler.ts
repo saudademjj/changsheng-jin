@@ -415,6 +415,9 @@ export function applyEffect(
       const prevAff = comp.affection;
       const breakingNow =
         upd.setStance === 'estranged' || upd.setStance === 'rival';
+      const prior = state.companions[cid];
+      const wasHostile =
+        prior.met && (prior.stance === 'estranged' || prior.stance === 'rival');
       if (upd.affectionDelta) {
         comp.affection = Math.max(-100, Math.min(500, comp.affection + upd.affectionDelta));
         // 已辞世（或本步刚刚辞世 / 决裂）的故人绝不推送“对你心生亲近”等活人好感提示
@@ -430,7 +433,16 @@ export function applyEffect(
               notices.push(`${def.name}对你多了几分信任`);
             }
           } else if (upd.affectionDelta <= -8) {
-            notices.push(`${def.name}与你心生芥蒂`);
+            // 裂痕只在当回说破；早已反目的，说的是旧怨，不再是初生的芥蒂
+            notices.push(
+              upd.setStance === 'estranged' && prior.stance !== 'estranged'
+                ? `你与${def.name}就此决裂`
+                : wasHostile
+                ? `${def.name}对你旧怨更深`
+                : upd.setStance === 'rival'
+                ? `${def.name}自此与你道途相左`
+                : `${def.name}与你心生芥蒂`
+            );
           }
           if (upd.affectionDelta > 0 && !breakingNow) {
             affNoticeCandidates.push({ cid, prevAff });

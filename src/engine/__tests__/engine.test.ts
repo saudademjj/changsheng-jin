@@ -3788,7 +3788,7 @@ describe('《长生烬》完整六幕核心引擎、限制机制与多结局验�
       CONTENT_REGISTRY.scenes.act4_opening.paragraphs,
       { ...base, act: 'act4', realm: 'golden_core_early', flags: { golden_core_method: 'blood_demon' } }
     ).join('\n');
-    expect(act4DemonOpen).toContain('玄渊煞雷金丹');
+    expect(act4DemonOpen).toContain('玄渊霸丹');
     expect(act4DemonOpen).not.toContain('无瑕金丹');
 
     const hostileSect1 = resolveParagraphs(

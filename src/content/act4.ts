@@ -319,7 +319,7 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
             : s.flags.core_grade === 'vein_core'
             ? '地脉金丹'
             : s.flags.core_grade === 'blood_demon' || s.flags.golden_core_method === 'blood_demon'
-            ? '玄渊煞雷金丹'
+            ? '玄渊霸丹'
             : s.flags.core_grade === 'bare_injured' ||
               s.flags.core_grade === 'bare_force_injured' ||
               s.flags.golden_core_method === 'bare_force_injured'
@@ -1586,7 +1586,9 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
         label: '以金丹威压震服守窟老人，强夺坛上星枢遗藏与暗驿账库，唯我独尊',
         subtext: (s) =>
           s.companions.shen_qingshuang.met
-            ? '以铁血霸道独揽全部遗产，此举必令正气大损，并与沈清霜彻底决裂。'
+            ? s.companions.shen_qingshuang.stance === 'estranged'
+              ? '以铁血霸道独揽全部遗产，此举必令正气大损，与沈清霜的仇怨也将更深。'
+              : '以铁血霸道独揽全部遗产，此举必令正气大损，并与沈清霜彻底决裂。'
             : '不愿被四代旧规捆住手脚，以铁血霸道独揽全部遗产。',
         insightTags: (s) => [
           '得命格【玄渊霸主】',
@@ -2129,7 +2131,10 @@ export const ACT4_SCENES: Record<string, SceneDefinition> = {
       {
         id: 'war2_warlord_seize',
         label: '趁正道与商行拼得油尽灯枯，以铁腕横扫赤阳谷，强吞两座灵矿与密库卷册',
-        subtext: '不站任何一方，只做最冷酷的金丹霸主，但会彻底断绝与百宝斋的信任。',
+        subtext: (s) =>
+          isXieHostile(s)
+            ? '不站任何一方，只做最冷酷的金丹霸主，与谢无咎的旧怨也将更深一层。'
+            : '不站任何一方，只做最冷酷的金丹霸主，但会彻底断绝与百宝斋的信任。',
         insightTags: ['得命格【玄渊霸主】', '得【长明三千年星账总录】', '360 灵石与巨额修为'],
         effect: (s) => ({
           might: 22,

@@ -150,6 +150,51 @@ function xieBrotherLine(
   }
 }
 
+/** 苍溟成了道侣之后的归宿：塑了真身与仍在断玉里，各有各的写法 */
+function cangMingPartnerLine(
+  s: GameState,
+  context:
+    | 'sky_broken'
+    | 'sky_broken_solo'
+    | 'mortal_era'
+    | 'gilded'
+    | 'demonic'
+    | 'hidden'
+    | 'ascended'
+): string {
+  const reborn = s.tags.includes('cangming_reborn');
+  switch (context) {
+    case 'sky_broken':
+      return reborn
+        ? '重塑真身的苍溟迎着破云归来的三千年前老友大笑三声，先结结实实挨肩锤了一拳，旋即一把将你拉到身前：“都看清楚了，这是本座的道侣。”那夜十坛烈酒见了底，他醉得剑都握不稳，却始终没松开你的手。'
+        : '归航星辉照落之际，焦黑断玉里三千年前的老友回音终至。苍溟畅快大笑，青辉绕着星桥走了一遭，又落回你掌心：“见过便好。本座如今的归处，在这儿。”';
+    case 'sky_broken_solo':
+      return reborn
+        ? '重塑真身的苍溟收到你寄回的沧溟星图，看了一夜，也骂了一夜。天没亮，他便提剑登上头一批星舟。有人问他去星海做什么，他头也没回：“我道侣在那头。”'
+        : '归航星辉照落之际，焦黑断玉里三千年前的老友回音终至。苍溟畅快大笑，青辉绕着星路走了一遭，又落回你掌心：“旧友见过了。余下的路，本座陪你走。”';
+    case 'mortal_era':
+      return reborn
+        ? '见九州灵潮重涌、山河复青，苍溟嘴上嫌竹舍窄小，却在檐下钉了副剑架，把他的剑和你的剑并排挂上。他说三千年都等得，寻老友喝酒的事不急，等你哪日想出门了，再一道坐星舟去。'
+        : '见九州灵潮重涌、山河复青，断玉在你枕边亮了一整夜。苍溟说三千年都等得，寻老友喝酒的事不急，先陪你把这人间四季看够。';
+    case 'gilded':
+      return reborn
+        ? '苍溟嫌星港吵闹，却在总楼顶层占了一间屋。每逢商槎远航，他便提剑护送一程，回来时总往你案头搁一样星海彼岸的小玩意。问他怎么又回来了，他哼一声：“你在这儿，我还能去哪儿。”'
+        : '焦黑断玉仍贴身收在你袖中。两界往来的剑修都想求见那位古剑尊，他一概不理，只在夜深人静时陪你说话，一说便是半宿。';
+    case 'demonic':
+      return reborn
+        ? '苍溟把古剑插在玄渊殿前的石阶上，剑脊低鸣不止。“我应过与你并肩，可没应过陪你守着一扇门称王。”他盯着你看了很久，声音低了下去，“剑留给你。哪天坐腻了那把椅子，拿它来星海寻我。”此后那柄剑一直立在殿前，你日日经过，始终没有拔。'
+        : '断玉里的青光亮了一整夜。“本座等了三千年，不是为了看你守着一扇门称王。”苍溟的声音哑得厉害。此后断玉一直压在你枕下，再没有亮过，也始终没有凉透。';
+    case 'hidden':
+      return reborn
+        ? '重塑真身的苍溟嘴上笑你胸无大志，人却先一步占了南岭最好的那间竹屋。夜里对饮，醉了便比剑，比到天明也没分出输赢。'
+        : '焦黑断玉挂在南岭竹屋的窗边。苍溟嫌山中日子太静，却夜夜陪你说话到灯尽。有一回你问他悔不悔，他沉默半晌，只让你把灯芯再挑亮些。';
+    default:
+      return reborn
+        ? '重塑真身的苍溟送你到星门前，替你把剑上最后一点尘拂净。“三千年前我在这儿送过一回人，发过誓，再不送第二回。”他咬着牙笑了一声，“你先走。等灵潮一转，本座头一个登门。”'
+        : '焦黑断玉随你一同穿过古天门星雾。抵达沧溟星海那一瞬，玉中的苍溟长笑出声，笑罢却静了许久，才低低说了一句：“这一回，总算没有被留在后头。”';
+  }
+}
+
 function buildCompanionAftermath(
   s: GameState,
   context:
@@ -177,12 +222,20 @@ function buildCompanionAftermath(
       );
     } else if (context === 'sky_broken' && isBonded(s, 'shen_qingshuang')) {
       notes.push(
-        alreadyLeftSect
+        isDaoPartner(s, 'shen_qingshuang')
+          ? '沈清霜与你并肩立于星桥之下，迎回青云剑宗三千年前远航的前辈祖师。师门三千年牵挂一朝得偿，她收剑回鞘，回身握住你的手：“往后这柄剑，只陪你看山看海。”'
+          : alreadyLeftSect
           ? '沈清霜与你并肩立于星桥之下，迎回青云剑宗三千年前远航的前辈祖师，她剑匣里那半张飞升碑拓片终于画上圆满句点。'
           : '沈清霜执霜剑立于你身侧，亲眼迎回青云历代飞升先贤，师门三千年牵挂一朝得偿。'
       );
     } else if (context === 'sky_broken_solo' && isBonded(s, 'shen_qingshuang')) {
-      notes.push('沈清霜读罢你寄回九州的完好星海来信，眉梢染霜化笑，于青云山巅立下“问星剑阁”，静待后辈与她一同踏上星途重逢。');
+      notes.push(
+        isDaoPartner(s, 'shen_qingshuang')
+          ? `沈清霜把你寄回的星海来信读了许多遍，叠好收进剑匣。她在${
+              alreadyLeftSect ? '松崖' : '青云山巅'
+            }立下“问星剑阁”，却只当了三日阁主，便提剑登上了去往星海的头一批星舟。`
+          : '沈清霜读罢你寄回九州的完好星海来信，眉梢染霜化笑，于青云山巅立下“问星剑阁”，静待后辈与她一同踏上星途重逢。'
+      );
     } else if (context === 'mortal_era') {
       if (isDaoPartner(s, 'shen_qingshuang')) {
         notes.push(
@@ -221,7 +274,11 @@ function buildCompanionAftermath(
         '沈清霜辞了旧日剑坛，与你同隐南岭。清晨她在溪边练剑，你在檐下温茶。偶有年轻剑客误闯山门，总被她用一根枯枝客客气气地送下山去。'
       );
     } else if (context === 'ascended' && isFriendly(s, 'shen_qingshuang')) {
-      notes.push('沈清霜仰望你踏入云海星门的背影，珍藏起你穿过天风飘落的半页星灰残笺，立誓他日化神亦赴沧溟星海寻你再论剑锋。');
+      notes.push(
+        isDaoPartner(s, 'shen_qingshuang')
+          ? '沈清霜送你到星门前，把那枚霜梅剑坠重新系紧在你腰间，只说了两个字：“等我。”此后她闭关叩问化神，门前霜梅开了又谢，人人都知道她在等下一回星潮。'
+          : '沈清霜仰望你踏入云海星门的背影，珍藏起你穿过天风飘落的半页星灰残笺，立誓他日化神亦赴沧溟星海寻你再论剑锋。'
+      );
     } else if (context === 'hidden' && isFriendly(s, 'shen_qingshuang')) {
       notes.push(
         '沈清霜在南岭客栈墙头瞥见一道熟悉的青云剑痕，会心一笑，留下半壶寒梅酒便飘然御剑而去。'
@@ -290,7 +347,11 @@ function buildCompanionAftermath(
         );
       }
     } else if (context === 'ascended' && isFriendly(s, 'xie_wujiu')) {
-      notes.push('谢无咎把你托天风寄回的星灰残笺细心裱进百宝总阁，笑道只要灵潮一复，他定攒足星港家底去沧溟找你对账。');
+      notes.push(
+        xiePartner
+          ? '谢无咎把你托天风寄回的星灰残笺一片片裱进百宝总阁，从此不许旁人碰那面墙。他把商盟盈余尽数押进远航星舟，逢人问起几时能回本，只笑：“见着人，就回本了。”'
+          : '谢无咎把你托天风寄回的星灰残笺细心裱进百宝总阁，笑道只要灵潮一复，他定攒足星港家底去沧溟找你对账。'
+      );
     } else if (context === 'hidden' && isFriendly(s, 'xie_wujiu')) {
       notes.push(
         '谢无咎合上各地分号递来的寻人回帖，摇扇笑道“这手自在抽身的账算得漂亮”，此后每逢佳节总托商队往南岭捎去上好春茶。'
@@ -344,7 +405,11 @@ function buildCompanionAftermath(
             : '青囊证道的苏知微将《青囊医典》与新灵潮养息之法传遍九州，使无数寻常百姓亦得延年益寿、百病消弭。'
         );
       } else if (context === 'gilded') {
-        notes.push('苏知微在两界星港畔建起“杏林仁医堂”，凭医道长生之术救治往来星海的商旅修士，声望冠绝两界。');
+        notes.push(
+          suPartner
+            ? '苏知微在两界星港畔建起“杏林仁医堂”，凭医道长生之术救治往来星海的商旅修士。医堂后院留着一间静室，案上永远温着两只茶杯，其中一只是你的。'
+            : '苏知微在两界星港畔建起“杏林仁医堂”，凭医道长生之术救治往来星海的商旅修士，声望冠绝两界。'
+        );
       } else if (context === 'hidden') {
         notes.push(
           suPartner
@@ -352,9 +417,24 @@ function buildCompanionAftermath(
             : '青囊证道的苏知微仍守青州杏林，偶有收到你自南岭捎来的奇草标本，总笑着回寄两包新焙秋桂茶。'
         );
       } else if (context === 'demonic') {
-        notes.push('苏知微叹息你终究择了霸道独尊，仍凭医道长生守着青州杏林药火，默默护佑一方安宁。');
+        notes.push(
+          suPartner
+            ? '青囊证道的苏知微没有劝你。她把那只结发的桂花锦囊轻轻放回你手里，独自回了青州，临行只留下一句：“哪天累了，药庐的门没闩。”'
+            : '苏知微叹息你终究择了霸道独尊，仍凭医道长生守着青州杏林药火，默默护佑一方安宁。'
+        );
+      } else if (context === 'sky_broken_solo') {
+        // 归航星路此时已经点亮，不必再盼它重通
+        notes.push(
+          suPartner
+            ? '青囊证道的苏知微收到你寄回的星书，把药庐交给阿芸一脉，背起药篓登上头一批星舟。旁人问她去星海做什么，她笑道：“有个人受了伤总不肯说，我得去替他把把脉。”'
+            : '青囊证道的苏知微在杏林窗前读罢你寄回的星书，托星舟捎去两包新焙秋桂茶，附笺只写了一句：“路既通了，得空便回来坐坐。”'
+        );
       } else {
-        notes.push('青囊证道的苏知微望见你远渡星海的流光，于杏林窗前长留一盏暖灯，笃信他日双向星路重通必有重逢之期。');
+        notes.push(
+          suPartner
+            ? '青囊证道的苏知微送你到星门之前，替你理好衣襟，只说了一句“早些写信”。此后杏林窗前长留一盏暖灯，她信自己等得到双向星路重通的那一日。'
+            : '青囊证道的苏知微望见你远渡星海的流光，于杏林窗前长留一盏暖灯，笃信他日双向星路重通必有重逢之期。'
+        );
       }
     } else if (context === 'mortal_era') {
       if (suPartner && suAlive) {
@@ -375,7 +455,11 @@ function buildCompanionAftermath(
     } else if (suAlive && context === 'demonic') {
       notes.push('青州药庐的灯还亮着。白发苏知微听说九州尽归你铁腕统御，轻叹一声，照旧替城外百姓煎药施诊。');
     } else if (!suAlive && context === 'demonic') {
-      notes.push(`青州老杏树下，${ayunKeeper}扫净石碑落叶，安静守着祖师留下的药庐灯火。`);
+      notes.push(
+        `青州老杏树下，${ayunKeeper}扫净石碑落叶，安静守着祖师留下的药庐灯火。${
+          suPartner ? '那只结发的桂花锦囊你仍贴身收着，却许多年没有再回去过。' : ''
+        }`
+      );
     } else if (suAlive && context === 'ascended') {
       notes.push('青州城外白发苏知微望见天际温柔星辉，在药炉旁沏了一盏桂花茶，祝你于星海彼岸一路顺风。');
     } else if (suAlive && context === 'hidden') {
@@ -390,12 +474,19 @@ function buildCompanionAftermath(
       );
     } else if (suAlive) {
       notes.push('青州城外白发苏知微听闻天门重迎归人、灵潮复苏，在药炉旁松了口气，往茶碗里多添了两勺桂花糖。');
+    } else if (suPartner) {
+      notes.push(
+        context === 'hidden'
+          ? `每逢秋桂盛放，你总回青州老杏树下住上几日，替故去道侣拂去碑前落花。${ayunKeeper}守着的药庐灯火，隔着窗纸一直亮到天明。`
+          : `启程之前，你回过一趟青州老杏树下，在故去道侣碑前温了一盏桂花茶。药庐由${ayunKeeper}世代续燃灯火，每逢秋桂盛放，碑前落花总有人替你拂去。`
+      );
     } else {
       notes.push(`青州杏林药庐由${ayunKeeper}世代续燃三百年灯火，每逢秋桂盛放，总有游人替那位温润凡医拂去碑前落花。`);
     }
   }
 
   if (s.companions.cang_ming.met) {
+    const cmPartnerLine = isDaoPartner(s, 'cang_ming') ? cangMingPartnerLine(s, context) : null;
     if (isCangMingSealed(s)) {
       notes.push('那枚被你亲手深封的焦黑断玉彻底归寂，沉入荒泽深泥，再无一声剑鸣。');
     } else if (s.companions.cang_ming.stance === 'estranged') {
@@ -404,6 +495,9 @@ function buildCompanionAftermath(
       notes.push('重塑真身的苍溟冷冷望了古天门一眼，独自提剑北去，此生再未相见。');
     } else if (s.companions.cang_ming.stance === 'rival') {
       notes.push('焦黑断玉中只余一声冷哼，昔年古剑识再未通声半字。');
+    } else if (cmPartnerLine) {
+      // 唯有断玉一人同行时，他与老友重逢那段已写在终局正文里
+      if (!options?.skipJadeCangMingNote) notes.push(cmPartnerLine);
     } else if (context === 'demonic' && s.tags.includes('cangming_reborn')) {
       notes.push('苍溟提剑立在云海边，偏头丢下一句“星海那么大，偏守着一亩三分地称王”，转身大笑着御剑远游。');
     } else if (context === 'demonic') {
@@ -423,11 +517,7 @@ function buildCompanionAftermath(
     } else if (context === 'ascended') {
       notes.push('焦黑断玉随你一同穿过古天门星雾，抵达沧溟星海那一瞬，玉中三千年老剑尊发出畅快至极的长笑。');
     } else if (context === 'hidden' && s.tags.includes('cangming_reborn')) {
-      notes.push(
-        isDaoPartner(s, 'cang_ming')
-          ? '重塑真身的苍溟嘴上笑你胸无大志，人却先一步占了南岭最好的那间竹屋。夜里对饮，醉了便比剑，比到天明也没分出输赢。'
-          : '重塑真身的苍溟笑你这手逍遥避世倒也痛快，闲来常溜到南岭茶摊蹭你的陈酿，一醉便是三日。'
-      );
+      notes.push('重塑真身的苍溟笑你这手逍遥避世倒也痛快，闲来常溜到南岭茶摊蹭你的陈酿，一醉便是三日。');
     } else if (s.tags.includes('cangming_reborn')) {
       notes.push('苍溟拎着旧剑云游九州与星港之间，替年轻剑修指点剑道，逢人便夸你们并肩闯荡的几百年佳话。');
     } else if (isFriendly(s, 'cang_ming')) {
@@ -717,7 +807,11 @@ export const ENDINGS: Record<string, EndingDefinition> = {
           : `${span}慢修问道，你凭手中实证与古阵星标点亮了沉睡三千载的归航古阵。`;
       const dhLine = daoHeartClosingLine(s, 'sky_broken');
       const thirdPara = jadeBondedOnly
-        ? `银白星桥稳稳架过域外罡风。你摊开掌心，焦黑断玉化作一缕清越青虹迎向破云而来的三千年前老友剑光，笑声震动云海。盛典过后，你辞去盟主虚名，独步走下天柱峰，准备稍作整顿便启程游历浩瀚沧溟星海。${dhLine}`
+        ? `银白星桥稳稳架过域外罡风。你摊开掌心，焦黑断玉化作一缕清越青虹迎向破云而来的三千年前老友剑光，笑声震动云海。盛典过后，${
+            isDaoPartner(s, 'cang_ming')
+              ? '那缕青虹绕过几位老友，又落回你掌心。你辞去盟主虚名，揣着这枚温热的断玉走下天柱峰，准备稍作整顿，便带他去看遍浩瀚沧溟星海。'
+              : '你辞去盟主虚名，独步走下天柱峰，准备稍作整顿便启程游历浩瀚沧溟星海。'
+          }${dhLine}`
         : `银白星桥稳稳架过域外罡风，万丈白玉古天门发出清越钟鸣！数道跨越三千年光阴的剑虹自浩瀚沧溟星海破云归来——「长明三千年，天门终有归人」！盛典过后，你辞去盟主虚名，与${
             physicalBonded.length > 0 ? formatNames(physicalBonded) : partnerText
           }并肩立于星桥入口，既可随时归来青州喝茶，亦可携手共游无垠星海。${dhLine}`;

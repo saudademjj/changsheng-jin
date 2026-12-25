@@ -93,6 +93,11 @@ function isXieHostile(state: GameState): boolean {
   return st === 'estranged' || st === 'rival';
 }
 
+/** 苏知微已相识且尚在人世，才谈得上听闻此事而寒心 */
+function canChillSu(state: GameState): boolean {
+  return state.companions.su_zhiwei.met && isSuZhiweiAlive(state);
+}
+
 function isCangMingHostile(state: GameState): boolean {
   const c = state.companions.cang_ming;
   return c.stance === 'estranged' || c.stance === 'rival' || c.affection < 10;
@@ -2219,11 +2224,15 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
       {
         id: 'chamber2_ruthless_cut',
         label: '趁账堂大乱直接接管周恪的黑矿契与囤积救命药，独吞青州药荒暴利',
-        subtext: '冷酷务实的枭雄手腕，趁乱掠夺必遭金丹余劲震伤（须调息两月），且必与谢无咎彻底反目、令苏知微寒心。',
+        subtext: (s) => {
+          const xieCost = isXieHostile(s) ? '与谢无咎的旧怨必将更深' : '必与谢无咎彻底反目';
+          const suCost = canChillSu(s) ? '、令苏知微寒心' : '';
+          return `冷酷务实的枭雄手腕，趁乱掠夺必遭金丹余劲震伤（须调息两月），且${xieCost}${suCost}。`;
+        },
         insightTags: (s) => [
           s.relics.includes('golden_core_elixir') ? '凝丹丸易石共六百八十' : '得【九纹凝丹丸】+360灵石',
           '轻伤调息两月',
-          '谢无咎反目 · 苏知微寒心',
+          `${isXieHostile(s) ? '谢无咎旧怨更深' : '谢无咎反目'}${canChillSu(s) ? ' · 苏知微寒心' : ''}`,
         ],
         effect: (s): ChoiceEffect => {
           const hadElixir = s.relics.includes('golden_core_elixir');
@@ -2241,6 +2250,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
               act3_solo_looted_chamber: true,
               chamber2_elixir_converted: hadElixir,
               chamber2_ruthless_met_xie_before: metXieBefore,
+              chamber2_xie_already_hostile: metXieBefore && isXieHostile(s),
               // 结算后契约已断，趁此时记下这一回断的是道侣之契
               chamber2_broke_xie_bond: isActiveDaoPartner(s, 'xie_wujiu'),
             },
@@ -2254,7 +2264,7 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
                 chronicle:
                   '百宝内变大乱之际你竟接管叛徒周恪的囤药黑契、踩着青州散修血汗发横财，玄铁折扇自此彻底对你合拢。',
               },
-              ...(s.companions.su_zhiwei.met && isSuZhiweiAlive(s)
+              ...(canChillSu(s)
                 ? {
                     su_zhiwei: {
                       affectionDelta: -15,
@@ -2281,7 +2291,10 @@ export const ACT3_SCENES: Record<string, SceneDefinition> = {
               : '袖中丹匣与灵石沉甸甸的。先把自己推上金丹高位，才配谈什么是非慈悲。',
         ],
         outcomeContinueLabel: '满载横财遁走 · 返回青州',
-        bridgeNote: '你趁百宝内变发了一笔冷血药荒财，令谢无咎彻底反目，青州民间亦骂声四起。',
+        bridgeNote: (s) =>
+          s.flags.chamber2_xie_already_hostile
+            ? '你趁百宝内变发了一笔冷血药荒财，谢无咎的旧怨又添一笔，青州民间亦骂声四起。'
+            : '你趁百宝内变发了一笔冷血药荒财，令谢无咎彻底反目，青州民间亦骂声四起。',
         next: 'act3_hub',
       },
     ],

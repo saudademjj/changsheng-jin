@@ -724,7 +724,11 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
           righteous: 10,
           addTags: ['sword_intent_seed'],
           setRealm: nextQiRealm(s),
-          setFlags: { sword_arc_step1: true, shen_trusted_ally: true },
+          setFlags: {
+            sword_arc_step1: true,
+            shen_trusted_ally: true,
+            sword1_already_peak: s.realm === 'qi_peak',
+          },
           companionUpdates: {
             shen_qingshuang: {
               meet: true,
@@ -748,7 +752,12 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
               ? '你将初入炼气时瞥见的九霄星芒落灰与暗市残烬丹上的灰白微尘和盘托出。沈清霜听罢指节微紧，霜剑归鞘，发出一声清越寒鸣：“……原来不止青云宗。难怪保守长老宁可封禁后山古碑，也不肯让年轻弟子追问飞升旧事。”'
               : '你将初入炼气时瞥见的九霄星芒落灰与青岚坊市诸多劣丹怪闻和盘托出。沈清霜听罢指节微紧，霜剑归鞘，发出一声清越寒鸣：“……原来不止青云宗。难怪保守长老宁可封禁后山古碑，也不肯让年轻弟子追问飞升旧事。”';
           },
-          '松影落在她肩头。她声线放缓：“执法堂耳目太多，眼下不可妄动。待风声松懈，再择一个月晦之夜，我们在后山飞升崖外会合。”临别她顺手点拨了两处运剑滞涩。你气海豁然一通，境界顺势再进一层。',
+          (s) =>
+            `松影落在她肩头。她声线放缓：“执法堂耳目太多，眼下不可妄动。待风声松懈，再择一个月晦之夜，我们在后山飞升崖外会合。”临别她顺手点拨了两处运剑滞涩。${
+              s.flags.sword1_already_peak
+                ? '你一身圆满真元流转无碍，剑势又利落了几分。'
+                : '你气海豁然一通，境界顺势再进一层。'
+            }`,
         ],
         outcomeContinueLabel: '辞别寒松林 · 静候月晦之约',
         bridgeNote: '与沈清霜在寒松林定下月晦夜探飞升碑之约后，山中巡逻明显比往日森严。',
@@ -764,7 +773,11 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
           mind: 6,
           righteous: -8,
           setRealm: nextQiRealm(s),
-          setFlags: { sword_arc_step1: true, shen_rival_tension: true },
+          setFlags: {
+            sword_arc_step1: true,
+            shen_rival_tension: true,
+            sword1_already_peak: s.realm === 'qi_peak',
+          },
           companionUpdates: {
             shen_qingshuang: {
               meet: true,
@@ -779,7 +792,12 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
         }),
         outcome: [
           '“正道首座倒挺会审人。”你迎着她的霜寒剑意半步不退，冷笑反击，“若青云宗当真清白，又何必把失踪弟子的名字从宗祠抹个干净？”',
-          '枯枝应声而断。沈清霜眸冷如冰，终未拔剑：“各凭本事。若叫我发现你勾结暗市祸乱同门，下回落的就不是松枝了。”你转身下山，胸中激荡的锋芒竟顺势冲破一重炼气瓶颈。一剑抵一境。',
+          (s) =>
+            `枯枝应声而断。沈清霜眸冷如冰，终未拔剑：“各凭本事。若叫我发现你勾结暗市祸乱同门，下回落的就不是松枝了。”你转身下山，胸中激荡的锋芒${
+              s.flags.sword1_already_peak
+                ? '久久未平，把一身圆满真元又磨利了几分。'
+                : '竟顺势冲破一重炼气瓶颈。一剑抵一境。'
+            }`,
         ],
         outcomeContinueLabel: '拂袖离林 · 暗自摸查后山',
         bridgeNote: '寒松林与沈清霜不欢而散，你已打定主意独自在月晦之夜摸上后山禁地。',

@@ -10,6 +10,7 @@ import { getAgeYears, toChineseYearNumber } from '../engine/time';
 import {
   getInvestigationProgress,
   getOvermatchProfile,
+  hasCherishedTies,
   hasDeepBond,
   isActiveDaoPartner,
   isDaoPartner,
@@ -225,6 +226,40 @@ function companionDisplayName(id: CompanionId): string {
 
 function formatNameList(names: string[]): string {
   return names.join('、');
+}
+
+/** 已能亲身同行的道侣；仍在断玉里的苍溟、留守青州的苏知微不算 */
+function getPhysicalPartner(state: GameState): CompanionId | undefined {
+  return getPhysicalLoyalAllies(state).find((id) => isActiveDaoPartner(state, id));
+}
+
+/** 带上道侣名分的故人名单；道侣排在最后，免得「道侣某某、某某」读成有两位道侣 */
+function titledNames(state: GameState, ids: CompanionId[]): string {
+  return formatNameList(
+    [...ids]
+      .sort(
+        (a, b) =>
+          Number(isActiveDaoPartner(state, a)) - Number(isActiveDaoPartner(state, b))
+      )
+      .map((id) =>
+        isActiveDaoPartner(state, id)
+          ? `道侣${companionDisplayName(id)}`
+          : companionDisplayName(id)
+      )
+  );
+}
+
+/** 雪夜了断旧怨之后，草庐里还有谁在等 */
+function snowNightHearth(state: GameState): string {
+  const partner = getPhysicalPartner(state);
+  if (partner) return `草庐窗上还亮着灯，${companionDisplayName(partner)}正立在门边等你。`;
+  const allies = getPhysicalLoyalAllies(state);
+  if (allies.length > 0) {
+    return `草庐窗上还亮着灯，${formatNameList(allies.map(companionDisplayName))}还在炉边等你回去。`;
+  }
+  if (hasJadeLoyalCangMing(state)) return '草庐窗上还亮着灯，案头断玉的青光也还没有熄。';
+  if (isSuWarm(state)) return '草庐窗上还亮着灯，案头那包秋桂的香气，隔着风雪也闻得见。';
+  return '草庐窗上还亮着灯。';
 }
 
 /** 无宝硬渡化神的起手稳度：选项提示与实际结算共用一处 */
@@ -1179,30 +1214,53 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
           const planLine = s.truthClues.includes('clue_gate_weakness')
             ? '来日星门若开，东侧三座归航古阵的星标我替你稳住。'
             : '来日星门若开，护持登门剑路的第一阵我替你守住。';
+          if (isActiveDaoPartner(s, 'shen_qingshuang')) {
+            return `戌时刚过，沈清霜踏雪归来，没有叩门。她解下佩剑搁在炉边，挨着你坐下，指尖还带着雪意，在你腰间那枚霜梅剑坠上停了一停。漫长春秋未曾在她眉眼留下多少衰老，昔日青云首座的孤峭，也只在望向你时才化开。她${teaAct}，轻声道：“${originLine}，我们走了${journeySpanNian(s)}。${planLine}守完了，一起回来。”`;
+          }
           return `戌时刚过，门外传来轻缓叩门声。沈清霜拍去肩头新雪走进来，解下佩剑搁在炉边。漫长春秋未曾在她眉眼留下多少衰老，昔日青云首座的孤峭已化作沉静笃定。她${teaAct}，轻声道：“${originLine}，我们走了${journeySpanNian(s)}。${planLine}”`;
         },
       },
       {
         when: (s) => isLoyalCompanion(s, 'xie_wujiu'),
-        text: (s) =>
-          s.flags.xie_new_order_founded
-            ? '风雪里响起熟悉的折扇轻敲木柱声。谢无咎按前日约好的时辰推门入内，手里拎着两坛封泥斑驳的老酒，往炭炉旁一坐，眉眼罕见地透出几分豪情：“九州商盟公仓和灵脉契我都压上去了，”他替你满上一碗，“我哥留下的那半幅星港草图，这一回，我陪你亲手把它修成九州第一座通往星海的明港。他当年从东海走的，总不能叫他再绕那么远的路回来。”'
+        text: (s) => {
+          const partner = isActiveDaoPartner(s, 'xie_wujiu');
+          const lead = partner
+            ? '院门轻响，谢无咎披着一身寒气回来了，手里拎着两坛封泥斑驳的老酒。他挨着你在炭炉旁坐下，先把你的手拢进自己袖中捂着，眉眼罕见地透出几分豪情：'
+            : '风雪里响起熟悉的折扇轻敲木柱声。谢无咎按前日约好的时辰推门入内，手里拎着两坛封泥斑驳的老酒，往炭炉旁一坐，眉眼罕见地透出几分豪情：';
+          const pour = partner ? '他腾出一只手替你满上一碗' : '他替你满上一碗';
+          const plan = s.flags.xie_new_order_founded
+            ? '我哥留下的那半幅星港草图，这一回，我陪你亲手把它修成九州第一座通往星海的明港。他当年从东海走的，总不能叫他再绕那么远的路回来。'
             : s.truthClues.includes('clue_tianji_portal')
-            ? '风雪里响起熟悉的折扇轻敲木柱声。谢无咎按前日约好的时辰推门入内，手里拎着两坛封泥斑驳的老酒，往炭炉旁一坐，眉眼罕见地透出几分豪情：“九州商盟公仓和灵脉契我都压上去了，”他替你满上一碗，“我哥拼死护下的只有半张星图残角，剩下那半张，这一回我陪你一道补全。天门若真开了，我头一件事，便是打听他的下落。”'
-            : '风雪里响起熟悉的折扇轻敲木柱声。谢无咎按前日约好的时辰推门入内，手里拎着两坛封泥斑驳的老酒，往炭炉旁一坐，眉眼罕见地透出几分豪情：“九州商盟公仓和灵脉契我都压上去了，”他替你满上一碗，“三千年都没通开的两界商路，这一回，我陪你把这笔大账算明白。”',
+            ? '我哥拼死护下的只有半张星图残角，剩下那半张，这一回我陪你一道补全。天门若真开了，我头一件事，便是打听他的下落。'
+            : '三千年都没通开的两界商路，这一回，我陪你把这笔大账算明白。';
+          const tail = partner ? '他顿了顿，又低声添了一句：“有你在，赔光了也不算亏。”' : '';
+          return `${lead}“九州商盟公仓和灵脉契我都压上去了，”${pour}，“${plan}”${tail}`;
+        },
       },
       {
         when: (s) => isLoyalCompanion(s, 'cang_ming') && isCangMingReborn(s),
-        text: (s) =>
-          `屋檐下，重塑真身的苍溟伸出手指接住一片带星辉的新雪，看着雪花在温热掌心融成水珠，忽地低笑出声。“三千年没觉得${s.seasonIndex === 3 ? '冬天' : '风雪'}这么清爽过了，”他转身坐到火盆对面，眸子里燃着淬火般的剑芒，“长明元年那夜，我送八位师兄弟远赴沧溟星海时说过会守着归航灯。来日并肩上去，也算对得起这具新骨头。”`,
+        text: (s) => {
+          const lead = `屋檐下，重塑真身的苍溟伸出手指接住一片带星辉的新雪，看着雪花在温热掌心融成水珠，忽地低笑出声。“三千年没觉得${s.seasonIndex === 3 ? '冬天' : '风雪'}这么清爽过了，”`;
+          return isActiveDaoPartner(s, 'cang_ming')
+            ? `${lead}他转身进屋，把你膝侧那柄剑往旁边一挪，径直挨着你坐下，“长明元年那夜，我送八位师兄弟远赴沧溟星海时，说过会守着归航灯。如今要守的，不止是一盏灯了。来日并肩上去，你走在前头也好，走在后头也好，别叫我一回头寻不见人。”`
+            : `${lead}他转身坐到火盆对面，眸子里燃着淬火般的剑芒，“长明元年那夜，我送八位师兄弟远赴沧溟星海时说过会守着归航灯。来日并肩上去，也算对得起这具新骨头。”`;
+        },
       },
       {
         when: (s) => isLoyalCompanion(s, 'cang_ming') && !isCangMingReborn(s),
-        text: '焦黑断玉静静躺在油灯旁，温润青光把你的影子拉得很长。苍溟难得没再毒舌嗤笑，只沉声道：“一路从炼气看你走到元婴，你比当年的我更沉得住气。来日天门洞开，放开手去点亮归航古阵——三千年前的老朋友们，可都在星海那头等着呢。”',
+        text: (s) =>
+          `焦黑断玉静静躺在油灯旁，温润青光把你的影子拉得很长。苍溟难得没再毒舌嗤笑，只沉声道：“一路从炼气看你走到元婴，你比当年的我更沉得住气。来日天门洞开，放开手去点亮归航古阵——三千年前的老朋友们，可都在星海那头等着呢。”${
+            isActiveDaoPartner(s, 'cang_ming')
+              ? '隔了片刻，青光悄悄绕上你的指节，那道嗓音又低了几分：“欠你的并肩同行，本座也还记着。”'
+              : ''
+          }`,
       },
       {
         when: (s) => isSuImmortal(s),
-        text: '炭炉另一侧，青囊证道的苏知微正替众人续上新焙的秋桂热茶。清雅药香驱散了雪夜寒意，她笑吟吟望向你：“当年青州城外送你半包干桂花时，从没想过有一日真能陪你走到天门星海之下。来日无论重燃归航古阵还是唤醒九州灵潮，我都在你身旁。”',
+        text: (s) =>
+          isActiveDaoPartner(s, 'su_zhiwei')
+            ? '青囊证道的苏知微挨着你坐在炭炉边，替你续上一盏新焙的秋桂热茶。清雅药香驱散了雪夜寒意，她把手覆在你手背上，笑吟吟道：“当年青州城外送你半包干桂花时，从没想过有一日真能陪你走到天门星海之下。来日无论重燃归航古阵还是唤醒九州灵潮，我都在你身旁。结发那日便说好了的。”'
+            : '炭炉另一侧，青囊证道的苏知微正替众人续上新焙的秋桂热茶。清雅药香驱散了雪夜寒意，她笑吟吟望向你：“当年青州城外送你半包干桂花时，从没想过有一日真能陪你走到天门星海之下。来日无论重燃归航古阵还是唤醒九州灵潮，我都在你身旁。”',
       },
       {
         when: (s) => getPhysicalLoyalAllies(s).length >= 2,
@@ -1282,11 +1340,19 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
     choices: [
       {
         id: 'eve_vow_bonded',
-        label: (s) =>
-          getPhysicalLoyalAllies(s).length > 0
-            ? '举盏敬漫天星雪，与知己立誓共启归航古阵、同迎星海归人'
-            : '举盏敬漫天星雪，与玉中苍溟立誓来日点亮归航古阵了结三千年旧约',
-        subtext: '深化挚友羁绊，定下心许同行之誓，来日天门之前便不是孤身一人。',
+        label: (s) => {
+          const partner = getPhysicalPartner(s);
+          const others = getPhysicalLoyalAllies(s).length > 1;
+          if (partner) {
+            return `举盏敬漫天星雪，与道侣${companionDisplayName(partner)}${others ? '、诸位知己' : ''}立誓共启归航古阵、同迎星海归人`;
+          }
+          const jadePartner = hasJadeLoyalCangMing(s) && isActiveDaoPartner(s, 'cang_ming');
+          if (getPhysicalLoyalAllies(s).length > 0) {
+            return `举盏敬漫天星雪，与${jadePartner ? '玉中道侣苍溟、诸位' : ''}知己立誓共启归航古阵、同迎星海归人`;
+          }
+          return `举盏敬漫天星雪，与玉中${jadePartner ? '道侣' : ''}苍溟立誓来日点亮归航古阵了结三千年旧约`;
+        },
+        subtext: '深化同行羁绊，定下心许同行之誓，来日天门之前便不是孤身一人。',
         visible: (s) =>
           isLoyalCompanion(s, 'shen_qingshuang') ||
           isLoyalCompanion(s, 'xie_wujiu') ||
@@ -1321,7 +1387,11 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
             companionUpdates: updates,
             logSummary:
               physical.length > 0
-                ? '星夜前夕与生死挚友围炉长谈，立下共启两界星路、并肩同行之约。'
+                ? `星夜前夕与${
+                    getPhysicalPartner(s)
+                      ? titledNames(s, physical)
+                      : '生死挚友'
+                  }围炉长谈，立下共启两界星路、并肩同行之约。`
                 : '星夜前夕孤灯叩玉，与苍溟残识定下来日共燃归航古阵之约。',
           };
         },
@@ -1339,10 +1409,18 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
             getPhysicalLoyalAllies(s).length > 0
               ? `碗底磕在木案上，发出清脆一响。窗外星雪静静飘落，屋里炉火却烧得极旺。${journeySpanZai(s)}修仙路上的风雨与孤寂，都在这一夜化作彼此背脊相托的笃定。`
               : '碗底磕在木案上，发出清脆一响。窗外星雪静静飘落，识海里苍溟低笑一声：“算你这小辈有骨气。今夜歇足精神，来日莫给本座丢人。”',
-          (s) =>
-            getPhysicalLoyalAllies(s).length > 0
+          (s) => {
+            const partner = getPhysicalPartner(s);
+            if (partner) {
+              const name = companionDisplayName(partner);
+              return getPhysicalLoyalAllies(s).length > 1
+                ? `天色微明时，雪势渐歇。旁人各自整衣佩剑，约好化神雷劫过后于九霄星门正下会师。${name}没有走，只替你拂去肩头落雪，与你一道望着他们的背影没入晨光。`
+                : `天色微明时，雪势渐歇。${name}替你拂去肩头落雪，没有再说约期。化神雷劫过后，九霄星门之下，自有人与你同去。`;
+            }
+            return getPhysicalLoyalAllies(s).length > 0
               ? '天色微明时，雪势渐歇。你们各自整衣佩剑，约好化神雷劫过后于九霄星门正下会师。'
-              : '天色微明时，雪势渐歇。你将尚带余温的焦黑断玉贴身收妥，提剑推门，迎向九霄星河。',
+              : '天色微明时，雪势渐歇。你将尚带余温的焦黑断玉贴身收妥，提剑推门，迎向九霄星河。';
+          },
         ],
         outcomeContinueLabel: '拂雪起身，准备踏入化神',
         bridgeNote: '星夜同行之约已定，纵使九霄罡风浩荡，你也不再孤身一人。',
@@ -1423,7 +1501,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
                 physical[0] === 'shen_qingshuang' || physical[0] === 'su_zhiwei'
                   ? '微微颔首，端起刚沏好的热茶与你轻轻一碰'
                   : '搁下酒碗，端起刚沏好的热茶与你轻轻一碰';
-              return `${sealPart}，炉火对面的${companionDisplayName(physical[0])}听清你的志向后${gesture}。远航星海固然壮阔，可若能让脚下这片九州提前迎来新一轮丰沛灵潮、仙凡同乐安康，又何尝不是万古不朽之功！${foeTail}`;
+              return `${sealPart}，${getPhysicalPartner(s) ? '身侧' : '炉火对面'}的${companionDisplayName(physical[0])}听清你的志向后${gesture}。远航星海固然壮阔，可若能让脚下这片九州提前迎来新一轮丰沛灵潮、仙凡同乐安康，又何尝不是万古不朽之功！${foeTail}`;
             }
             if (hasJade) {
               return `${sealPart}，油灯旁的焦黑断玉轻鸣一声，苍溟在识海里低笑赞许。你对着孤灯低声许诺：来日引九霄星潮反哺九州沃土，令灵潮归于人间、山河重焕春和。${foeTail}`;
@@ -1468,7 +1546,9 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
               act5_snow_foes_csv: foes.join(','),
             },
             companionUpdates: updates,
-            logSummary: '星夜前夕踏雪会旧敌，未见血光而断尽前尘，道心愈发孤峻冷利。',
+            logSummary: hasCherishedTies(s)
+              ? '星夜前夕踏雪会旧敌，未见血光而了断旧怨，道心愈发凝定。'
+              : '星夜前夕踏雪会旧敌，未见血光而断尽前尘，道心愈发孤峻冷利。',
           };
         },
         outcome: [
@@ -1481,7 +1561,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
             if (foes.includes('shen_qingshuang')) {
               lines.push(
                 s.flags.betrayed_shen_at_stele
-                  ? `沈清霜立在寒梅影里，将半截早年被你出卖时割断的旧素袖掷入雪堆，嗓音冷澈：“飞升崖的账我记了${journeySpanNian(s)}。来日星门若开，先论九州大局，再算私怨。”`
+                  ? `沈清霜立在寒梅影里，将一件早年断了半幅袖的旧素衣掷入雪堆，嗓音冷澈：“飞升崖的账我记了${journeySpanNian(s)}。来日星门若开，先论九州大局，再算私怨。”`
                   : '沈清霜按剑立于雪中，眉目如冰：“道不同不相为谋。来日星门洞开，若你敢乱九州大局，我先拦你。”'
               );
             }
@@ -1497,10 +1577,16 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
             }
             return `你提剑推开木门，踩碎积雪停在三丈之外。无人拔剑，亦无多余寒暄。${lines.join('')}`;
           },
-          '身影次第没入漫天星雪。你俯身拂去剑鞘霜花，胸口最后一丝余念随之散尽。星河之下，旧缘已了，来日只问大道。',
+          (s) =>
+            hasCherishedTies(s)
+              ? `身影次第没入漫天星雪。你俯身拂去剑鞘霜花，胸口那点旧怨随之散尽。回身望去，${snowNightHearth(s)}`
+              : '身影次第没入漫天星雪。你俯身拂去剑鞘霜花，胸口最后一丝余念随之散尽。星河之下，旧缘已了，来日只问大道。',
         ],
         outcomeContinueLabel: '收剑回庐，待来日破境',
-        bridgeNote: '雪夜断尽旧缘，你心中再无半分牵绊，唯余锋芒直指九霄。',
+        bridgeNote: (s) =>
+          hasCherishedTies(s)
+            ? '雪夜了断旧怨，该放下的都已放下，锋芒直指九霄。'
+            : '雪夜断尽旧缘，你心中再无半分牵绊，唯余锋芒直指九霄。',
         next: 'act5_hub',
       },
       {
@@ -2107,7 +2193,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
     subtitle: '星潮见闻 · 江湖妖言',
     location: '西泽荒原 · 骗财土坛',
     paragraphs: [
-      '西泽荒原聚着三百余心神惶惑的散修。土坛上，一名装神弄鬼的赤袍金丹挥旗嘶吼，借天上罕见的星河霓光大放妖言，谎称天象降灾，唯有献出全部灵石与法器替他修坛，方能换一张「避劫仙籍」。',
+      '西泽荒原聚着三百余心神惶惑的散修。土坛上，一名装神弄鬼的赤袍金丹挥旗嘶吼，指着天上那道星河霓光大放妖言，谎称天象降灾，唯有献出全部灵石与法器替他修坛，方能换一张「避劫仙籍」。',
       '已有不少轻信谣言的炼气散修含泪交出毕生积蓄，坛脚堆满灵石与粗糙假符。',
     ],
     choices: [
@@ -2216,7 +2302,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
           s.seasonIndex === 3
             ? '呵了口白气笑道'
             : '顺手抹了把汗笑道';
-        return `一名晒得黝黑的老农见你衣袂染尘，热情地舀了半碗热腾腾的小米粥递来，${actionDesc}：“客官从北边来？天上那道彩河挂了大半年，今年地里庄稼反倒长得比往年壮实，${rainAsk}？”`;
+        return `一名晒得黝黑的老农见你衣袂染尘，热情地舀了半碗热腾腾的小米粥递来，${actionDesc}：“客官从北边来？天上那道彩河挂了这么些年，地里庄稼倒一年比一年壮实，${rainAsk}？”`;
       },
     ],
     choices: [
@@ -2962,7 +3048,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
     subtitle: '卷六 · 叩天门（长明三千年星潮）',
     location: '九霄星河之下 · 问道台',
     paragraphs: [
-      '踏入化神境不过半月，九霄云海便缓缓分开了。万里苍穹无声无息向东西退开，露出一扇白玉清金铸就的万丈古天门，静静悬于星河正中。门扉轻启一线，清亮浩瀚的星辉如银瀑垂落万里，照亮了九州沉寂三千年的山河，令万物草木同时轻颤生辉。',
+      '化神根基既稳，你出关不过半月，九霄云海便缓缓分开了。万里苍穹无声无息向东西退开，露出一扇白玉清金铸就的万丈古天门，静静悬于星河正中。门扉轻启一线，清亮浩瀚的星辉如银瀑垂落万里，照亮了九州沉寂三千年的山河，令万物草木同时轻颤生辉。',
       '一阵穿越域外罡风、遥远却温厚沧桑的清越回声，同时在九州化神与元婴修士识海中响起，宛如阔别三千年的故人隔海高呼：“长明三千载，下界同道可安？门外乃沧溟星海，初代与历代登门先贤皆安然立城问道于彼岸！唯惜九州灵潮久退，门扉仅余单向远航之力——今星潮回转，若下界有化神大能点亮九座归航古阵，两界星路便可复通，天门终有归人！”',
       '千里之外，几座名山古宗峰顶霞光冲霄。几位隐世百年的化神宿老听得先贤清音热泪盈眶，纷纷仰天长啸。你放开化神千里神识望进门缝深处：那里绝非什么冰冷死地，而是星辰如海、灵岛浮空、广厦仙城林立的浩瀚「沧溟星海」；一艘艘流光星槎正停泊在彼岸港湾，而那些飘落九州三千年的灰白「长生烬」，正是一封封历代前辈隔海寄来报平安的家书与星图，只因横渡域外罡风才燃作漫天余烬。',
       {
@@ -3007,7 +3093,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
               : s.flags.act5_final_vow === 'solo'
               ? `终究不肯让你独赴罡风，已抢先占住${spotWord}`
               : `已抢先占住${spotWord}`;
-          const base = `东侧绝壁传来${soundPhrase}。${formatNameList(physical)}${vowPhrase}，替你稳住了漫天域外罡风的第一重冲击，正远远朝你颔首含笑。`;
+          const base = `东侧绝壁传来${soundPhrase}。${titledNames(s, physicalIds)}${vowPhrase}，替你稳住了漫天域外罡风的第一重冲击，正远远朝你颔首含笑。`;
           return hasJadeCangMing
             ? `${base}你袖中温热的焦黑断玉亦嗡鸣绽放青芒，苍溟的星海剑意顺着阵光汇入你掌锋。`
             : base;
@@ -3073,10 +3159,13 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
             (id) => id !== 'cang_ming' || isCangMingReborn(s)
           );
           const hasJadeBonded = bonded.includes('cang_ming') && !isCangMingReborn(s);
+          const partner = getPhysicalPartner(s);
           return {
             mind: 6,
             logSummary: hasPhysicalBonded
-              ? '古天门洞开、星辉倾泻之际，与挚友并肩登临问道绝顶直面沧溟星海。'
+              ? `古天门洞开、星辉倾泻之际，与${
+                  partner ? `道侣${companionDisplayName(partner)}` : '挚友'
+                }并肩登临问道绝顶直面沧溟星海。`
               : hasJadeBonded
               ? '古天门洞开、星辉倾泻之际，携断玉剑意登临问道绝顶直面沧溟星海。'
               : '古天门洞开、星辉倾泻之际，孤身登临问道绝顶直面沧溟星海。',
@@ -3160,12 +3249,8 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
     choices: [
       {
         id: 'final_sever_sky_bonded',
-        label: (s) => {
-          const names = getBondedCompanions(s).map((id) =>
-            isDaoPartner(s, id) ? `道侣${companionDisplayName(id)}` : companionDisplayName(id)
-          );
-          return `【双星通长明】与${formatNameList(names)}并肩点亮九座归航古阵，重开两界星路`;
-        },
+        label: (s) =>
+          `【双星通长明】与${titledNames(s, getBondedCompanions(s))}并肩点亮九座归航古阵，重开两界星路`,
         subtext: '唯查明六卷以上秘闻且探得【天门归航古阵】、立下同行道誓并有道侣或生死挚交同行者可启此途。',
         visible: (s) =>
           s.truthClues.length >= 6 &&
@@ -3208,9 +3293,16 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
             );
             const hasJadeCangMing =
               getBondedCompanions(s).includes('cang_ming') && !isCangMingReborn(s);
+            const partner = physical.find((id) => isActiveDaoPartner(s, id));
             return physical.length === 0 && hasJadeCangMing
               ? '万丈白玉古天门骤然绽放出比朝阳更温柔的清辉！域外罡风退散，一条稳固宽阔的双向星海航道自九霄垂落九州大地。彼岸港湾仙乐齐鸣，三艘悬着长明旧旗的星槎徐徐驶出天门——长明三千年，天门终有归人！苍溟在断玉青辉中大笑着与故友遥遥相迎，你独立星桥之畔，衣袂飞扬。'
-              : '万丈白玉古天门骤然绽放出比朝阳更温柔的清辉！域外罡风退散，一条稳固宽阔的双向星海航道自九霄垂落九州大地。彼岸港湾仙乐齐鸣，三艘悬着长明旧旗的星槎徐徐驶出天门——长明三千年，天门终有归人！你与身侧知己相视而笑，人间与星海，自此皆可并肩同游。';
+              : `万丈白玉古天门骤然绽放出比朝阳更温柔的清辉！域外罡风退散，一条稳固宽阔的双向星海航道自九霄垂落九州大地。彼岸港湾仙乐齐鸣，三艘悬着长明旧旗的星槎徐徐驶出天门——长明三千年，天门终有归人！你与${
+                  !partner
+                    ? '身侧知己'
+                    : physical.length > 1
+                    ? `身侧知己、道侣${companionDisplayName(partner)}`
+                    : `道侣${companionDisplayName(partner)}`
+                }相视而笑，人间与星海，自此皆可并肩同游。`;
           },
         ],
         outcomeContinueLabel: '展卷终局 · 双星通长明',
@@ -3241,7 +3333,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
             const hasPhysicalBonded = getBondedCompanions(s).some(
               (id) => id !== 'cang_ming' || isCangMingReborn(s)
             );
-            const partner = getPhysicalLoyalAllies(s).find((id) => isActiveDaoPartner(s, id));
+            const partner = getPhysicalPartner(s);
             const lead = partner
               ? `你回首望向东麓，道侣${companionDisplayName(partner)}正立在风里望着你，两人谁也没有开口。你反手挥出一道温和剑障护住东麓众人免受罡风波及，旋即收拢一身化神修为，化作孤绝长虹直上九霄。`
               : hasPhysicalBonded
