@@ -8,7 +8,7 @@ import { formatChronicleEntry, getAgeYears, getSeason, toChineseYearNumber } fro
 import { interpolateText } from './template';
 import { getSanctuaryTalk } from './sanctuaryTalk';
 import {
-  isActiveDaoPartner,
+  hasOtherDaoPartner,
   isCompanionDeceased,
   isCompanionHostile,
   isCompanionSealed,
@@ -1084,9 +1084,7 @@ export function canCommitBond(
   if (
     bondChoice === 'dao_partner' &&
     state.daoPartnerId &&
-    state.daoPartnerId !== cid &&
-    (isCompanionDeceased(state, state.daoPartnerId) ||
-      isActiveDaoPartner(state, state.daoPartnerId))
+    hasOtherDaoPartner(state, cid)
   ) {
     const existingName = COMPANION_NAMES[state.daoPartnerId];
     return {

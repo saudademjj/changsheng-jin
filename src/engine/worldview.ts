@@ -1041,6 +1041,7 @@ export function getActTransitionEcho(
       state.daoPartnerId !== 'su_zhiwei' &&
       (Boolean(state.flags.su_auto_passed_act5_opening) ||
         (suAutoPassedInAct5 &&
+          !state.flags.su_passing_told &&
           !state.flags.su_zhiwei_passed &&
           !state.companions.su_zhiwei.deceased))
     ) {

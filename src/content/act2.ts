@@ -5,6 +5,8 @@ import {
   canCommitMajorArc,
   evaluateCoercion,
   getRemainingMajorArcSlots,
+  hasOtherDaoPartner,
+  isCompanionHostile,
   isMajorArcMissed,
 } from '../engine/systems';
 import {
@@ -168,7 +170,9 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
           ? '青岚外麓 · 山间客舍'
           : '青云山麓 · 听松居'
         : s.flags.act2_primary_route === 'darkmarket'
-        ? '青岚暗市 · 百宝别院'
+        ? isCompanionHostile(s, 'xie_wujiu')
+          ? '青岚暗市 · 自赁小院'
+          : '青岚暗市 · 百宝别院'
         : '青州城外 · 客舍青灯',
     isHub: true,
     paragraphs: [
@@ -1378,7 +1382,11 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
               : s.flags.blood2_used_switch
               ? '死手暗桩'
               : '越阶锋芒';
-          return `你凭${basis}迫使天机分号低头吐出重资，暗市风声骤紧，正道故人却多有微词。`;
+          const gossip =
+            s.companions.shen_qingshuang.met && !isCompanionHostile(s, 'shen_qingshuang')
+              ? '正道故人却多有微词'
+              : '坊间说起你的名字，也多了几分忌惮';
+          return `你凭${basis}迫使天机分号低头吐出重资，暗市风声骤紧，${gossip}。`;
         },
         next: (s) =>
           s.flags.blood2_coercion_result === 'killed' ? 'ending_silenced' : 'act2_hub',
@@ -1471,7 +1479,12 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
           setRealm: nextQiRealm(s),
           addTags: ['qingzhou_guardian'],
           addTruthClues: ['clue_mortal_blindspot'],
-          setFlags: { plague_arc_step1: true, funded_qingzhou_clinic: true },
+          setFlags: {
+            plague_arc_step1: true,
+            funded_qingzhou_clinic: true,
+            plague1_old_friend:
+              s.companions.su_zhiwei.met || s.tags.includes('qingzhou_vow'),
+          },
           companionUpdates: {
             su_zhiwei: {
               meet: true,
@@ -1485,7 +1498,10 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
         }),
         outcome: [
           '你二话不说掏出一百灵石，托镇上车马分赴周边三县山村搜罗乡野散存的清心草药苗——凡俗山野初采的青草虽远不如坊市精炼入丹的灵草昂贵，却足以熬汤压住燥热；你又连续七昼夜以自身灵力替重症孩童护脉镇热。原本死气沉沉的药棚，终于第一次传出孩童退烧后的啼哭声。',
-          '深夜药棚熄灯后，苏知微端来两碗热腾腾的桂花汤圆。她看着你依旧年轻如昔的侧脸，轻声道：“若是修仙界的人都像你一样，长生或许也没那么遥远清冷。”而你握着那卷医案，心头却隐有所悟——暗坊漏出的残烬星灰废气专扰灵窍，反倒伤不到天生没有灵根的寻常百姓。',
+          (s) =>
+            `深夜药棚熄灯后，苏知微端来两碗热腾腾的桂花汤圆。她看着你${
+              s.flags.plague1_old_friend ? '依旧年轻如昔的侧脸' : '被炉火映亮的侧脸'
+            }，轻声道：“若是修仙界的人都像你一样，长生或许也没那么遥远清冷。”而你握着那卷医案，心头却隐有所悟——暗坊漏出的残烬星灰废气专扰灵窍，反倒伤不到天生没有灵根的寻常百姓。`,
         ],
         outcomeContinueLabel: '珍藏医案线索 · 暂别杏林',
         bridgeNote: '你倾资相助青州杏林后，苏知微医案中【凡人独免异毒之谜】的规律令你久久思索。',
@@ -1767,7 +1783,11 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
         id: 'plague2_stay_forever_ending',
         label: '【红尘抉择】仙门冷酷、长生孤寂，你解下佩剑，愿散功留守杏林陪她走完凡尘一生',
         subtext: '放弃筑基与修仙之途，直接收束为温情独立结局【青州烟火】。',
-        visible: (s) => isSuZhiweiAlive(s) && s.companions.su_zhiwei.affection >= 20,
+        // 已与旁人结为唯一道侣，便不再有与她共守白头这条路
+        visible: (s) =>
+          isSuZhiweiAlive(s) &&
+          s.companions.su_zhiwei.affection >= 20 &&
+          !hasOtherDaoPartner(s, 'su_zhiwei'),
         insightTags: ['步入独立结局【青州烟火】'],
         effect: {
           companionUpdates: {
@@ -2539,7 +2559,7 @@ export const ACT2_SCENES: Record<string, SceneDefinition> = {
             : '雪声呜咽里，十六岁那句“我偏要看个明白”的初念忽在耳畔响起。黑影低问：“就算三千年无人回音，你手里这把炼气小剑劈得开高天迷雾么？”';
         }
         if (dh === 'seek_fortune') {
-          return '雪声呜咽里，十六岁那句“掌财借势、快意人间”的初念忽在耳畔响起。黑影轻笑：“满袖灵石买得来一城体面，买得来通往星海的舟船么？”';
+          return '雪声呜咽里，十六岁那句“掌财结缘、快意人间”的初念忽在耳畔响起。黑影轻笑：“满袖灵石买得来一城体面，买得来通往星海的舟船么？”';
         }
         if (dh === 'protect_one') {
           return '雪声呜咽里，十六岁那句“人间总该留一盏灯”的初念忽在耳畔响起。黑影轻叹：“自身尚在尘途，连故人白头都拦不住，还敢妄谈护人周全？”';

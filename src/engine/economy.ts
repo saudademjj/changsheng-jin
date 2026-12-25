@@ -46,16 +46,24 @@ export function recalculateMarketPulse(state: GameState): MarketState {
     state.companions.xie_wujiu.stance === 'rival' ||
     state.companions.xie_wujiu.stance === 'estranged';
   if (state.act === 'act2') {
-    if (
-      state.flags.arc_plague_active &&
-      !state.completedThreads.includes('thread_qingzhou_plague')
-    ) {
-      elixir += 0.65;
-      rumors.push('青州山瘴蔓延、丹毒漏散，正统丹药与清心草被炒至高价，一药难求');
-    }
-    if (state.flags.arc_blood_pill_active && !state.flags.blood_pill_exposed) {
+    const plagueRaging =
+      Boolean(state.flags.arc_plague_active) &&
+      !state.completedThreads.includes('thread_qingzhou_plague');
+    const bloodPillFlooding =
+      Boolean(state.flags.arc_blood_pill_active) && !state.flags.blood_pill_exposed;
+    if (plagueRaging) elixir += 0.65;
+    if (bloodPillFlooding) {
       elixir -= 0.3;
       curio += 0.4;
+    }
+    // 两件事都牵着丹药行市，同时闹起来时合成一条说，免得一句抢购、一句冷落
+    if (plagueRaging && bloodPillFlooding) {
+      rumors.push(
+        '青州山瘴蔓延，清心草与正统丹药仍是一药难求；黑市廉价残烬丹趁乱涌入，也只压下几分涨势，前朝古简与星象残片身价渐涨'
+      );
+    } else if (plagueRaging) {
+      rumors.push('青州山瘴蔓延、丹毒漏散，正统丹药与清心草被炒至高价，一药难求');
+    } else if (bloodPillFlooding) {
       rumors.push('黑市廉价残烬丹暗流涌动，真丹反被冷落，前朝古简与星象残片身价渐涨');
     }
     if (state.flags.blood_pill_exposed) {

@@ -1002,10 +1002,14 @@ export const ACT1_SCENES: Record<string, SceneDefinition> = {
             s.companions.xie_wujiu.met
               ? '巡查弟子扑了个空，只得收队离开。直到三日后的傍晚，百宝斋那名灰衣伙计才敲开你的石室门，奉上五十五块灵石笑道：“少东家托我带话，说{{honorific}}这手脱身的本事倒比在子夜茶坊还利落。这点灵石算茶水资，得空随时来二楼雅间喝茶。”'
               : '巡查弟子扑了个空，只得收队离开。直到三日后的傍晚，一名灰衣伙计才敲开你的石室门，奉上五十五块灵石与一张暗红拜帖：“百宝斋谢少东家听说了茶肆的事，托我送份薄礼。阁下得空时，可凭帖去城西后门喝杯茶。”',
-          (s) =>
-            s.companions.xie_wujiu.met
-              ? '你掂了掂这份顺水人情，盘算着是花灵石购阵盘，还是抽空再登百宝斋二楼同谢无咎对对风声。'
-              : '你掂了掂这份坊市人情，决定接下来是花灵石购阵盘，还是先赴百宝斋看看谢无咎的虚实。',
+          (s) => {
+            const plan = s.relics.includes('broken_gathering_array')
+              ? '先回石室打磨气脉'
+              : '花灵石购阵盘';
+            return s.companions.xie_wujiu.met
+              ? `你掂了掂这份顺水人情，盘算着是${plan}，还是抽空再登百宝斋二楼同谢无咎对对风声。`
+              : `你掂了掂这份坊市人情，盘算着是${plan}，还是先赴百宝斋看看谢无咎的虚实。`;
+          },
         ],
         outcomeContinueLabel: (s) =>
           s.companions.xie_wujiu.met

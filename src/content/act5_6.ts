@@ -11,6 +11,7 @@ import {
   getInvestigationProgress,
   getOvermatchProfile,
   hasDeepBond,
+  isActiveDaoPartner,
   isDaoPartner,
   isNascentSoulRealm,
   isSuZhiweiDeceased,
@@ -117,6 +118,8 @@ function shouldAutoPassSuInAct5(state: GameState): boolean {
     getAgeYears(state.ageMonths) >= 135 &&
       state.flags.su_zhiwei_saved_longlife &&
       !state.flags.act4_mortal_truth_found &&
+      // 死讯已在别处说过，便不再报第二回
+      !state.flags.su_passing_told &&
       !state.flags.su_zhiwei_passed &&
       !state.companions.su_zhiwei.deceased
   );
@@ -1518,7 +1521,13 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
         },
         outcome: [
           (s) => {
-            const allies = getPhysicalLoyalAllies(s).map(companionDisplayName);
+            const allyIds = getPhysicalLoyalAllies(s);
+            const allies = allyIds.map(companionDisplayName);
+            const partner = allyIds.find((id) => isActiveDaoPartner(s, id));
+            if (partner) {
+              const lead = allyIds.length > 1 ? '夜深酒尽，旁人都散了，只有' : '夜深酒尽，';
+              return `${lead}道侣${companionDisplayName(partner)}迟迟没有起身。你把话说得很慢：单骑校准九霄归航古阵，要直面域外罡风，最险的这一程，你只想留给自己去扛。灯花爆了两回，才等来一声“好”。你送到柴扉外，雪地里那行脚印走得极慢，中途停了一次，终究没有回头。`;
+            }
             return allies.length > 0
               ? `夜深酒尽，你笑着送走${formatNameList(allies)}，轻轻掩上柴扉。单骑校准九霄归航古阵、直面域外罡风凶险异常，既已同行至此，最险的一程你便只留给自己去扛。`
               : s.tags.includes('origin_orphan')
@@ -3115,7 +3124,7 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
                 : dh === 'seek_truth'
                 ? '当年那句“三千年天门无归音，我偏要看个明白”，终于走到了揭晓答案的这一刻。'
                 : dh === 'seek_fortune'
-                ? `昔年想掌财立信、快意人间的心气，兜转${spanZai}竟已望见连通两界星海的万世商港。`
+                ? `昔年想掌财结缘、快意人间的心气，兜转${spanZai}竟已望见连通两界星海的万世商港。`
                 : dh === 'protect_one'
                 ? `当年立誓“人间总该留一盏灯”的微末初愿，${spanZai}风霜过后仍在胸口暖暖亮着。`
                 : '';
@@ -3232,7 +3241,10 @@ export const ACT56_SCENES: Record<string, SceneDefinition> = {
             const hasPhysicalBonded = getBondedCompanions(s).some(
               (id) => id !== 'cang_ming' || isCangMingReborn(s)
             );
-            const lead = hasPhysicalBonded
+            const partner = getPhysicalLoyalAllies(s).find((id) => isActiveDaoPartner(s, id));
+            const lead = partner
+              ? `你回首望向东麓，道侣${companionDisplayName(partner)}正立在风里望着你，两人谁也没有开口。你反手挥出一道温和剑障护住东麓众人免受罡风波及，旋即收拢一身化神修为，化作孤绝长虹直上九霄。`
+              : hasPhysicalBonded
               ? '你回首朝东麓故人遥遥一揖，反手挥出一道温和剑障护住他们免受罡风波及，旋即收拢一身化神修为，化作孤绝长虹直上九霄。'
               : '你不退反进，收拢一身化神修为，化作一道孤绝清冽的长虹直上九霄。';
             return `${lead}狂暴的域外罡风刮碎了护体灵甲，你却越战越清朗，将${journeySpanZai(s)}修出的全部剑意与星图一并灌注九座归航星标。`;
