@@ -85,7 +85,11 @@ export function recalculateMarketPulse(state: GameState): MarketState {
       rumors.push('青州北麓古脉异动传开，古碑拓片与前朝遗物遭隐世大户暗中扫货');
     }
     if (state.flags.xie_market_tip && state.companions.xie_wujiu.met && !xieHostile) {
-      rumors.push('百宝斋私信提示：筑基期临近的散修都在囤积破境丹药，趁贱囤货稳赚不赔');
+      rumors.push(
+        plagueRaging || state.flags.blood_pill_exposed
+          ? '百宝斋私信提示：筑基期临近的散修仍在四处求购破境丹药，手里有存货的，此时脱手最赚'
+          : '百宝斋私信提示：筑基期临近的散修都在囤积破境丹药，趁贱囤货稳赚不赔'
+      );
     } else if (state.flags.qinglan_market_report) {
       rumors.push('听风暗桩与牙行密报：临近筑基的散修都在囤积破境丹药与古碑拓片，贱买贵卖正当时');
     } else if (state.flags.tavern_market_tip) {

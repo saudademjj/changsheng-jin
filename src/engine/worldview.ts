@@ -3,8 +3,10 @@ import { getAgeYears } from './time';
 import {
   ACT_MAJOR_THREADS,
   getCommittedMajorArcs,
+  getCompanionPartner,
   getInvestigationProgress,
   getRemainingMajorArcSlots,
+  hasCherishedTies,
   isActiveDaoPartner,
   isCompanionDeceased,
   isCompanionHostile,
@@ -1078,10 +1080,14 @@ export function getActTransitionEcho(
   const inv = getInvestigationProgress(state, registry);
   bullets.push(`此世秘闻：共集 ${inv.totalClues} / 12 卷实证（${inv.tierLabel}）。`);
   const vowMap: Record<string, string> = {
-    bonded: '星夜立下【与挚友同心重启归航星阵】之誓。',
+    bonded: `星夜立下【与${
+      getCompanionPartner(state) ? '道侣' : '挚友'
+    }同心重启归航星阵】之誓。`,
     solo: '星夜立下【孤舟独渡沧溟星海】之誓。',
     mortal: '星夜立下【重唤九州循环灵潮 · 守万家灯火】之愿。',
-    severed: '孤峰之上断尽牵挂，唯余孤剑问道星海。',
+    severed: hasCherishedTies(state)
+      ? '星夜踏雪了断旧怨，剑心澄明，直问星海。'
+      : '孤峰之上断尽牵挂，唯余孤剑问道星海。',
   };
   if (typeof state.flags.act5_final_vow === 'string' && vowMap[state.flags.act5_final_vow]) {
     bullets.push(vowMap[state.flags.act5_final_vow]);

@@ -258,12 +258,26 @@ export function recordSuPassing(state: GameState): GameState {
   };
 }
 
-/** 奇物的用途说明：故人已不在，就不再劝玩家把东西送给她 */
+/** 奇物的用途说明：素未谋面就不提她的名字；故人已不在，也不再劝玩家把东西送给她 */
 export function getRelicUseHint(
   state: GameState,
   relic: { id: string; storyUseHint: string }
 ): string {
-  if (!state.companions.su_zhiwei.met || !isSuZhiweiDeceased(state)) return relic.storyUseHint;
+  const gone = isSuZhiweiDeceased(state);
+  if (!state.companions.su_zhiwei.met) {
+    if (relic.id === 'longevity_dew') {
+      return gone
+        ? '可自留护命，大限临头时续命二十载。'
+        : '可自留护命，大限临头时续命二十载；凡人服之延寿更久，不妨留给值得相赠之人。';
+    }
+    if (relic.id === 'star_qingnang_pill') {
+      return gone
+        ? '本为凡人养气延年而炼，如今只余一缕草木清香，留作念想。'
+        : '专为没有灵根的凡人养气延年而炼，青州城外的杏林医馆或许用得上。';
+    }
+    return relic.storyUseHint;
+  }
+  if (!gone) return relic.storyUseHint;
   if (relic.id === 'longevity_dew') return '可自留护命，大限临头时续命二十载。';
   if (relic.id === 'star_qingnang_pill') return '本为苏知微所炼，如今只余一缕草木清香，留作念想。';
   return relic.storyUseHint;
@@ -332,6 +346,25 @@ export function hasOtherDaoPartner(state: GameState, cid: CompanionId): boolean 
   return Boolean(
     pid && pid !== cid && (isCompanionDeceased(state, pid) || isActiveDaoPartner(state, pid))
   );
+}
+
+/** 此世是否仍有人牵挂：道侣（故去的也算），或未曾反目的知交 */
+export function hasCherishedTies(state: GameState): boolean {
+  const pid = state.daoPartnerId;
+  if (pid && (isCompanionDeceased(state, pid) || isActiveDaoPartner(state, pid))) return true;
+  return (Object.keys(state.companions) as CompanionId[]).some((cid) => {
+    const comp = state.companions[cid];
+    if (!comp.met || isCompanionHostile(state, cid) || isCompanionSealed(state, cid)) return false;
+    return comp.stance === 'confidant' || comp.stance === 'bonded' || comp.affection >= 20;
+  });
+}
+
+/** 眼下能陪在玩家身侧的道侣：凡人之身、留守青州的苏知微不算 */
+export function getCompanionPartner(state: GameState): CompanionId | null {
+  const pid = state.daoPartnerId;
+  if (!pid || !isActiveDaoPartner(state, pid)) return null;
+  if (pid === 'su_zhiwei' && !state.flags.su_zhiwei_immortal_dao) return null;
+  return pid;
 }
 
 export interface CompanionStatusBadge {

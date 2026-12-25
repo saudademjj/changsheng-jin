@@ -1044,6 +1044,11 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
         : '青州城外 · 杏林医馆',
     paragraphs: [
       (s) => {
+        const wornOut =
+          s.act === 'act2' && isMajorArcMissed(s, 'act2', 'thread_qingzhou_plague');
+        if (!s.companions.su_zhiwei.met && wornOut) {
+          return '你循着坊间传闻出城南下，赶到青州城外竹篱环绕的杏林医馆。竹门半掩，素衣医女苏知微披着厚棉袄坐在檐下分拣药材，面上病容未褪，闻声抬头，仍牵起一丝倦意浅笑：“这位{{honorific}}气色安稳，想来不是求医的。坐罢，茶还温着，只是招待不周。”';
+        }
         if (!s.companions.su_zhiwei.met) {
           return '你循着坊间传闻出城南下，赶到青州城外竹篱环绕的杏林医馆。素衣医女苏知微正在檐下分拣药材，闻声抬头微笑：“这位{{honorific}}气色安稳，可是来讨茶喝，还是打听青州药事？”';
         }
@@ -1093,7 +1098,7 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
         if (
           s.act === 'act2' &&
           (Boolean(s.flags.su_zhiwei_fading) ||
-            isMajorArcMissed(s, 'act2', 'thread_qingzhou_plague') ||
+            wornOut ||
             (Boolean(s.flags.plague_arc_step1) &&
               s.activeThreads.includes('thread_qingzhou_plague')))
         ) {
@@ -1480,6 +1485,9 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
         : '青岚暗市 · 百宝斋二楼雅间',
     paragraphs: [
       (s) => {
+        if (!s.companions.xie_wujiu.met && s.flags.xie_invited_player) {
+          return '你递上那张暗红拜帖，灰衣伙计验过印记，引你从后门上了二楼。玄衣少东家谢无咎上下打量你一番，亲手斟了盏茶推过来，摇扇含笑：“茶肆里那一扑，胆子不小，手也快。帖子既是我送的，茶自然管够。坐罢，说说想谈什么买卖？”';
+        }
         if (!s.companions.xie_wujiu.met) {
           return '你按着暗市打听来的门路敲开了百宝斋后门。二楼玄衣少东家谢无咎上下打量你一番，摇扇含笑：“面生得很，胆子倒不小。坐罢，既然敢进我百宝斋的门，说说想谈什么买卖？”';
         }
@@ -1487,6 +1495,12 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
         const yrs = yearsSinceAgeMonths(s.ageMonths, s.companions.xie_wujiu.lastSeenAgeMonths);
         const revisitGap =
           yrs >= 1 ? `一别${toChineseYearNumber(yrs)}载又登门` : '才隔一阵便又登门';
+        // 没去帮他的那场商变、商战，他是硬扛过来的，见面不能像没事人一样
+        const lostBranch = s.act === 'act3' && isMajorArcMissed(s, 'act3', 'thread_act3_chamber');
+        const lostWar =
+          s.act === 'act4' &&
+          !s.flags.act4_chamber_collapsed &&
+          isMajorArcMissed(s, 'act4', 'thread_act4_war');
         if (isDaoPartner(s, 'xie_wujiu')) {
           // 道侣登门是回家，不是客人上门谈买卖
           const homecoming =
@@ -1499,7 +1513,14 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
           if (s.act === 'act4') {
             return s.flags.act4_chamber_collapsed
               ? '总号暗楼里堆满九州各路矿报与新换的契印。谢无咎听见脚步便搁了算盘，起身替你解下沾尘的外袍：“囤矿截信的那伙人一倒，九州矿账总算清爽了大半，我哥那封信也算送到了。你回来得正好，账先不看，陪我把这壶茶喝完。”'
+              : lostWar
+              ? '暗楼里的矿报薄了一半，银票存根却堆得更高。谢无咎听见脚步便搁了算盘，先把你从头到脚打量一遍，见没添新伤，才松了口气推过一盏温茶：“同天机商行耗了这些年，谁也没落着好。好在你还知道回来。坐近些，陪我看两页。”'
               : '暗楼里堆满九州各路矿报与银票存根。谢无咎听见脚步便搁了算盘，先把你从头到脚打量一遍，见没添新伤，才笑着推过一盏温茶：“矿报堆成山了，我一个人看得眼花。坐近些，陪我看两页。”';
+          }
+          if (lostBranch) {
+            return repeatVisit
+              ? `管事照旧引你从后门进了暗楼。谢无咎把灯芯挑亮了些，往旁边让出半个座位：“${homecoming}矿权丢了便丢了，茶还是原来的茶。刚从暗路截下一批外郡急货，正好一道拆。”`
+              : '分号里冷清了不少，管事引你从后门进了暗楼。谢无咎比从前清减了些，见是你，先把手边那盏还没动过的茶推过来：“矿权丢了一半，命还在，不算亏本。”他顿了顿，又笑，“坐近些。手里还剩两笔急单，我想先听你的主意。”';
           }
           if (s.act === 'act3') {
             return repeatVisit
@@ -1518,7 +1539,14 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
         if (s.act === 'act4') {
           return repeatVisit
             ? `再进暗楼，谢无咎连茶杯都已替你倒好，指着墙上新换的九州行价图笑道：“${revisitGap}，看来{{name}}手头又攒下新筹码了？”`
+            : lostWar
+            ? '暗楼里的矿报薄了一半，银票存根却堆得更高。谢无咎合上玄铁算盘，替你推过一盏浓茶，笑意有些乏：“同天机商行耗了这些年，谁也没落着好。金丹真人驾临，蝇头小利便不谈了，说说看，剩下的灵矿与商路，还有哪条合你胃口？”'
             : '暗楼里堆满九州各路矿报与银票存根。谢无咎合上玄铁算盘，替你推过一盏浓茶笑道：“金丹真人驾临，今日咱们不谈蝇头小利，说说看，哪条灵矿与商路合你胃口？”';
+        }
+        if (lostBranch) {
+          return repeatVisit
+            ? '管事照旧引你从后门进了暗楼。谢无咎把灯芯挑亮了些：“我就猜你近期还得来一趟。矿权丢了便丢了，茶还是原来的茶。快坐，刚从暗路截下一批外郡急货。”'
+            : '分号里冷清了不少，管事引你从后门进了暗楼。谢无咎比从前清减了些，正就着一盏小灯核对残账，见是你，仍扬了扬扇子：“筑基真人赏光。矿权丢了一半，命还在，不算亏本。手里还剩两笔青州急单，坐下喝茶，慢慢拆。”';
         }
         if (s.act === 'act3') {
           return repeatVisit
@@ -1909,6 +1937,14 @@ export const AGENCY_SCENES: Record<string, SceneDefinition> = {
             : '{{season}}风掠过松岭石亭，沈清霜收剑入鞘，眼底比昔年更添沉静：“{{name}}，如今踏入金丹，这一剑的去处你我心里都更明晰了。”';
         }
         if (s.act === 'act3') {
+          // 缺席的那场大议过后，她被调入禁阁静思，见你一面并不容易
+          if (!repeatVisit && !leftSect && isMajorArcMissed(s, 'act3', 'thread_act3_sect')) {
+            const lead =
+              '{{season}}风拂过云岭偏亭，沈清霜以枯枝代剑，一式一式走得极慢。大议落幕后她被调入禁阁静思，每日只许出阁一个时辰。';
+            return isDaoPartner(s, 'shen_qingshuang')
+              ? `${lead}见你踏阶而来，她清冽眉目先松了三分，目光落在你腰间那枚霜梅剑坠上：“我算着你也该到了。阁里冷清，先让我看看你。剑，等会儿再拆。”`
+              : `${lead}见你踏阶而来，她眼底倦色淡了几分：“{{name}}，来得正好。陪我拆两招，省得手生。”`;
+          }
           if (repeatVisit) {
             return '松影斑驳，沈清霜见你复登云岭，霜剑轻振三寸：“步法比前阵稳了。今日仍旧拆招，还是议一议九州局势？”';
           }
